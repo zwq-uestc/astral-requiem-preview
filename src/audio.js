@@ -270,8 +270,44 @@ window.AR = window.AR || {};
     debuff: function () { arp([N.E5, N.C5, N.G4], 0.09, { gain: 0.1, dur: 0.55, type: 'sine' }); tone(196, 0.5, { type: 'triangle', gain: 0.08, slideTo: 147 }); },
     shieldGain: function () { tone(392, 0.4, { type: 'triangle', gain: 0.12, attack: 0.03 }); tone(587, 0.45, { gain: 0.09, delay: 0.06 }); noise(0.3, { freq: 3000, slideTo: 4600, gain: 0.035, q: 2.4 }); },
     multiHit: function () { for (var i = 0; i < 3; i++) { noise(0.1, { freq: 3400 - i * 500, slideTo: 700, gain: 0.17, q: 0.7, delay: i * 0.11 }); tone(180 - i * 24, 0.12, { type: 'triangle', gain: 0.18, slideTo: 80, delay: i * 0.11 }); } },
-    lowHp: function () { tone(58, 0.22, { gain: 0.3, slideTo: 40 }); tone(58, 0.26, { gain: 0.24, slideTo: 38, delay: 0.34 }); }
+    lowHp: function () { tone(58, 0.22, { gain: 0.3, slideTo: 40 }); tone(58, 0.26, { gain: 0.24, slideTo: 38, delay: 0.34 }); },
+    // Round 21: battle-entry voices the engine already calls, boss-law /
+    // resistance / endgame beats, and one stinger per boss (M-420/423/429-431).
+    battleStart: function () { arp([N.D4, N.A4, N.D5], 0.07, { gain: 0.11, dur: 0.5 }); noise(0.2, { freq: 900, slideTo: 2400, gain: 0.06, q: 1 }); },
+    bossStart: function () { tone(49, 1.5, { type: 'sawtooth', gain: 0.18, filter: 'lowpass', filterFreq: 420, attack: 0.04 }); tone(58, 0.32, { gain: 0.28, slideTo: 36, delay: 0.4 }); tone(58, 0.38, { gain: 0.3, slideTo: 34, delay: 0.84 }); arp([N.A3, 311, N.E4], 0.16, { gain: 0.1, dur: 0.9, type: 'sawtooth', delay: 0.5 }); },
+    mirrorLaw: function () { arp([N.A5, N.E6, N.A5], 0.09, { gain: 0.09, dur: 0.6, type: 'sine' }); noise(0.35, { freq: 5200, slideTo: 3400, gain: 0.05, q: 4 }); },
+    resistRotate: function () { arp([N.C5, N.F5 || 698.5, N.B4], 0.08, { gain: 0.09, dur: 0.5, type: 'triangle' }); },
+    finalElegy: function () { arp([N.A3, N.E4, N.A4, N.C5, N.E5], 0.16, { gain: 0.13, dur: 1.1, type: 'triangle' }); tone(55, 1.8, { type: 'sawtooth', gain: 0.1, filter: 'lowpass', filterFreq: 500, attack: 0.08 }); },
+    bossDefeat: function () { arp([N.C5, N.G4, N.E4, N.C4], 0.14, { gain: 0.13, dur: 1.0 }); tone(49, 1.6, { type: 'sawtooth', gain: 0.14, slideTo: 36, filter: 'lowpass', filterFreq: 600 }); noise(0.9, { freq: 500, slideTo: 90, gain: 0.12, filter: 'lowpass' }); }
   };
+  // One entrance stinger per boss: distinct root/contour/timbre per identity
+  // (king brass, heretic solar flare, architect glass, chronos gears,
+  // mother abyss, nameless pages, celestial choir, eternity eclipse).
+  var BOSS_STINGERS = {
+    crownless_king:        { root: 146.83, steps: [0, 7, 12, 7], wave: 'triangle' },
+    solar_heretic:         { root: 196.0,  steps: [0, 4, 7, 12, 16], wave: 'sawtooth' },
+    moonlit_architect:     { root: 220.0,  steps: [12, 7, 12, 19], wave: 'sine' },
+    chronos_broken_hour:   { root: 130.81, steps: [0, 6, 0, 6, 12], wave: 'square' },
+    abyssal_mother:        { root: 98.0,   steps: [0, 3, 6, 3, 0], wave: 'sawtooth' },
+    devourer_of_names:     { root: 110.0,  steps: [12, 6, 1, 6, 0], wave: 'triangle' },
+    fallen_celestial:      { root: 164.81, steps: [0, 7, 11, 12, 19], wave: 'triangle' },
+    eternity_final_requiem:{ root: 87.31,  steps: [0, 7, 12, 18, 24], wave: 'sine' }
+  };
+  Object.keys(BOSS_STINGERS).forEach(function (id) {
+    var m = BOSS_STINGERS[id];
+    SFX['boss:' + id] = function () {
+      tone(m.root / 2, 1.5, { type: 'sawtooth', gain: 0.15, filter: 'lowpass', filterFreq: 520, attack: 0.05 });
+      m.steps.forEach(function (semiStep, i) {
+        tone(m.root * Math.pow(2, semiStep / 12), 0.8, {
+          type: m.wave, gain: m.wave === 'square' ? 0.06 : 0.11,
+          delay: 0.12 + i * 0.14, attack: 0.015,
+          filter: 'lowpass', filterFreq: m.wave === 'sawtooth' ? 1500 : 3600
+        });
+      });
+      tone(58, 0.3, { gain: 0.26, slideTo: 36, delay: 0.42 });
+      noise(0.8, { freq: 320, slideTo: 90, gain: 0.1, filter: 'lowpass', attack: 0.06 });
+    };
+  });
 
   // 16 constellation resonances, one short motif each: distinct root,
   // interval contour and timbre per attribute family (solar bright major,
@@ -284,13 +320,13 @@ window.AR = window.AR || {};
     verdant_trinity:  { root: N.E4, steps: [0, 4, 7, 11], wave: 'sine', step: 0.1 },
     astral_trinity:   { root: N.G4, steps: [0, 7, 12, 19], wave: 'triangle', step: 0.08 },
     eclipse:          { root: N.C5, steps: [12, 7, 3, 0, -5], wave: 'triangle', step: 0.09 },
-    dawn:             { root: N.D4, steps: [0, 4, 7, 9, 12], wave: 'triangle', step: 0.08 },
+    dawn_resonance:   { root: N.D4, steps: [0, 4, 7, 9, 12], wave: 'triangle', step: 0.08 },
     dusk:             { root: N.F4, steps: [12, 9, 5, 0], wave: 'sine', step: 0.1 },
     singularity:      { root: 196,  steps: [0, 1, 6, 0], wave: 'sawtooth', step: 0.07 },
     genesis:          { root: N.C4, steps: [0, 7, 4, 12], wave: 'sine', step: 0.09 },
     celestial_storm:  { root: N.G4, steps: [12, 7, 14, 10, 19], wave: 'square', step: 0.05 },
     blood_moon:       { root: 233,  steps: [0, 3, 2, 7], wave: 'triangle', step: 0.11 },
-    wild_growth:      { root: N.E4, steps: [0, 2, 4, 7, 9], wave: 'sine', step: 0.08 },
+    wild_growth_resonance: { root: N.E4, steps: [0, 2, 4, 7, 9], wave: 'sine', step: 0.08 },
     supernova:        { root: N.C5, steps: [0, 12, 7, 16, 24], wave: 'triangle', step: 0.06 },
     twilight:         { root: N.A3, steps: [0, 3, 10, 7], wave: 'sine', step: 0.1 },
     harmony:          { root: N.G4, steps: [0, 4, 7], wave: 'triangle', step: 0.09 }
@@ -308,6 +344,8 @@ window.AR = window.AR || {};
       noise(0.45, { freq: 2600, slideTo: 5200, gain: 0.035, q: 2.5, attack: 0.04 });
     };
   });
+  SFX['resonance:dawn'] = SFX['resonance:dawn_resonance'];
+  SFX['resonance:wild_growth'] = SFX['resonance:wild_growth_resonance'];
   // Friendly aliases so UI/engine call-sites can use domain words.
   var ALIAS = {
     play: 'card', playCard: 'card', attack: 'hit', damage: 'hit',
@@ -318,7 +356,8 @@ window.AR = window.AR || {};
     scroll: 'parchment', shrine: 'bell', temple: 'bell', smith: 'forge', anvil: 'forge',
     brew: 'alchemy', telescope: 'observatory', portal: 'rift', intro: 'bossIntro',
     transition: 'chapter', weaken: 'debuff', strengthen: 'buff', heartbeat: 'lowHp',
-    multi: 'multiHit', rock: 'stone', gem: 'crystal', bottle: 'glass', crate: 'wood'
+    multi: 'multiHit', rock: 'stone', gem: 'crystal', bottle: 'glass', crate: 'wood',
+    law: 'mirrorLaw', resistance: 'resistRotate', elegy: 'finalElegy', bossKill: 'bossDefeat'
   };
   var lastPlayed = {};   // throttle identical spam (hover/draw bursts)
   var duckTimer = null;
@@ -382,6 +421,7 @@ window.AR = window.AR || {};
     3:     { root: 130.81, scale: [0, 1, 3, 7, 8],  tempo: 66,  wave: 'sawtooth', bright: 900,  density: 0.5,  chords: [0, 1, 0, -4],  bass: [0, 0, 1, 0],       arpWave: 'triangle', amb: { type: 'lowpass', freq: 210,  q: 0.7, level: 0.26, lfo: 0.04, depth: 0.3 } },
     4:     { root: 196.0,  scale: [0, 2, 4, 6, 11], tempo: 84,  wave: 'triangle', bright: 3400, density: 0.6,  chords: [0, 2, 7, 11],  bass: [0, 4, 7, 11],      arpWave: 'square', amb: { type: 'lowpass', freq: 950,  q: 0.4, level: 0.18, lfo: 0.13, depth: 0.5 } },
     victory: { root: 261.63, scale: [0, 2, 4, 7, 9], tempo: 66, wave: 'triangle', bright: 2600, density: 0.42, chords: [0, 7, 5, 7], bass: [0, null, 7, null], arpWave: 'triangle', amb: { type: 'lowpass', freq: 800, q: 0.4, level: 0.14, lfo: 0.07, depth: 0.3 } },
+    bossFinale: { root: 87.31, scale: [0, 2, 3, 7, 10], tempo: 92, wave: 'sawtooth', bright: 1500, density: 0.7, chords: [0, -2, 3, 6], bass: [0, 0, 6, 0], arpWave: 'triangle', amb: { type: 'lowpass', freq: 260, q: 0.6, level: 0.24, lfo: 0.05, depth: 0.4 } },
     defeat:  { root: 110.0,  scale: [0, 2, 3, 7, 8], tempo: 50, wave: 'sine',     bright: 900,  density: 0.22, chords: [0, -2, -4, -5], bass: [0, null, null, null], arpWave: 'sine', amb: { type: 'lowpass', freq: 300, q: 0.5, level: 0.2, lfo: 0.04, depth: 0.35 } }
   };
   var musicWanted = false;

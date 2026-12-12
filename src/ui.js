@@ -239,6 +239,29 @@ function cardHTML(inst,opt){opt=opt||{};var def=cardDefOf(inst);if(!def)return''
   tipAttr('<b>'+esc(def.name||'')+' '+esc(def.cn||'')+'</b><br>'+
    esc((up?(def.upText||def.text):def.text)||'')+'<br><i>'+esc(def.flavor||'')+'</i>')+'>'+
   (up?'<div class="upflag">★ Upgraded</div>':'')+
+  /* M-305: Retain designation toggle, only while a budget exists (or the
+     card is already designated / kept for free). Inline styles: style.css
+     is outside this round's edit scope. */
+  (opt.retain?'<button type="button" class="retain-toggle'+(opt.retain.state==='chosen'?' on':'')+
+   '" data-retain="'+esc(opt.retain.uid)+'" draggable="false" aria-pressed="'+
+   (opt.retain.state==='chosen'?'true':'false')+'"'+(opt.retain.state==='free'?' disabled':'')+
+   ' aria-label="'+esc(opt.retain.state==='free'?'Retained for free':
+     (opt.retain.state==='chosen'?'Retain designated, ':'Designate Retain, ')+
+     opt.retain.used+' of '+opt.retain.budget+' used')+'"'+
+   tipAttr(opt.retain.state==='free'?'<b>Retain</b><br>Kept at end of turn for free; no budget used':
+     '<b>Retain '+opt.retain.used+'/'+opt.retain.budget+'</b><br>'+
+     (opt.retain.state==='chosen'?'Designated: kept at end of turn. Click to unmark':
+      'Click to designate this card to keep at end of turn'))+
+   ' style="position:absolute;top:34px;right:5px;z-index:6;cursor:'+
+   (opt.retain.state==='free'?'default':'pointer')+';border-radius:9px;padding:2px 7px;'+
+   'font-size:10.5px;font-weight:800;letter-spacing:.04em;color:'+
+   (opt.retain.state==='chosen'?'#211218':'#f0e4cc')+';background:'+
+   (opt.retain.state==='chosen'?'linear-gradient(180deg,#f4ce83,#c69a50)':'rgba(33,18,24,.88)')+
+   ';border:1.5px solid '+(opt.retain.state==='chosen'?'#f4ce83':'#87673d')+
+   ';box-shadow:0 2px 8px rgba(0,0,0,.55)">'+
+   (opt.retain.state==='chosen'?'⚓ Retain '+opt.retain.used+'/'+opt.retain.budget:
+    opt.retain.state==='free'?'⚓ Retain':'⚓ Retain '+opt.retain.used+'/'+opt.retain.budget)+
+   '</button>':'')+
   (def.type==='ritual'?'<div class="ritual-crown" title="Ritual card: leaves the combat cycle after being played">'+icon('crown','#f4ce83')+'</div>':'')+
   '<div class="inner"><div class="chead"><div class="cost">'+cost+'</div>'+
   '<div class="cname" title="'+esc(def.name||def.id)+'"><b>'+esc(def.name||def.cn||def.id)+'</b>'+((def.cn&&def.cn!==def.name)?'<small>'+esc(def.cn)+'</small>':'')+'</div>'+
@@ -442,7 +465,12 @@ function bindCardDetail(root){$all('[data-card-detail]',root||document).forEach(
 /* ---------- view router ---------- */
 var view='title',viewArg=null,selChar=null,selDiff=1,selBlessing=null,selAsc=0,customOpts={};
 var logFilter='all',codexSel=null,codexFilter={};
-function go(v,arg){view=v;viewArg=arg||null;S().screen=v;render()}
+function go(v,arg){view=v;viewArg=arg||null;S().screen=v;
+ /* Round 21: scene music wiring (menu/camp/shop tracks existed uncalled) */
+ if(v==='title'||v==='char')music('menu',false);
+ else if(v==='shop')music('shop',false);
+ else if(v==='camp')music('camp',false);
+ render()}
 function render(){/* Round 14: in-battle actions update only changed regions */
  if(view==='battle'&&lastBattleKey&&lastBattleKey===battleKey()&&
     document.querySelector('[data-region="hand"]')){
@@ -792,7 +820,11 @@ function enterNodeUI(nodeId){var res=null;
  snd('click');routeAfterEnter(res)}
 function routeAfterEnter(res){var type=(res&&(res.type||res.screen))||'';
  var b=battle();
- if(b&&!b.over){go('battle');music(run()?(run().chapter||0):0,b.nodeType==='boss');return}
+ if(b&&!b.over){go('battle');
+  var bossE=arr(b.enemies).filter(function(e){return e.boss})[0];
+  if(bossE){var bd=enemyDefOf(bossE);if(bd&&bd.sfx)snd(bd.sfx);
+   if(bossE.finalBoss){music('bossFinale',true);return}}
+  music(run()?(run().chapter||0):0,b.nodeType==='boss');return}
  if(S().shop||type==='shop')return go('shop');
  if(S().event||type==='event')return go('event');
  if(type==='camp')return go('camp');
@@ -807,15 +839,24 @@ function routeAfterEnter(res){var type=(res&&(res.type||res.screen))||'';
 var selHand=-1,hoverHand=-1,pendingWild=null,bannerHTML='';
 function enemyDefOf(e){if(!e)return{};return byId(D().enemies,e.defId||e.id)||byId(D().bosses,e.defId||e.id)||e.def||e}
 function intentOf(e){var it=e.intent||{};return{kind:it.kind||it.type||it.intent||'attack',dmg:num(it.dmg!=null?it.dmg:it.damage),
- hits:num(it.hits,1),label:it.label||it.name||'',block:num(it.block)}}
+ hits:num(it.hits,1),label:it.label||it.name||'',block:num(it.block),copiedStatus:arr(it.copiedStatus)}}
+/* M-415: copied statuses shown on the badge, panel and tooltip alike. */
+function copiedStatusHTML(list){return arr(list).map(function(c){
+ var d=statusDef(c.s)||{};var col=d.color||'#e4d7ee';
+ return '<span class="copied-status" style="color:'+col+';border:1px solid '+col+
+  ';border-radius:8px;padding:0 5px;font-size:10.5px;font-weight:700;white-space:nowrap">+'+
+  c.n+' '+esc(statusName(c.s))+(c.to==='self'?' (self)':'')+'</span>'}).join(' ')}
 function intentBadge(e){var it=intentOf(e);
  var cls=it.kind==='attack'||it.kind==='multi'?'':(it.kind==='curse'||it.kind==='debuff')?'curse':
   (it.kind==='block'||it.kind==='defend')?'safe':'buff';
  var txt=(it.kind==='attack'||it.kind==='multi')?(it.dmg+(it.hits>1?'×'+it.hits:'')):
   it.kind==='block'||it.kind==='defend'?('🛡'+it.block):(it.label||it.kind);
  return '<div class="intent-badge intent-banner '+cls+'"'+tipAttr('<b>Intent: '+esc(it.label||it.kind)+'</b><br>'+
-  ((it.kind==='attack'||it.kind==='multi')?'Deal '+it.dmg+(it.hits>1?'×'+it.hits+' hits':'')+' damage':esc(it.label||'')))+'>'+
-  '<span class="ic">'+art('intentIcon','<svg viewBox="0 0 24 24"><path d="M4 4l16 8-16 8z" fill="#fff"/></svg>',it.kind)+'</span>'+esc(txt)+'</div>'}
+  ((it.kind==='attack'||it.kind==='multi')?'Deal '+it.dmg+(it.hits>1?'×'+it.hits+' hits':'')+' damage':esc(it.label||''))+
+  (it.copiedStatus.length?'<br>Copied status: '+it.copiedStatus.map(function(c){
+    return '+'+c.n+' '+esc(statusName(c.s))+(c.to==='self'?' on itself':' on you')}).join(', '):''))+'>'+
+  '<span class="ic">'+art('intentIcon','<svg viewBox="0 0 24 24"><path d="M4 4l16 8-16 8z" fill="#fff"/></svg>',it.kind)+'</span>'+esc(txt)+
+  (it.copiedStatus.length?' '+copiedStatusHTML(it.copiedStatus):'')+'</div>'}
 function resonanceSlotsHTML(previewAttr){var b=battle()||{};var slots=arr(b.constellation);
  var names=['ORIGIN','ORBIT','ZENITH'];
  var html='';
@@ -843,6 +884,17 @@ function resonancePanel(){var b=battle()||{};var slots=arr(b.constellation);
    :'<div class="reso-preview">'+icon('moon','#d9c49a')+'<span>Fill all three slots to trigger a resonance <small style="color:var(--mut)">Hover a card to preview the combination</small></span></div>')+
   hist.map(function(h){return '<div class="chron-row">'+icon('star','#f0e4cc')+'<span>Triggered '+
    esc(typeof h==='string'?h:(h.name||h.cn||''))+'</span></div>'}).join('')+'</div>'}
+/* Round 21 (M-423/428-431): boss mechanic state always visible before
+   acting — Mirror Law, rotating resistance, phase name, Final Elegy. */
+function bossMechChips(e){if(!e||e.hp<=0)return'';var def=enemyDefOf(e),out=[];
+ var lawNames={guard:'Mirror Law: Guard (+Block)',attack:'Mirror Law: Edge (+Strength)',dim:'Mirror Law: Dim (you Weak)'};
+ if(e.law)out.push('<span class="chip" style="border-color:#f0e4cc;color:#f0e4cc">◐ '+esc(lawNames[e.law]||('Mirror Law: '+e.law))+'</span>');
+ if(e.resistAttr)out.push('<span class="chip" style="border-color:#9864bd;color:#d9b8f2">✦ Resists '+esc(e.resistAttr)+' (halved, rotates)</span>');
+ if(e.boss&&(e.phase||1)>1){var pn=arr(def.phaseNames)[(e.phase||1)-1];
+  out.push('<span class="chip" style="border-color:#f0d070;color:#f0d070">♛ Phase '+(e.phase||1)+(pn?' · '+esc(pn):'')+'</span>')}
+ if(e.finalBoss&&(e.finalBuff||0)>0)out.push('<span class="chip" style="border-color:#d94d58;color:#ffb3ba">♪ Final Elegy +'+e.finalBuff+' — Resonance weakens it</span>');
+ if(e.defId==='fallen_celestial'&&(e.phase||1)>=3)out.push('<span class="chip" style="border-color:#d94d58;color:#ffb3ba">☄ Firmament Collapse: +1 Strength each turn</span>');
+ return out.join('')}
 function intentPanel(){var b=battle()||{};var sum=null;
  try{sum=E().intentSummary&&E().intentSummary()}catch(e){}
  var total=sum?num(sum.total!=null?sum.total:sum.damage):arr(b.enemies).reduce(function(s,e){
@@ -854,12 +906,12 @@ function intentPanel(){var b=battle()||{};var sum=null;
    return '<button class="intent-row" data-enemy-focus="'+esc(e.uid)+'"><span class="thumb">'+enemyFig(def,e.boss,e.phase,'intent')+'</span>'+
    '<span style="flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><b style="font-family:var(--serif)">'+
    esc(def.name||def.cn||'')+'</b> <small style="color:var(--mut)">'+
-   esc(it.label||it.kind)+'</small></span><span class="ic big">'+
+   esc(it.label||it.kind)+'</small>'+(it.copiedStatus.length?'<br>'+copiedStatusHTML(it.copiedStatus):'')+
+   '</span><span class="ic big">'+
    art('intentIcon','',it.kind)+'</span><b style="color:'+((it.kind==='attack'||it.kind==='multi')?'#ff8f9a':'#f4ce83')+';font-size:16px">'+
    ((it.kind==='attack'||it.kind==='multi')?it.dmg+(it.hits>1?'×'+it.hits:''):it.block?'🛡'+it.block:'')+'</b></button>'}).join('')+'</div>'+
   '<div class="intent-strip">'+arr(b.enemies).filter(function(e){return e.hp>0}).map(function(e){
-   var def=enemyDefOf(e);
-   return statusChips(e.statuses)}).join('')+
+   return bossMechChips(e)+statusChips(e.statuses)}).join('')+
    (arr(b.enemies).some(function(e){return e.hp>0&&Object.keys(e.statuses||{}).length})?'':'<span class="chip">No enemy Status effects</span>')+'</div>'+
   '<div class="danger'+(after<=0?' safe':'')+'">'+(total<=0?'✦ No direct enemy attacks — go all out':after<=0?'🛡 Block covers the expected '+total+' damage':
    '⚠ Expected '+total+' · After Block '+after)+'</div></div>'}
@@ -1002,15 +1054,24 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
       (i<num(b.energy)?'radial-gradient(circle at 35% 30%,#f0e4cc,#d9a84f)':'#2f131c')+'"></span>'}).join('')+'</div></div></div>'+
    '<button class="panel constellation" data-act="openAtlas">'+resonanceSlotsHTML(previewAttrOfHand())+'</button>'+
   '</div>';
+ var rInfo={budget:0,chosen:[],retainAll:false};
+ try{if(E().retainInfo)rInfo=E().retainInfo()}catch(e){}
  var handzone='<div class="hand-zone">'+handSideLeft()+
    '<div class="hand-main">'+(targeting?'<div class="hand-hint chip" style="border-color:#d94d58;color:#ffd9dd">'+
     icon('target','#d94d58')+' Choose a target — click a glowing enemy (Esc to cancel)</div>':'')+
+   (rInfo.budget>0?'<div class="hand-hint chip" style="border-color:#c69a50;color:#f4ce83">'+
+    '⚓ Retain '+rInfo.chosen.length+'/'+rInfo.budget+
+    ' — click a card\'s Retain tag to choose what to keep</div>':'')+
    '<div class="hand" id="hand">'+hand.map(function(inst,i){var d=cardDefOf(inst);if(!d)return'';
      var can=canPlayInst(inst);
      var cost=null;try{cost=E().cardCost?E().cardCost(inst):null}catch(e){}
      var rot=hand.length>1?(i/(hand.length-1)-0.5)*4:0;
      var lift=hand.length>1?Math.abs(i/(hand.length-1)-0.5)*7:0;
-     return cardHTML(inst,{cant:!can,selected:i===selHand,cost:cost,keep:'hand'+i,
+     var kwFree=rInfo.retainAll||arr(d.kw).indexOf('retain')>=0;
+     var retainOpt=(rInfo.budget>0||kwFree||rInfo.chosen.indexOf(inst.uid)>=0)?
+       {uid:inst.uid,used:rInfo.chosen.length,budget:rInfo.budget,
+        state:kwFree?'free':rInfo.chosen.indexOf(inst.uid)>=0?'chosen':'open'}:null;
+     return cardHTML(inst,{cant:!can,selected:i===selHand,cost:cost,keep:'hand'+i,retain:retainOpt,
       attrs:'data-hand="'+i+'" draggable="true" style="transform:rotate('+rot+'deg) translateY('+lift+'px);z-index:'+(10+i)+'"'})}).join('')+
    (hand.length?'':'<div style="align-self:center;color:var(--mut)">Hand empty — end your turn to draw new cards</div>')+'</div></div>'+handSideRight()+'</div>';
  var turnbox='<div class="turnbox">'+
@@ -1029,7 +1090,9 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
   ['status','<div class="panel statusbox">'+panelTitle('flame',t('status'),'#9864bd')+
    '<div class="status-row">'+statusChips(b.statuses)+'</div></div>'],
   ['objectives',objectivesPanel()],['chronicle',chroniclePanel()],
-  ['scene',sceneBg(r.chapter||0,b.nodeType==='boss',b.phase||1)+'<div class="stage-floor"></div>'],
+  ['scene',sceneBg(r.chapter||0,b.nodeType==='boss',
+    Math.max(b.phase||1,arr(b.enemies).reduce(function(m,e){return Math.max(m,e.phase||1)},1)))+
+   '<div class="stage-floor"></div>'],
   ['banner',bannerHTML?'<div class="stage-banner"><div>'+bannerHTML+'</div></div>':''],
   ['fighters',fighters],
   ['intent',intentPanel()],['reso',resonancePanel()],['log',logPanel()],
@@ -1213,7 +1276,7 @@ function tryPlayCard(idx,targetUid,opts){var b=battle();if(!b)return;var inst=ar
  if(res&&res.ok===false){snd('error');toast(esc(res.reason||'Cannot play this card'),'energy','#d94d58');return}
  flyCard(idx,targetUid);
  pendingAnim={who:'hero',targetUid:targetUid||null};
- snd(def.type==='attack'?'attack':def.type==='power'?'power':'card');
+ snd(def.sfx||(def.type==='attack'?'attack':def.type==='power'?'power':'card'));
  if(tutActive&&tutStep<3)tutStep=Math.min(TUT.length-1,tutStep+1);
  afterBattleAction()}
 function openWildPicker(idx,targetUid){var m=openModal('Wild Attribute — Choose a Substitute Astral Attribute',
@@ -1262,14 +1325,29 @@ VIEWS.battleBind=function(){var b=battle();if(!b)return;noteBossAlive();
    var rp=$('.resobox');if(rp){var tmp=document.createElement('div');tmp.innerHTML=resonancePanel();
     rp.replaceWith(tmp.firstChild);bindCommon();bindTips(app)}});
   el.addEventListener('mouseleave',function(){hoverHand=-1});
-  el.addEventListener('click',function(){var def=cardDefOf(arr(b.hand)[idx]);
+  el.addEventListener('click',function(ev){if(ev.target.closest&&ev.target.closest('[data-retain]'))return;
+   var def=cardDefOf(arr(b.hand)[idx]);
    if(selHand===idx){selHand=-1;render();return}
    if(def&&def.target==='enemy'){selHand=idx;snd('click');render()}
    else tryPlayCard(idx,null)});
-  el.addEventListener('dblclick',function(){var def=cardDefOf(arr(b.hand)[idx]);
+  el.addEventListener('dblclick',function(ev){if(ev.target.closest&&ev.target.closest('[data-retain]'))return;
+   var def=cardDefOf(arr(b.hand)[idx]);
    if(def&&def.target==='enemy'){var first=arr(b.enemies).filter(function(e){return e.hp>0})[0];
     if(first)tryPlayCard(idx,first.uid)}});
-  el.addEventListener('dragstart',function(e){e.dataTransfer.setData('text/plain',String(idx));selHand=idx})});
+  el.addEventListener('dragstart',function(e){
+   if(e.target.closest&&e.target.closest('[data-retain]')){e.preventDefault();return}
+   e.dataTransfer.setData('text/plain',String(idx));selHand=idx})});
+ /* M-305: Retain designation toggles (mouse + native button keyboard). */
+ $all('[data-retain]').forEach(function(el){if(el._bb)return;el._bb=true;
+  el.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();
+   var res=null;try{res=E().toggleRetainChoice&&E().toggleRetainChoice(el.getAttribute('data-retain'))}catch(e){}
+   if(res&&!res.ok)toast(esc(res.reason||'Cannot designate Retain'),'clock','#d94d58');
+   else snd('click');
+   var uid=el.getAttribute('data-retain'),hadFocus=document.activeElement===el;
+   render();
+   if(hadFocus){var again=document.querySelector('[data-retain="'+uid+'"]');
+    if(again)again.focus()}});
+  el.addEventListener('dragstart',function(ev){ev.preventDefault();ev.stopPropagation()})});
  $all('[data-enemy]').forEach(function(el){if(el._bb)return;el._bb=true;var uid=el.getAttribute('data-enemy');
   el.addEventListener('click',function(){
    if(selHand>=0){tryPlayCard(selHand,uid)}
@@ -1681,12 +1759,17 @@ VIEWS.event=function(){var r=run(),ev=S().event||{};if(!r)return VIEWS.title();
      var fxColor={heal:'#62B879',gold:'#F0D070',goldRisk:'#D09050',cardReward:'#d9c49a',relic:'#F0B568',
       potion:'#62B879',curse:'#B070D0',upgrade:'#F0D070',remove:'#d98a94',maxHp:'#d98a94',damage:'#F05070',blessing:'#f0e4cc'};
      var ik=c.icon||(firstFx&&fxIcon[firstFx.k])||'star',col=(firstFx&&fxColor[firstFx.k])||'#F0D070';
-     var blocked=c.costGold&&num(r.gold)<c.costGold;
+     var reqBlock=c.req&&((c.req.cls&&r.charId!==c.req.cls)||(c.req.gold&&num(r.gold)<c.req.gold)||
+      (c.req.relics&&arr(r.relics).length<c.req.relics)||(c.req.hp&&num(r.hp)<c.req.hp));
+     var reqTxt=c.req?(c.req.cls?('Class: '+c.req.cls):c.req.gold?('Requires '+c.req.gold+' Gold'):
+      c.req.relics?('Requires '+c.req.relics+' Relics'):('Requires '+c.req.hp+' HP')):'';
+     var blocked=(c.costGold&&num(r.gold)<c.costGold)||reqBlock;
      return '<button class="choice event-opt" data-event-choice="'+i+'"'+(blocked?' disabled':'')+'>'+
      '<span class="eo-icon" style="color:'+col+';border-color:'+col+'">'+icon(ik,col)+'</span>'+
      '<span class="eo-main"><h3>'+esc(c.label||c.name||c.cn||('Option '+(i+1)))+'</h3><p>'+esc(c.desc||c.text||'')+'</p>'+
      '<span class="eo-chips" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;align-items:center;margin-top:7px;font-size:11.5px">'+
-     eventFxChips(c,r)+(blocked?fxChip('lock','#F05070','<b>Need '+(c.costGold-num(r.gold))+' more Gold</b>'):'')+'</span></span>'+
+     eventFxChips(c,r)+(reqTxt?fxChip('lock',reqBlock?'#F05070':'#62B879','<b>'+esc(reqTxt)+'</b>'):'')+
+     ((c.costGold&&num(r.gold)<c.costGold)?fxChip('lock','#F05070','<b>Need '+(c.costGold-num(r.gold))+' more Gold</b>'):'')+'</span></span>'+
      '<span class="eo-go">'+icon('arrow','#F0D070')+'<small>'+(blocked?'Locked':'Select')+'</small></span></button>'}).join('')+'</div>')+
   '<div class="panel party-strip"><span class="thumb">'+heroFig(r.charId)+'</span>'+
    '<span style="flex:1;min-width:0"><b class="serif" style="color:#f0e4cc">'+esc(charDefOf(r.charId).name||'')+'</b>'+

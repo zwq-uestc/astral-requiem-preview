@@ -663,7 +663,7 @@ function gainBlock(holder, amount, opts) {
   if (holder === 'player') {
     if (hasRelic('broken_sun')) actual = Math.floor(actual * 0.85);
     if (opts.fromDefenseCard && charCls() === 'dawn' && !b.flags.firstDefenseDone) {
-      b.flags.firstDefenseDone = true; actual += 3; log('passive', 'Dawn passive: first defense grants +3 Block');
+      b.flags.firstDefenseDone = true; actual += 6; log('passive', 'Dawn passive: first defense grants +6 Block');
     }
     if ((opts.fromDefenseCard || opts.fromCard) && !b.flags.firstBlockDone) {
       b.flags.firstBlockDone = true;
@@ -824,7 +824,7 @@ function checkEnemyPhase(e) {
   def.phaseAt.forEach(function (t) { if (e.hp <= e.maxHp * t) want++; });
   if ((S.run.ascension || 0) >= 10 && e.finalBoss && e.hp <= e.maxHp * 0.2) want = Math.max(want, 4);
   if (want > (e.phase || 1)) {
-    e.phase = want;
+    e.phase = want; e.phaseTurns = 0;
     var phaseName = arr(def.phaseNames)[want - 1] || ('Phase ' + want);
     log('boss', holderName(e) + ' enters Phase ' + want + ': ' + phaseName + '!');
     fxq('phase', e.uid, want, phaseName, '#a16deb'); sfx('bossPhase');
@@ -873,7 +873,7 @@ r.relicStats = r.relicStats || {}; r.relicStats[id] = (r.relicStats[id] || 0) + 
 S.meta.stats.relicTriggers = S.meta.stats.relicTriggers || {};
 S.meta.stats.relicTriggers[id] = (S.meta.stats.relicTriggers[id] || 0) + 1;
 log('relic', 'Relic triggered');
-fxq('relic', 'player', 1, def.cn || def.name || id, '#e5c98a'); sfx('relic');
+fxq('relic', 'player', 1, def.cn || def.name || id, '#e5c98a'); sfx(def.sfx || 'relic');
 if (!b) { if (p.gold) gainGold(p.gold); if (p.heal) healPlayer(p.heal, 'Relic'); return;}
 if (p.block) gainBlock('player', p.block, { raw: true});
 if (p.draw) drawCards(p.draw);
@@ -1177,6 +1177,13 @@ return { intent: 'attack', name: 'Charged Strike', dmg: e.charge, hits: 1, charg
 var pool = moves.filter(function (m) { return!(e.moveStreak >= 2 && m === e.lastMove);});
 if (!pool.length) pool = moves;
 var move = weightedPick(pool, function (m) { return m.weight || 1;});
+// M-430: Final Requiem phase 2+ — meteor falls on a fixed cadence
+// (every 3rd intent choice in phase), telegraphed by the intent itself.
+if (e.finalBoss && (e.phase || 1) >= 2) {
+  e.phaseTurns = (e.phaseTurns || 0) + 1;
+  var meteor = moves.filter(function (m) { return /meteor/.test(m.id || ''); })[0];
+  if (meteor && e.phaseTurns % 3 === 0) move = meteor;
+}
 if (move === e.lastMove) e.moveStreak++; else { e.lastMove = move; e.moveStreak = 1;}
 var sc = scaling();
 var mul = e.boss? sc.bossDmg: e.tier === 'elite'? sc.eliteDmg: sc.enemyDmg;
@@ -1187,11 +1194,15 @@ var lastAtk = S.battle && S.battle.flags.lastAttack;
 if ((e.defId === 'echo_phantom' && intent.id === 'mimic') ||
     (e.defId === 'eternity_shade' && intent.id === 'copy_strike')) {
   if (lastAtk) {
-    intent.name = 'Copy: ' + lastAtk.name;
     intent.dmg = Math.max(4, Math.min(16, Math.round((lastAtk.dmg || 6) * mul)));
     intent.hits = Math.min(3, lastAtk.hits || 1);
     intent.intent = intent.hits > 1? 'multi': 'attack';
     intent.copiedAttr = lastAtk.attr;
+    // M-415: the copy also carries the card's statuses (capped at record
+    // time); the intent name telegraphs exactly what will be applied.
+    intent.copiedStatus = clone(arr(lastAtk.statuses));
+    intent.name = 'Copy: ' + lastAtk.name +
+      (intent.copiedStatus.length ? ' · ' + copiedStatusText(intent.copiedStatus) : '');
   }
 }
 if (e.law) intent.law = e.law;
@@ -1278,6 +1289,41 @@ return alive.length? [alive[0]]: [];
 }
 return [];
 }
+/* M-415: statuses an attack card carries, for Echo Phantom / Eternity Shade
+   copying. Enemy-targeted statuses are mirrored onto the player; statuses
+   the card gave the player are mirrored onto the copier itself (a faithful
+   copy, never a free buff for the player). Stacks are capped per status so
+   one huge card cannot lock the player out, and at most 3 distinct copied
+   statuses ride along. Resource pseudo-statuses and Retain never copy. */
+var COPY_STATUS_CAPS = { strength: 2, dexterity: 2, weak: 3, vulnerable: 3, frail: 3,
+  silence: 2, stasis: 1, burn: 5, corrosion: 5, mark: 5 };
+function statusLabel(s) {
+  var def = (D().statuses || {})[s];
+  return (def && (def.name || def.cn)) || s;
+}
+function copiedStatusesOf(inst) {
+  var merged = {}, order = [];
+  cardFx(inst).forEach(function (f) {
+    if (f.k !== 'status' || !f.s || !(f.n > 0)) return;
+    var s = normId(f.s);
+    if (s === 'regeneration') s = 'regen';
+    if (s === 'retain' || ['resolve', 'echo', 'entropy', 'seed'].indexOf(s) >= 0) return;
+    var to = f.t === 'self' ? 'self' : 'player';
+    var key = to + ':' + s;
+    if (!merged[key]) { merged[key] = { s: s, n: 0, to: to }; order.push(key); }
+    merged[key].n += f.n;
+  });
+  return order.slice(0, 3).map(function (key) {
+    var c = merged[key];
+    c.n = Math.max(1, Math.min(COPY_STATUS_CAPS[c.s] || 3, c.n));
+    return c;
+  });
+}
+function copiedStatusText(list) {
+  return arr(list).map(function (c) {
+    return '+' + c.n + ' ' + statusLabel(c.s) + (c.to === 'self' ? ' (self)' : '');
+  }).join(', ');
+}
 function playCard(handIdx, targetUid, wildAttr, opts) {
 opts = opts || {};
 var b = S.battle, r = S.run;
@@ -1320,7 +1366,8 @@ log('card', 'Played');
 fxq('card', targetUid || 'player', cost, def.cn || def.name, '#e5c98a'); sfx('card');
 if (def.type === 'attack') {
 var atkFx = cardFx(inst).filter(function (f) { return f.k === 'dmg'; })[0];
-b.flags.lastAttack = { name: def.name, attr: def.attr, dmg: atkFx? atkFx.n: 6, hits: atkFx? (atkFx.hits || 1): 1 };
+b.flags.lastAttack = { name: def.name, attr: def.attr, dmg: atkFx? atkFx.n: 6, hits: atkFx? (atkFx.hits || 1): 1,
+  statuses: copiedStatusesOf(inst) };
 if (!b.flags.firstAttackDone) { b.flags.firstAttackDone = true; triggerRelics('firstAttack', { targetUid: targetUid });}
 if (hasPower('battle_rhythm') &&!b.flags.rhythmUsed) { b.flags.rhythmUsed = true; b.flags.rhythmBonus = 3 * powerCount('battle_rhythm'); }
 if (charCls() === 'dawn' && (b.resource.resolve || 0) > 0) { gainResource('resolve', -1); b.flags.resolveBonus = 4; log('resource', 'Resolve unleashed: this attack +4');}
@@ -1544,6 +1591,60 @@ gainBlock(holder, st.barrier, { raw: true});
 st.barrier--; if (st.barrier <= 0) delete st.barrier;
 }
 }
+/* M-305: player-chosen Retain. The Retain status is a budget: the player
+   designates which hand cards it keeps (flags.retainChoices, in pick
+   order). Cards kept for free (Retain keyword, retainHand, forced
+   retainUids) never consume the budget and cannot be designated. */
+function retainInfo() {
+  var b = S.battle;
+  if (!b) return { budget: 0, chosen: [], retainAll: false };
+  var inHand = {};
+  b.hand.forEach(function (inst) { inHand[inst.uid] = true; });
+  b.flags.retainChoices = arr(b.flags.retainChoices).filter(function (uid) { return inHand[uid]; });
+  return { budget: b.statuses.retain || 0, chosen: b.flags.retainChoices.slice(),
+    retainAll: !!b.flags.retainAll };
+}
+function toggleRetainChoice(uid) {
+  var b = S.battle;
+  if (!b || b.over) return { ok: false, reason: 'Combat has ended' };
+  var inst = b.hand.filter(function (c) { return c.uid === uid; })[0];
+  if (!inst) return { ok: false, reason: 'Card not in hand' };
+  var info = retainInfo();
+  var at = b.flags.retainChoices.indexOf(uid);
+  if (at >= 0) {
+    b.flags.retainChoices.splice(at, 1);
+    return { ok: true, chosen: false, budget: info.budget, used: b.flags.retainChoices.length };
+  }
+  var def = cardDef(inst), kw = (def && def.kw) || [];
+  if (b.flags.retainAll || kw.indexOf('retain') >= 0 ||
+      arr(b.flags.retainUids).indexOf(uid) >= 0)
+    return { ok: false, reason: 'Already retained for free; no budget needed' };
+  if (info.budget <= 0) return { ok: false, reason: 'No Retain budget this turn' };
+  if (b.flags.retainChoices.length >= info.budget)
+    return { ok: false, reason: 'Retain budget full (' + info.budget + '/' + info.budget +
+      '); unmark a card first' };
+  b.flags.retainChoices.push(uid);
+  return { ok: true, chosen: true, budget: info.budget, used: b.flags.retainChoices.length };
+}
+function setRetainChoices(uids) {
+  var b = S.battle;
+  if (!b || b.over) return { ok: false, reason: 'Combat has ended' };
+  var info = retainInfo(), seen = {}, next = [];
+  for (var i = 0; i < arr(uids).length; i++) {
+    var uid = uids[i];
+    if (seen[uid]) continue;
+    var inst = b.hand.filter(function (c) { return c.uid === uid; })[0];
+    if (!inst) return { ok: false, reason: 'Card not in hand' };
+    var def = cardDef(inst), kw = (def && def.kw) || [];
+    if (b.flags.retainAll || kw.indexOf('retain') >= 0 ||
+        arr(b.flags.retainUids).indexOf(uid) >= 0) continue; // free keeps skip the budget
+    seen[uid] = true; next.push(uid);
+  }
+  if (next.length > info.budget)
+    return { ok: false, reason: 'Retain budget exceeded (' + next.length + ' > ' + info.budget + ')' };
+  b.flags.retainChoices = next;
+  return { ok: true, budget: info.budget, used: next.length, chosen: next.slice() };
+}
 function endTurn() {
 var b = S.battle, r = S.run;
 if (!b || b.over) return { ok: false, reason: 'Combat has ended'};
@@ -1552,26 +1653,44 @@ b.flags.pollutedAtEndTurn = b.hand.filter(function (c) { var d = cardDefOf(c.id)
 log('turn', '—— End of Turn ' + b.turn + ' ——');
 endOfTurnStatuses('player');
 if (checkBattleEnd()) return { ok: true};
-// discard hand (retain / ethereal rules)
+// discard hand (retain / ethereal rules, M-305)
 var retainBudget = b.statuses.retain || 0;
 var retainUids = b.flags.retainUids || [];
+var retainChoices = retainInfo().chosen; // pruned to cards still in hand
 var kept = [], rest = [];
-b.hand.forEach(function (inst) {
+b.hand.forEach(function (inst, handIdx) {
 var def = cardDef(inst), kw = (def && def.kw) || [];
 if (b.flags.retainAll || kw.indexOf('retain') >= 0 || retainUids.indexOf(inst.uid) >= 0) kept.push(inst);
-else rest.push(inst);
+else rest.push({ inst: inst, handIdx: handIdx });
 });
-// Unspecified Retain budget keeps the highest-cost cards (deterministic,
-// never a silent random choice); chosen cards above are kept first.
-rest.sort(function (x, y) { return cardCost(y) - cardCost(x); });
-rest.forEach(function (inst) {
-var def = cardDef(inst), kw = (def && def.kw) || [];
+// Player-designated cards are kept first, in pick order, each consuming
+// one budget. If the budget shrank below the picks, later picks fall back
+// into the pool below (deterministic, never random).
+var designated = [];
+rest = rest.filter(function (x) {
+var at = retainChoices.indexOf(x.inst.uid);
+if (at < 0) return true;
+designated[at] = x;
+return false;
+});
+designated.forEach(function (x) {
+if (!x) return;
+if (retainBudget > 0) { retainBudget--; kept.push(x.inst); }
+else rest.push(x);
+});
+// Leftover budget keeps the highest-cost cards (ties: leftmost in hand).
+rest.sort(function (x, y) {
+return (cardCost(y.inst) - cardCost(x.inst)) || (x.handIdx - y.handIdx);
+});
+rest.forEach(function (x) {
+var inst = x.inst, def = cardDef(inst), kw = (def && def.kw) || [];
 if (retainBudget > 0) { retainBudget--; kept.push(inst);}
 else if (kw.indexOf('ethereal') >= 0) { b.exhaust.push(inst); onExhaust();}
 else b.discard.push(inst);
 });
 b.hand = kept;
 b.flags.retainUids = [];
+b.flags.retainChoices = [];
 if (b.statuses.retain) delete b.statuses.retain;
 // summons act before enemies so guardian block protects this enemy phase
 b.summons.slice().forEach(function (sm) {
@@ -1674,6 +1793,14 @@ if (m.selfDmg && e.hp > 0) {
   if (e.hp <= 0 && !e.dead) onEnemyDeath(e, 'player'); else checkEnemyPhase(e);
 }
 if (m.status && e.hp > 0) applyStatus('player', m.status.s || m.status, m.status.n || 1);
+// M-415: copied statuses land with the copied strike (Ward can still negate
+// the debuffs aimed at the player; self-mirrored buffs go to the copier).
+if (e.hp > 0 && arr(m.copiedStatus).length) {
+  log('enemy', holderName(e) + ' copied status: ' + copiedStatusText(m.copiedStatus));
+  m.copiedStatus.forEach(function (c) {
+    applyStatus(c.to === 'self' ? e : 'player', c.s, c.n);
+  });
+}
 if (m.addCard) addBattleCard(m.addCard, m.addTo || 'discard');
 e.charge = 0; e.chargeDelay = 0;
 break;
@@ -1800,6 +1927,7 @@ b.flags.energyDownNext = 0;
 b.flags.playedThisTurn = 0; b.flags.resonancesThisTurn = 0; b.flags.blockThisTurn = 0;
 b.flags.rhythmUsed = false; b.flags.moonRhythmUsed = false; b.flags.covenantUsed = false; b.flags.voidPassiveDone = false;
 b.flags.engineUsed = false; b.flags.retainAll = false; b.flags.focusSpentThisCard = false;
+b.flags.retainChoices = [];
 if (hasPower('fortification')) gainBlock('player', 4 * powerCount('fortification'), { raw: true});
 if (hasPower('living_armor')) gainBlock('player', 3 * powerCount('living_armor'), { raw: true});
 if (hasPower('eternal_grove')) gainResource('seed', powerCount('eternal_grove'));
@@ -2098,6 +2226,14 @@ var def = byId(D().events, ev.defId);
 var choice = def && arr(def.choices)[idx];
 if (!choice) return { ok: false, reason: 'Option does not exist'};
 if (choice.costGold && r.gold < choice.costGold) return { ok: false, reason: 'Not enough gold'};
+// M-435: class / conditional options are enforced, never just labelled.
+if (choice.req) {
+  var q = choice.req;
+  if (q.cls && r.charId !== q.cls) return { ok: false, reason: 'Requires a different class' };
+  if (q.gold && r.gold < q.gold) return { ok: false, reason: 'Requires ' + q.gold + ' Gold' };
+  if (q.relics && arr(r.relics).length < q.relics) return { ok: false, reason: 'Requires ' + q.relics + ' Relics' };
+  if (q.hp && r.hp < q.hp) return { ok: false, reason: 'Requires ' + q.hp + ' HP' };
+}
 if (choice.costGold) spendGold(choice.costGold);
 var texts = [];
 arr(choice.fx).forEach(function (f) { texts = texts.concat(applyRunFx(f, def.cn || def.name));});
@@ -2594,6 +2730,7 @@ newRun: newRun, customRun: customRun, dailySeed: dailySeed,
 genMap: genMap, availableNodes: availableNodes, enterNode: enterNode, leaveRoom: leaveRoom,
 startBattle: startBattle, cardDef: cardDef, cardCost: cardCost, canPlay: canPlay,
 playCard: playCard, endTurn: endTurn, usePotion: usePotion, drawCards: drawCards,
+retainInfo: retainInfo, toggleRetainChoice: toggleRetainChoice, setRetainChoices: setRetainChoices,
 resonanceFor: resonanceFor, previewResonance: previewResonance, possibleResonances: possibleResonances,
 resonances: RESONANCES,
 genReward: genReward, claimRewardGold: claimRewardGold, takeRewardCard: takeRewardCard,

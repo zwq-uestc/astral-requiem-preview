@@ -36,28 +36,76 @@ function sizeAttr(size, ratio) {
   var w = Math.round(+size), h = Math.round(w * (ratio || 1));
   return ' width="' + w + '" height="' + h + '"';
 }
+/* Round21 SMIL budget: an animated SVG <img> re-rasterizes the WHOLE
+   entity on every frame its SMIL value changes (measured: battle idle
+   28fps pre-SMIL -> ~9.5fps with continuous idle SMIL; cutting mote
+   count alone changed nothing). Chrome skips the repaint while the
+   SMIL value is unchanged, so every looping animation below is
+   calcMode="discrete" with coarse steps (~0.5s): aura/ring/motes keep
+   moving, but each entity repaints ~2x/s instead of 60x/s, staggered
+   by seed so entities never repaint in the same frame. Settings are
+   read at generation time from the html classes ui.js maintains
+   (ar-reduce-motion folds in the OS preference; ar-particles-*):
+   reduce-motion -> fully static layer, particles off/low -> 0/1
+   motes. Cached keep-nodes keep their old art until regenerated. */
+function artGate() {
+  try {
+    var c = document.documentElement && document.documentElement.classList;
+    return { motion: !(c && c.contains('ar-reduce-motion')),
+             motes: c && c.contains('ar-particles-off') ? 0
+                  : c && c.contains('ar-particles-low') ? 1 : 3 };
+  } catch (e) { return { motion: true, motes: 3 }; }
+}
+function smilSteps(n, fn) {
+  var v = [], k = [];
+  for (var i = 0; i < n; i++) { v.push(fn(i / n)); k.push((i / n).toFixed(3)); }
+  return 'values="' + v.join(';') + '" keyTimes="' + k.join(';') + '" calcMode="discrete"';
+}
 /* Per-entity idle layer (SMIL, runs inside data-URI <img> art too):
    a slow-turning ground rune ring, rising motes and a breathing aura.
    Period/phase/mote layout derive from the entity seed, so no two
    entities idle in sync. Overlay only: the painted body stays static. */
 function idleLayer(seed, cx, feetY, rx, color) {
-  var h = hash(seed), r = RNG('idle' + seed);
-  var dur = (26 + h % 17) + 's', breathe = (3.4 + (h % 23) / 10).toFixed(1) + 's';
+  var h = hash(seed), r = RNG('idle' + seed), gate = artGate();
+  /* one shared tick per entity: breathe+ring change on the tick,
+     motes half a tick later, so repaints coalesce to 2 per tick */
+  var tick = 0.65 + (h % 3) * 0.1, phase = (h % 40) / 10;
+  var ringDur = (72 * tick).toFixed(1), breathe = (12 * tick).toFixed(1);
   var s = '<g class="ar-idle" data-anim="idle" pointer-events="none">';
+  /* breathing aura: 12 opacity steps per cycle (~0.5s/step) */
   s += '<g>' + EL(cx, feetY - rx * 0.9, rx * 1.02, rx * 1.12, color, ' opacity=".07"')
-     + '<animate attributeName="opacity" values=".35;1;.35" dur="' + breathe + '" begin="-' + (h % 30) / 10 + 's" repeatCount="indefinite"/></g>';
+     + (gate.motion
+        ? '<animate attributeName="opacity" '
+          + smilSteps(12, function (t) { return (0.55 + 0.45 * Math.sin(t * Math.PI * 2 - Math.PI / 2)).toFixed(2); })
+          + ' dur="' + breathe + 's" begin="-' + phase + 's" repeatCount="indefinite"/>'
+        : '')
+     + '</g>';
+  /* ground rune ring: 5deg steps, seed-staggered begin */
   s += '<g transform="translate(' + cx + ' ' + feetY + ') scale(1 .26)"><g>'
-     + '<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="' + dur + '" repeatCount="indefinite"/>'
+     + (gate.motion
+        ? '<animateTransform attributeName="transform" type="rotate" '
+          + smilSteps(72, function (t) { return Math.round(t * 360); })
+          + ' dur="' + ringDur + 's" begin="-' + phase + 's" repeatCount="indefinite"/>'
+        : '')
      + CI(0, 0, rx, 'none', ' stroke="' + color + '" stroke-width="3" stroke-dasharray="14 9" opacity=".55"')
      + CI(0, 0, rx * 0.78, 'none', ' stroke="' + lite(color, 0.45) + '" stroke-width="2" stroke-dasharray="3 11" opacity=".6"');
   for (var i = 0; i < 8; i++) { var a = i / 8 * Math.PI * 2; s += ST(Math.cos(a) * rx * 0.89, Math.sin(a) * rx * 0.89, rx * 0.055, lite(color, 0.4), 0.8); }
   s += '</g></g>';
-  for (var m = 0; m < 6; m++) {
-    var mx = cx + (r() - 0.5) * rx * 1.7, my = feetY - r() * rx * 0.5, rise = rx * (0.9 + r() * 0.9);
-    var md = (3 + r() * 2.6).toFixed(1) + 's', mb = '-' + (r() * 4).toFixed(1) + 's';
-    s += '<g opacity="0">' + CI(mx, my, 1.8 + r() * 2.4, m % 2 ? lite(color, 0.55) : '#f0e4cc')
-       + '<animateTransform attributeName="transform" type="translate" values="0 0;0 ' + f(-rise) + '" dur="' + md + '" begin="' + mb + '" repeatCount="indefinite"/>'
-       + '<animate attributeName="opacity" values="0;.85;0" dur="' + md + '" begin="' + mb + '" repeatCount="indefinite"/></g>';
+  /* rising motes: 3 (was 6), 14 steps over a longer rise */
+  for (var m = 0; m < gate.motes; m++) {
+    var mx = cx + (r() - 0.5) * rx * 1.7, my = feetY - r() * rx * 0.85, rise = rx * (0.55 + r() * 0.6);
+    var md = (12 * tick).toFixed(1) + 's', mb = '-' + (phase + tick / 2).toFixed(2) + 's';
+    if (gate.motion) {
+      s += '<g opacity="0">' + CI(mx, my, 1.8 + r() * 2.4, m % 2 ? lite(color, 0.55) : '#f0e4cc')
+         + '<animateTransform attributeName="transform" type="translate" '
+         + smilSteps(12, function (t) { return '0 ' + f(-rise * t); })
+         + ' dur="' + md + '" begin="' + mb + '" repeatCount="indefinite"/>'
+         + '<animate attributeName="opacity" '
+         + smilSteps(12, function (t) { return (Math.sin(t * Math.PI) * 0.85).toFixed(2); })
+         + ' dur="' + md + '" begin="' + mb + '" repeatCount="indefinite"/></g>';
+    } else {
+      s += '<g opacity=".45">' + CI(mx, my - rise * 0.45, 1.8 + r() * 2.4, m % 2 ? lite(color, 0.55) : '#f0e4cc') + '</g>';
+    }
   }
   return s + '</g>';
 }
@@ -140,11 +188,30 @@ function installAnimHooks() {
       '.fighter.dead:not(:has(.boss-death-shatter)) .fig img{animation:arDeathDissolve 1.15s ease-out both}' +
       '@keyframes arNpcBreathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}' +
       '.npc-portrait .fig svg{animation:arNpcBreathe 4.6s ease-in-out infinite}' +
-      '@keyframes arSummonGlow{0%,100%{filter:drop-shadow(0 8px 12px rgba(0,0,0,.8)) drop-shadow(0 0 4px rgba(111,191,143,.35))}50%{filter:drop-shadow(0 8px 12px rgba(0,0,0,.8)) drop-shadow(0 0 13px rgba(111,191,143,.75))}}' +
+      '@keyframes arSummonGlow{0%,100%{opacity:.92}50%{opacity:1}}' +
       '.summon svg{animation:arSummonGlow 3.4s ease-in-out infinite}' +
       '@media (prefers-reduced-motion:reduce){.fighter.attacking .fig::after,.fighter.hit .fig::after,.fighter.dead .fig img,.npc-portrait .fig svg,.summon svg{animation:none!important}}';
     (document.head || document.documentElement).appendChild(st);
   } catch (e) { /* hooks are decorative: never break art */ }
+  try {
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      var seenBoss = {};
+      var markBoss = function (root) {
+        if (!root || root.nodeType !== 1) return;
+        var list = [];
+        if (root.classList && root.classList.contains('boss-fig')) list.push(root);
+        if (root.querySelectorAll)
+          list = list.concat([].slice.call(root.querySelectorAll('.fighter.enemy.boss-fig')));
+        list.forEach(function (el) {
+          var uid = el.getAttribute('data-enemy') || '';
+          if (uid && !seenBoss[uid]) { seenBoss[uid] = 1; el.classList.add('boss-enter'); }
+        });
+      };
+      new MutationObserver(function (muts) {
+        muts.forEach(function (m) { [].forEach.call(m.addedNodes, markBoss); });
+      }).observe(document.body, { childList: true, subtree: true });
+    }
+  } catch (e) { /* entrance is decorative: never break art */ }
 }
 installAnimHooks();
 
@@ -975,7 +1042,11 @@ function enemyArt(def, opts) {
     var halo = rays(160, 148, 118, phase >= 3 ? 160 : 152, phase >= 3 ? 26 : 18, phase >= 2 ? '#ff7a3a' : '#d84a2e', phase >= 3 ? 0.5 : 0.34) +
       CI(160, 148, 126, 'none', ' stroke="#d9a84f" stroke-width="' + (phase >= 3 ? 4.4 : 3) + '" stroke-dasharray="' + (phase >= 3 ? '18 10 6 14' : '10 12') + '" opacity=".9"') +
       CI(160, 148, 116, 'none', ' stroke="#f2ead2" stroke-width="2" stroke-dasharray="3 8" opacity=".75"');
-    halo = '<g><animateTransform attributeName="transform" type="rotate" from="0 160 148" to="360 160 148" dur="' + (phase >= 3 ? 26 : 44) + 's" repeatCount="indefinite"/>' + halo + '</g>';
+    halo = '<g>' + (artGate().motion
+      ? '<animateTransform attributeName="transform" type="rotate" '
+        + smilSteps(72, function (t) { return Math.round(t * 360) + ' 160 148'; })
+        + ' dur="' + (phase >= 3 ? 40 : 54) + 's" begin="-' + (hash(def.id || body) % 47) / 10 + 's" repeatCount="indefinite"/>'
+      : '') + halo + '</g>';
     s = halo + '<g transform="translate(160 318) scale(' + (phase >= 3 ? 1.14 : phase >= 2 ? 1.115 : 1.09) + ') translate(-160 -318)">' + s + '</g>';
     s += sparkles(ctx, 18, 18, 284, 284, 16, [lite(glow, 0.55), '#f09030'], 4.2);
   }
@@ -2316,13 +2387,20 @@ function intentIcon(intent, size) {
   s += '<g transform="translate(14 14) scale(.72)">' + iconPath(m[0], m[1]) + '</g>';
   if (intent === 'multi') s += '<g transform="translate(38 8) scale(.52)">' + iconPath('sword', '#ffd97a') + '</g>';
   if (intent === 'defend') s += CI(50, 50, 41, 'none', ' stroke="#f0d070" stroke-width="4" stroke-dasharray="9 7"') + ST(50, 14, 8, '#f0d070', 0.95);
-  if (intent === 'attack' || intent === 'multi' || intent === 'charge')
+  if (intent === 'attack' || intent === 'multi' || intent === 'charge') {
     s += '<g><circle cx="50" cy="50" r="44" fill="none" stroke="#d94d58" stroke-width="3.4" opacity=".8">'
-       + '<animate attributeName="r" values="42;47;42" dur="1.15s" repeatCount="indefinite"/>'
-       + '<animate attributeName="opacity" values=".85;.3;.85" dur="1.15s" repeatCount="indefinite"/></circle></g>';
+       + (artGate().motion
+          ? '<animate attributeName="r" ' + smilSteps(8, function (t) { return (44.5 + 2.5 * Math.sin(t * Math.PI * 2 - Math.PI / 2)).toFixed(1); }) + ' dur="2.4s" repeatCount="indefinite"/>'
+          + '<animate attributeName="opacity" ' + smilSteps(8, function (t) { return (0.58 + 0.28 * Math.sin(t * Math.PI * 2 + Math.PI / 2)).toFixed(2); }) + ' dur="2.4s" repeatCount="indefinite"/>'
+          : '')
+       + '</circle></g>';
+  }
   if (intent === 'charge') s += CI(50, 50, 9, '#fff3c4') + '<g><circle cx="50" cy="50" r="13" fill="none" stroke="#ffd97a" stroke-width="3">'
-       + '<animate attributeName="r" values="8;17" dur=".9s" repeatCount="indefinite"/>'
-       + '<animate attributeName="opacity" values=".95;.1" dur=".9s" repeatCount="indefinite"/></circle></g>';
+       + (artGate().motion
+          ? '<animate attributeName="r" ' + smilSteps(8, function (t) { return (8 + 9 * t).toFixed(1); }) + ' dur="2s" repeatCount="indefinite"/>'
+          + '<animate attributeName="opacity" ' + smilSteps(8, function (t) { return (0.95 - 0.85 * t).toFixed(2); }) + ' dur="2s" repeatCount="indefinite"/>'
+          : '')
+       + '</circle></g>';
   return ctx.svg('0 0 100 100', s, null, specAttr('intent') + sizeAttr(size));
 }
 function nodeIcon(type, size) {
