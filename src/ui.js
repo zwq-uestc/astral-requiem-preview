@@ -1013,7 +1013,36 @@ VIEWS.battle=function(){var regs=battleRegions();if(!regs)return VIEWS.title();
  lastRegionHTML={};regs.forEach(function(x){lastRegionHTML[x[0]]=x[1]});
  lastBattleKey=battleKey();return battleSkeleton(regs)};
 function showBanner(main,sub){bannerHTML=esc(main)+(sub?'<small>'+esc(sub)+'</small>':'');
- setTimeout(function(){bannerHTML='';var el=$('.stage-banner');if(el)el.remove()},1750/settings.speed)}
+ setTimeout(function(){bannerHTML='';var el=$('.stage-banner');if(el)el.remove()},1950/settings.speed)}
+/* Round 15: card flight — clone lifts from the hand, arcs to its target
+   with a gold trail, settles and fades. Slow and visible, never a jump. */
+function flyCard(idx,targetUid){try{
+ var el=document.querySelector('[data-hand="'+idx+'"]');if(!el||!el.animate)return;
+ var r=el.getBoundingClientRect();if(!r.width)return;
+ var tx=innerWidth/2,ty=innerHeight*0.36;
+ var tgt=targetUid?document.querySelector('[data-enemy="'+targetUid+'"] .fig'):null;
+ if(tgt){var tr=tgt.getBoundingClientRect();tx=tr.left+tr.width/2;ty=tr.top+tr.height/2}
+ var c=el.cloneNode(true);c.removeAttribute('data-hand');c.className+=' card-flight';
+ c.style.left=r.left+'px';c.style.top=r.top+'px';c.style.width=r.width+'px';c.style.height=r.height+'px';
+ document.body.appendChild(c);
+ var dx=tx-(r.left+r.width/2),dy=ty-(r.top+r.height/2),dur=780/settings.speed;
+ for(var i=0;i<7;i++)(function(i){var t=document.createElement('div');t.className='card-flight-trail';
+  var sz=54-i*6;t.style.width=sz+'px';t.style.height=sz+'px';
+  t.style.left=(r.left+r.width/2-sz/2)+'px';t.style.top=(r.top+r.height/2-sz/2)+'px';
+  document.body.appendChild(t);
+  var f=(i+1)/8;
+  t.animate([{transform:'translate(0,0) scale(.5)',opacity:0},
+   {transform:'translate('+(dx*f)+'px,'+(dy*f-Math.sin(f*Math.PI)*90)+'px) scale(1)',opacity:.85,offset:.55},
+   {transform:'translate('+(dx*(f+.12))+'px,'+(dy*(f+.12)-Math.sin((f+.12)*Math.PI)*90)+'px) scale(.4)',opacity:0}],
+   {duration:dur,delay:i*36/settings.speed,easing:'cubic-bezier(.22,.8,.3,1)',fill:'forwards'})
+   .onfinish=function(){t.remove()}})(i);
+ c.animate([{transform:'translate(0,0) rotate(0deg) scale(1)',opacity:1},
+  {transform:'translate('+(dx*.45)+'px,'+(dy*.45-110)+'px) rotate('+(dx>0?7:-7)+'deg) scale(1.12)',opacity:1,offset:.48},
+  {transform:'translate('+dx+'px,'+dy+'px) rotate(0deg) scale(.42)',opacity:.92,offset:.86},
+  {transform:'translate('+dx+'px,'+(dy+8)+'px) scale(.36)',opacity:0}],
+  {duration:dur,easing:'cubic-bezier(.22,.8,.3,1)',fill:'forwards'})
+  .onfinish=function(){c.remove()};
+}catch(e){}}
 /* 16 resonance FX identities (§98 round6): each resonance has its own
    silhouette in art.resonanceFx + its own CSS motion class fx-<id> */
 var RESO_FX={
@@ -1039,7 +1068,12 @@ function showResonanceFx(meta,hold){var stage=document.getElementById('stage');i
   (meta.text?'<span class="rdesc">'+esc(meta.text)+'</span>':'')+
   (combo?'<div class="combo">'+combo+'</div>':'')+'</div>';
  stage.appendChild(d);
- if(!hold)setTimeout(function(){d.remove()},1250/settings.speed)}
+ /* Round 15: full-screen soft glow wash in the resonance colour */
+ var glow=document.createElement('div');glow.className='reso-glow';
+ glow.style.setProperty('--rc',fx[0]);glow.setAttribute('aria-hidden','true');
+ document.body.appendChild(glow);
+ setTimeout(function(){glow.remove()},2000/settings.speed);
+ if(!hold)setTimeout(function(){d.remove()},1450/settings.speed)}
 /* round6: achievement unlock banner — icon spin-grow + stardust + name plate */
 var achSeen=null,achQueue=[],achShowing=false;
 function showAchUnlock(def,hold){if(!def)return;
@@ -1132,6 +1166,7 @@ function tryPlayCard(idx,targetUid){var b=battle();if(!b)return;var inst=arr(b.h
   var el=$('[data-hand="'+idx+'"]');if(el){el.style.animation='shake .4s ease';setTimeout(function(){el.style.animation=''},450)}return}
  if(def.attr==='wild'&&!pendingWild){openWildPicker(idx,targetUid);return}
  var wild=pendingWild;pendingWild=null;
+ flyCard(idx,targetUid);
  try{E().playCard&&E().playCard(idx,targetUid,wild)}catch(e){toast(esc(e.message),'skull','#d94d58');return}
  pendingAnim={who:'hero',targetUid:targetUid||null};
  snd(def.type==='attack'?'attack':def.type==='power'?'power':'card');
@@ -1145,11 +1180,18 @@ function openWildPicker(idx,targetUid){var m=openModal('Wild Attribute — Choos
   '<small>'+ATTR[a].en+'</small></button>'}).join('')+'</div>');
  $all('[data-wild]',m).forEach(function(b){b.onclick=function(){pendingWild=b.getAttribute('data-wild');
   closeModal();tryPlayCard(idx,targetUid)}})}
-function endTurnUI(){var b=battle();if(!b||b.over)return;
- var doEnd=function(){var hpBefore=num(run()&&run().hp);
-  try{E().endTurn&&E().endTurn()}catch(e){toast(esc(e.message),'skull','#d94d58');return}
-  pendingAnim={who:'enemy',hitHero:num(run()&&run().hp)<hpBefore};
-  snd('turn');var nb=battle();if(nb&&!nb.over)showBanner('Turn '+(nb.turn||1),'YOUR TURN');afterBattleAction()};
+var endingTurn=false;
+function endTurnUI(){var b=battle();if(!b||b.over||endingTurn)return;
+ var doEnd=function(){endingTurn=true;
+  /* Round 15: intent badges flare first (enemy phase), then the turn
+     resolves and the banner rises — a visible sequence, no sudden swap. */
+  document.body.classList.add('enemy-phase');snd('turn');
+  setTimeout(function(){document.body.classList.remove('enemy-phase');
+   var hpBefore=num(run()&&run().hp);
+   try{E().endTurn&&E().endTurn()}catch(e){endingTurn=false;toast(esc(e.message),'skull','#d94d58');return}
+   pendingAnim={who:'enemy',hitHero:num(run()&&run().hp)<hpBefore};
+   var nb=battle();if(nb&&!nb.over)showBanner('Turn '+(nb.turn||1),'YOUR TURN');
+   afterBattleAction();endingTurn=false},620/settings.speed)};
  var hand=arr(b.hand),playable=hand.filter(function(inst){return canPlayInst(inst)}).length;
  if(settings.confirmEnd&&num(b.energy)>0&&playable>0)
   confirmBox('End turn?','You still have <b style="color:var(--gold)">'+num(b.energy)+' Energy</b>, and have '+playable+

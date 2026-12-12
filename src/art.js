@@ -1711,6 +1711,19 @@ function sceneArt(chapterIdx, bossBool, phase) {
   for (var fg = 0; fg < 6; fg++) s += EL(120 + fg * 195, 452 + (fg % 2) * 22, 150, 24, '#f6f1e8', ' opacity=".09"');
   s += floorArt(ctx, cfg);
   s += s11LightPools(ctx, cfg);
+  /* Round 15: ivory arch vault + mist bands + ivory side landmarks in the
+     scene body itself (kk palette: ivory toward 8%, burgundy mass down).
+     Arches frame the centre without covering fighters; mist sits low. */
+  s += P('M120 620 L120 300 Q120 84 600 44 Q1080 84 1080 300 L1080 620 L1012 620 L1012 308 Q1012 150 600 112 Q188 150 188 308 L188 620Z', '#f0e4cc', ' opacity=".20"');
+  s += P('M188 620 L188 308 Q188 150 600 112 Q1012 150 1012 308 L1012 620', 'none', ' stroke="#f0e4cc" stroke-width="7" fill="none" opacity=".55"');
+  s += P('M120 620 L120 300 Q120 84 600 44 Q1080 84 1080 300 L1080 620', 'none', ' stroke="#e9d9ba" stroke-width="5" fill="none" opacity=".65"');
+  for (var va = 0; va < 9; va++) { var vx = 240 + va * 90; s += P('M' + vx + ' ' + (118 - Math.abs(va - 4) * -13) + ' L' + vx + ' 196', 'none', ' stroke="#f0e4cc" stroke-width="4" fill="none" opacity=".4"'); }
+  s += ST(600, 84, 30, '#f0e4cc', 0.95) + CI(600, 84, 12, s11GOLD, ' stroke="' + INK + '" stroke-width="2.4"');
+  for (var mb = 0; mb < 5; mb++) s += EL(150 + mb * 225, 486 + (mb % 2) * 34, 215, 30, '#f0e4cc', ' opacity=".13"');
+  for (var mb2 = 0; mb2 < 4; mb2++) s += EL(260 + mb2 * 230, 548 + (mb2 % 2) * 26, 190, 24, '#f3e5c3', ' opacity=".11"');
+  s += PG([[86, 620], [86, 360], [118, 318], [150, 360], [150, 620]], '#e9d9ba', ' opacity=".82" stroke="' + INK + '" stroke-width="2.6"');
+  s += PG([[1050, 620], [1050, 360], [1082, 318], [1114, 360], [1114, 620]], '#e9d9ba', ' opacity=".82" stroke="' + INK + '" stroke-width="2.6"');
+  s += RC(102, 420, 32, 74, cfg.glass[0], ' opacity=".85" stroke="' + INK + '" stroke-width="2.2"') + RC(1066, 420, 32, 74, cfg.glass[1], ' opacity=".85" stroke="' + INK + '" stroke-width="2.2"');
   /* foreground corners */
   s += crystalCluster(ctx, 52, 596, 44, cfg.accent) + crystalCluster(ctx, 1150, 600, 50, cfg.accent);
   s += branch(ctx, 18, 620, 150, -28, '#140f0a', dark(cfg.accent, 0.2)) + branch(ctx, 1186, 620, 160, 26, '#140f0a', dark(cfg.accent, 0.2));
