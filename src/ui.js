@@ -317,13 +317,13 @@ function chroniclePanel(){var r=run()||{};var rows=arr(r.chronicle).slice(view==
    return '<span class="chip" style="border-color:'+x[3]+'">'+icon(x[0],x[3])+x[1]+' <b>'+x[2]+'</b></span>'}).join('')+
   '</div></div>'}
 function relicVaultPanel(){var r=run()||{};var rels=arr(r.relics);
- var slots=Math.max(view==='battle'?4:12,Math.ceil(rels.length/4)*4),cells=rels.map(relicCell).join('');
+ var slots=Math.max(view==='battle'?6:12,rels.length),cells=rels.map(relicCell).join('');
  for(var i=rels.length;i<slots;i++)
   cells+='<span class="relic-cell empty-slot"'+tipAttr('Empty relic slot — Elites, chests, and Bosses drop Relics')+'>'+
    art('relicIcon','<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#87673d" stroke-dasharray="4 4"/></svg>',null)+
-   '<small>Yet to Obtain</small></span>';
+   '<small>Empty</small></span>';
  return '<div class="panel relicvault">'+panelTitle('relic',t('vault')+' · '+rels.length,'#d9a84f','<button data-act="openRelics">Collection›</button>')+
-  '<div class="relic-grid">'+cells+'</div></div>'}
+  '<div class="relic-strip">'+cells+'</div></div>'}
 /* deck browser modal with sort/filter/upgrade compare */
 function openDeckBrowser(title,cards,opt){opt=opt||{};cards=arr(cards);
  var state={sort:'name',type:'all',attr:'all',up:'all'};
@@ -486,7 +486,7 @@ VIEWS.char=function(){var chars=arr(D().chars);if(!selChar&&chars[0])selChar=cha
      arr(sel.builds).map(function(b){return '<span class="chip" style="border-color:#9864bd">'+esc(b)+'</span>'}).join('')+'</div></div>'+
    '<div>'+panelTitle('skull','Difficulty')+'<div class="pick-row">'+diffs.map(function(d,i){
      return '<button class="pick'+(i===selDiff?' on':'')+'" data-diff="'+i+'">'+esc(d.name||d.cn)+'<small>'+esc(d.desc||'')+'</small></button>'}).join('')+'</div></div>'+
-   '<div>'+panelTitle('star','Starting Blessing ('+blessings.length+' — choose 1)')+'<div class="pick-row">'+blessings.map(function(b){
+   '<div class="blessing-zone">'+panelTitle('star','Starting Blessing ('+blessings.length+' — choose 1)','#f4ce83','<span class="scroll-hint">Scroll for all '+blessings.length+' ▾</span>')+'<div class="pick-row blessing-scroll">'+blessings.map(function(b){
      var bicons=['sun','moon','void','leaf','star','flame','shield'];
      return '<button class="pick blessing-pick'+(b.id===selBlessing?' on':'')+'" data-blessing="'+esc(b.id)+'"'+
       tipAttr('<b>'+esc(b.name||b.cn||'')+'</b><br>'+esc(b.desc||''))+'>'+icon(b.icon||bicons[blessings.indexOf(b)%bicons.length],'#f4ce83')+
@@ -544,10 +544,10 @@ function nodePos(n,i,nodes){
  var y=maxRow>0?11+(row/maxRow)*81:50; /* first row under title, boss near bottom */
  return{x:Math.max(9,Math.min(91,x)),y:Math.max(9,Math.min(93,y))}}
 var MAP_LANDMARKS=[
- [['sun','Fallen-Star Altar','#d9a84f',43,33.5],['flame','Candlelit Corridor','#d9a84f',57,69.5],['star','Rose Window','#f0e4cc',50,51.5]],
- [['moon','Silvermoon Fountain','#d9c49a',43,33.5],['eye','Mirror Lake','#d9c49a',57,69.5],['star','Moonphase Orrery','#f0e4cc',50,51.5]],
- [['void','Void Rift','#9864bd',43,33.5],['eye','Eye of the Abyss','#9864bd',57,69.5],['star','Name-Devouring Altar','#f0e4cc',50,51.5]],
- [['crown','Shattered Throne','#f4ce83',43,33.5],['flame','Torch of Ending','#d94d58',57,69.5],['star','Firmament Rift','#f0e4cc',50,51.5]]];
+ [['sun','Fallen-Star Altar','#d9a84f',40,35],['flame','Candlelit Corridor','#d9a84f',75,62],['star','Rose Window','#f0e4cc',50,51.5]],
+ [['moon','Silvermoon Fountain','#d9c49a',40,35],['eye','Mirror Lake','#d9c49a',75,62],['star','Moonphase Orrery','#f0e4cc',50,51.5]],
+ [['void','Void Rift','#9864bd',40,35],['eye','Eye of the Abyss','#9864bd',75,62],['star','Name-Devouring Altar','#f0e4cc',50,51.5]],
+ [['crown','Shattered Throne','#f4ce83',40,35],['flame','Torch of Ending','#d94d58',75,62],['star','Firmament Rift','#f0e4cc',50,51.5]]];
 function mapDecor(chapter){var lm=MAP_LANDMARKS[Math.min(3,chapter||0)];
  /* big constellation figure filling the centre band + landmark medallions */
  var pts=[[50,16],[38,26],[62,26],[30,42],[50,40],[70,42],[38,60],[62,60],[50,74],[42,86],[58,86]];
@@ -619,7 +619,7 @@ VIEWS.map=function(){var r=run();if(!r)return VIEWS.title();
      ';background:radial-gradient(circle at 50% 28%,'+(revealed?meta2.c:'#6b333c')+(isAvail?'cc':isDone?'88':'44')+',#290f17 80%)">'+
      art('nodeIcon','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="'+meta2.c+'"/></svg>',n.type)+
      (isDone?'<span class="node-check">✓</span>':'')+'</span>'+
-     '<small>'+(revealed?meta2.cn:'？')+(isAvail?' · Available':isDone?' · Completed':'')+'</small></button>'}).join('')+
+     '<small>'+(revealed?meta2.cn:'？')+(isAvail?' · Available':isDone?' · Done':'')+'</small></button>'}).join('')+
    '</div>'+
    '<div style="position:absolute;bottom:9px;left:12px;z-index:5" class="chip">'+icon('map','#f4ce83')+' <b style="color:#f4ce83">Glowing gold = can enter</b> · <b style="color:#6fbf8f">Green = completed</b> · Gray = not reached</div>'+
   '</div>'+
@@ -907,7 +907,7 @@ VIEWS.battle=function(){var r=run(),b=battle();if(!r||!b)return VIEWS.title();
    '<div class="panel energy-orb"'+tipAttr('<b>'+t('energy')+'</b> '+num(b.energy)+' / '+num(b.maxEnergy,3)+
      '<br>Exhausted this turn '+num(b.energySpent)+'<br>Source: Base '+(ch.energy||3)+(b.bonusEnergy?' + Temporary '+b.bonusEnergy:''))+'>'+
     '<div class="orb">'+num(b.energy)+'<small style="font-size:13px">/'+num(b.maxEnergy,3)+'</small></div>'+
-    '<div><div style="font-family:var(--serif);color:var(--gold);letter-spacing:.15em">'+t('energy')+' ENERGY</div>'+
+    '<div><div style="font-family:var(--serif);color:var(--gold);letter-spacing:.15em">'+'ENERGY</div>'+
     '<div style="font-size:11.5px;color:#e5d7be">Used '+num(b.energySpent)+' · playable <b style="color:#8fd0a8">'+playable+'</b> cards</div>'+
     '<div style="display:flex;gap:2px;margin-top:2px">'+Array.from({length:num(b.maxEnergy,3)}).map(function(_,i){
       return '<span style="width:16px;height:16px;border-radius:50%;border:1.5px solid #c69a50;background:'+
@@ -1024,13 +1024,28 @@ function spawnFloaters(){var b=battle();if(!b)return;var q=arr(b.fxQueue);if(!q.
  if(settings.shake&&q.some(function(f){return (f.kind||f.type)==='dmg'||(f.kind||f.type)==='damage'})){
   var root=document.getElementById('battle-root');if(root){root.classList.add('shaking');
   setTimeout(function(){root.classList.remove('shaking')},480)}}}
+/* round12: boss death shatter — classes from style.css round11 block */
+var bossAliveSeen={};
+function noteBossAlive(){var b=battle();if(!b)return;
+ arr(b.enemies).forEach(function(e){if((e.boss||b.nodeType==='boss')&&e.hp>0)bossAliveSeen[e.uid]=1})}
+function playBossDeath(){var b=battle();if(!b)return false;var died=false;
+ arr(b.enemies).forEach(function(e){
+  if(!(e.boss||b.nodeType==='boss')||e.hp>0||!bossAliveSeen[e.uid])return;
+  delete bossAliveSeen[e.uid];died=true;
+  var el=document.querySelector('[data-enemy="'+e.uid+'"] .fig');if(!el)return;
+  el.classList.add('boss-death-shatter');
+  ['boss-death-shard','boss-death-crown','boss-death-halo','boss-death-core','boss-death-ember'].forEach(function(c){
+   var d=document.createElement('div');d.className=c;el.appendChild(d)});
+  snd('death');snd('bossPhase')});
+ return died}
 function afterBattleAction(){var b=battle();selHand=-1;hoverHand=-1;
  if(b&&b.over){if(b.over==='win'||b.over===true&&b.won){showBanner('Victory','VICTORY');snd('victory');
-   setTimeout(function(){routeAfterWin()},1500/settings.speed)}
+   render();var bd=playBossDeath();spawnFloaters();playAttackAnim();checkAchUnlocks();
+   setTimeout(function(){routeAfterWin()},(bd?2150:1500)/settings.speed);return}
   else{showBanner('Defeat','DEFEAT');snd('defeat');
    setTimeout(function(){try{E().finishRun&&E().finishRun(false)}catch(e){}go('result',{win:false})},1500/settings.speed)}
   render();spawnFloaters();playAttackAnim();checkAchUnlocks();return}
- render();spawnFloaters();playAttackAnim();checkAchUnlocks()}
+ render();playBossDeath();noteBossAlive();spawnFloaters();playAttackAnim();checkAchUnlocks()}
 function routeAfterWin(){var r=run(),b=battle();
  if(!S().reward){try{var rw=E().genReward&&E().genReward(b?b.nodeType||'battle':'battle');if(rw)S().reward=rw}catch(e){}}
  go('reward')}
@@ -1064,7 +1079,7 @@ function endTurnUI(){var b=battle();if(!b||b.over)return;
   confirmBox('End turn?','You still have <b style="color:var(--gold)">'+num(b.energy)+' Energy</b>, and have '+playable+
    ' playable cards. End your turn anyway? (You can disable this prompt in Settings)',doEnd);
  else doEnd()}
-VIEWS.battleBind=function(){var b=battle();if(!b)return;
+VIEWS.battleBind=function(){var b=battle();if(!b)return;noteBossAlive();
  var log=document.getElementById('battle-log');if(log)log.scrollTop=log.scrollHeight;
  $all('[data-hand]').forEach(function(el){var idx=+el.getAttribute('data-hand');
   el.addEventListener('mouseenter',function(){hoverHand=idx;snd('hover');
@@ -1300,16 +1315,23 @@ VIEWS.shop=function(){var r=run(),shop=S().shop||{};if(!r)return VIEWS.title();
    arr(shop.relics).map(function(it,i){return itemCard(it,i,'relic')}).join('')+'</div>'+
    '<div class="shop-fill"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">Relics Owned · '+arr(r.relics).length+' items</div>'+
    '<div class="relic-grid" style="grid-template-columns:repeat(8,1fr)">'+arr(r.relics).slice(0,8).map(relicCell).join('')+'</div></div></div>'+
-  '<div style="display:flex;flex-direction:column;gap:9px;min-height:0"><div class="panel" style="flex:1;display:flex;flex-direction:column">'+panelTitle('potion','Potion','#4d9b73')+
+  '<div style="display:flex;flex-direction:column;gap:9px;min-height:0"><div class="panel potion-panel" style="flex:1;display:flex;flex-direction:column">'+panelTitle('potion','Potion','#4d9b73')+
    '<div class="shop-grid" style="grid-template-columns:repeat('+Math.max(1,arr(shop.potions).length)+',1fr)">'+
    arr(shop.potions).map(function(it,i){return itemCard(it,i,'potion')}).join('')+'</div>'+
    '<div class="shop-fill"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">Potion slots '+arr(r.potions).filter(Boolean).length+'/'+potionCap(r)+'</div>'+
    '<div style="display:flex;gap:4px">'+arr(r.potions).map(function(p,i){return potionBtn(p,i)}).join('')+'</div></div></div>'+
   '<div class="panel">'+panelTitle('hammer','Services','#f2d38a')+
    services.map(function(s,i){var cant=num(r.gold)<num(s.price);
-    return '<div class="mini-row">'+icon(s.icon||'star')+'<span style="flex:1">'+esc(s.label||s.kind)+'</span>'+
+    var svcMeta={remove:['flame','#d94d58','Burn one card from your deck for good','Deck −1 · Slimmer draws'],
+     upgrade:['hammer','#f4ce83','Forge one card into its stronger form','Card ★ · Bigger numbers'],
+     transform:['star','#9864bd','Transmute one card into a random new card','Random card · New build path'],
+     reroll:['moon','#d9c49a','The Curator restocks every shelf','Fresh stock · New choices']};
+    var sm=svcMeta[s.kind]||['star','#f4ce83','A curatorial service',''];
+    return '<div class="svc-row'+(cant?' cant':'')+'"><span class="svc-disc" style="--sc:'+sm[1]+'">'+icon(s.icon||sm[0],sm[1])+'</span>'+
+    '<span class="svc-main"><b>'+esc(s.label||s.kind)+'</b><small>'+sm[2]+'</small>'+
+    '<span class="svc-tags"><i>'+sm[3]+'</i></span></span>'+
     '<span class="price'+(cant?' cant':'')+'">'+icon('coin')+num(s.price)+'</span>'+
-    '<button class="btn sm" data-service="'+i+'" '+(cant||s.sold?'disabled':'')+'>'+(s.sold?'Used':'Use')+'</button></div>'}).join('')+
+    '<button class="btn sm '+(cant?'':'primary')+'" data-service="'+i+'" '+(cant||s.sold?'disabled':'')+'>'+(s.sold?'Used':'Use')+'</button></div>'}).join('')+
    '</div></div></div></div></div></div></div>'};
 VIEWS.shopBind=function(){var shop=S().shop||{};
  $all('[data-buy]').forEach(function(b){b.onclick=function(){var p=b.getAttribute('data-buy').split(':');
@@ -2017,10 +2039,11 @@ function init(){try{E().init&&E().init()}catch(e){}
  var q=new URLSearchParams(location.search);var shot=q.get('shot');
  if(shot){var seed=q.get('seed')||'1';
   var growth=parseInt(q.get('growth')||'',10);
+  var shotRelics=parseInt(q.get('relics')||'',10);
   if(shot==='maptut')mapTutForce=true;
   else try{localStorage.setItem('ar_map_tut_done','1')}catch(e){} /* shots stay clean */
   try{E().shotSetup&&E().shotSetup(shot==='maptut'?'map':shot,seed,
-   isFinite(growth)?{growth:growth}:null)}catch(e){}
+   {growth:isFinite(growth)?growth:0,relics:isFinite(shotRelics)?shotRelics:0})}catch(e){}
   var map={title:'title',battle:'battle',map:'map',maptut:'map',char:'char',shop:'shop',event:'event',boss:'battle',
    resonance:'battle',camp:'camp',reward:'reward',codex:'cards',cards:'cards',achievements:'ach',ach:'ach'};
   /* round6 freeze frames: ?shot=resonance&reso=<id> swaps the held FX

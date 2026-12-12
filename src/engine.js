@@ -690,7 +690,7 @@ function loseHp(amount, voluntary) {
     fxq('damage', 'player', amount, '-' + amount, '#ea626d');
     if (voluntary) {
       if (charCls() === 'void' && !b.flags.voidPassiveDone) {
-        b.flags.voidPassiveDone = true; gainBlock('player', 8, { raw: true }); log('passive', 'Abyss passive: first voluntary HP loss grants +8 Block');
+        b.flags.voidPassiveDone = true; gainBlock('player', 10, { raw: true }); gainResource('entropy', 1); log('passive', 'Abyss passive: first voluntary HP loss grants +10 Block and +1 Entropy');
       }
       if (hasPower('dark_covenant') && !b.flags.covenantUsed) { b.flags.covenantUsed = true; gainResource('entropy', 2); }
     }
@@ -942,7 +942,7 @@ default: gainBlock('player', 4, { raw: true}); { var t2 = pick(aliveEnemies()); 
 // class affinity with the constellation
 var cls = charCls();
 if (cls === 'lunar' && combo.filter(function (a) { return a === 'lunar';}).length >= 2 &&!b.flags.lunarPassiveDone) {
-b.flags.lunarPassiveDone = true; drawCards(1); log('passive', 'Moonshadow passive: first Lunar Resonance draws an extra card');
+b.flags.lunarPassiveDone = true; drawCards(1); gainResource('echo', 1); log('passive', 'Moonshadow passive: first Lunar Resonance draws an extra card and gains +1 Echo');
 }
 if (cls === 'dawn' && combo.indexOf('solar') >= 0) gainBlock('player', 4, { raw: true});
 if (cls === 'void' && combo.indexOf('void') >= 0) gainResource('entropy', 1);
@@ -2096,7 +2096,8 @@ var r = S.run;
 // a believable mid-run collection, all through real gain functions
 ['solar_trinity_card'].forEach(function () {});
 rollRewardCards(4, 3).forEach(function (id) { addCardToDeck(id);});
-for (var i = 0; i < 4; i++) { var rid = randomRelicId(false); if (rid) gainRelic(rid);}
+var wantRelics = Math.max(0, Math.min(24, (opts.relics | 0) || 4));
+for (var i = 0; i < wantRelics; i++) { var rid = randomRelicId(false); if (rid) gainRelic(rid);}
 for (var j = 0; j < 3; j++) { var pid = randomPotionId(); if (pid) gainPotion(pid);}
 r.gold = 186; r.floor = 5;
 if (opts.growth) { /* screenshot-only: reach growth stage via its real conditions */
