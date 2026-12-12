@@ -2224,3 +2224,184 @@ button:focus-visible,.card.sel{outline-color:#e9b95e}
 .hand-side .hs-foe{padding:1.5px 4px}
 .hand-side .hs-foe .thumb{width:25px;height:27px}
 .hs-status{gap:2px}
+
+/* ===== v9 round: burgundy x molten gold residuals + visual lift ===== */
+/* panel top-right link: chip with breathing room, never glued to edge */
+.ptitle{padding-right:5px}
+.ptitle>button{margin-right:2px;padding:1px 8px;border:1px solid rgba(198,154,80,.65);border-radius:999px;
+ background:linear-gradient(180deg,rgba(80,48,45,.85),rgba(41,23,30,.9));color:#f4ce83;flex:none}
+.ptitle>button:hover{color:#f0e4cc;border-color:#f4ce83;box-shadow:0 0 10px rgba(244,206,131,.35)}
+/* Relic Vault: horizontal icon strip, every owned relic visible */
+.relic-strip{display:flex;flex-wrap:wrap;gap:4px;align-content:flex-start}
+.relic-strip .relic-cell{flex:1 1 34px;max-width:52px;height:46px;min-height:46px;padding:3px 1px 2px;
+ background:radial-gradient(90% 90% at 50% 30%,rgba(80,48,45,.75),rgba(33,18,24,.92))}
+.relic-strip .relic-cell svg{width:28px;height:28px}
+.relic-strip .relic-cell small{font-size:8.5px;line-height:1.05;white-space:normal;word-break:break-word;color:#e5d7be}
+/* hand-side: status chips fully inside, compact foe rows */
+.hand-side{gap:2px}
+.hand-side .hs-foe{padding:2px 5px}
+.hand-side .hs-foe .thumb{width:23px;height:25px}
+.hand-side .hs-foe-main b{font-size:11.5px;line-height:1.1}
+.hand-side .hs-foe-main small{font-size:10px;line-height:1.1}
+.hs-status{display:flex;flex-wrap:wrap;gap:3px;flex:none;overflow:visible}
+.hs-status .status-chip{min-height:18px;font-size:10.5px;padding:1px 7px}
+/* shop Services: graphic medallion rows filling the dark box */
+.svc-row{display:flex;align-items:center;gap:10px;padding:5px 8px;margin:4px 0;border-radius:9px;
+ border:1px solid rgba(198,154,80,.45);
+ background:linear-gradient(100deg,rgba(80,48,45,.55),rgba(41,23,30,.85) 55%,rgba(57,25,35,.9));
+ box-shadow:inset 0 1px 0 rgba(244,206,131,.18)}
+.svc-row.cant{opacity:.72}
+.svc-disc{flex:none;width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+ border:2px solid var(--sc);background:radial-gradient(circle at 35% 30%,rgba(240,228,204,.22),rgba(33,18,24,.95) 70%);
+ box-shadow:0 0 12px rgba(0,0,0,.55),inset 0 0 10px rgba(0,0,0,.6)}
+.svc-disc .ic{width:27px;height:27px}
+.svc-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.svc-main b{font-family:var(--serif);color:#f0e4cc;font-size:13.5px;letter-spacing:.03em}
+.svc-main small{color:#b6a38d;font-size:11px;line-height:1.25}
+.svc-tags i{font-style:normal;font-size:10px;color:#f4ce83;border:1px solid rgba(198,154,80,.55);
+ border-radius:999px;padding:0 7px;background:rgba(33,18,24,.65)}
+.svc-row .price{flex:none}
+/* shop shelf: burgundy wood planks + gold trim */
+.shop-item{background:
+ repeating-linear-gradient(93deg,rgba(0,0,0,.16) 0 2px,transparent 2px 46px),
+ linear-gradient(180deg,rgba(96,52,44,.5),rgba(57,25,35,.88) 45%,rgba(41,23,30,.95));
+ border:1px solid rgba(198,154,80,.55);
+ box-shadow:inset 0 -14px 0 -8px rgba(24,10,14,.85),inset 0 1px 0 rgba(244,206,131,.25)}
+.shop-grid{gap:9px}
+/* title: hero group larger, names on gold plaques */
+.title-heroes{bottom:14px;gap:6px}
+.title-heroes .th{width:27.5%;max-width:308px}
+.title-heroes .th-name{display:block;text-align:center;margin-top:-6px;padding:2px 6px;
+ font-family:var(--serif);color:#f0e4cc;font-size:13px;letter-spacing:.06em;
+ background:linear-gradient(180deg,rgba(80,48,45,.92),rgba(33,18,24,.95));
+ border:1px solid rgba(198,154,80,.7);border-radius:999px}
+/* map landmarks: bigger medallions */
+.map-landmark .lm-disc{width:72px;height:72px;border:2px solid rgba(244,206,131,.75);
+ background:radial-gradient(circle at 38% 30%,rgba(240,228,204,.20),rgba(41,23,30,.92) 72%);
+ box-shadow:0 0 16px rgba(0,0,0,.6),0 0 12px rgba(244,206,131,.22)}
+.map-landmark .lm-disc .ic{width:42px;height:42px}
+.map-landmark small{font-size:12px;color:#f0e4cc;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.8)}
+/* event illustration: gilded frame with corner ornaments */
+.event-illu-text{border:2px solid rgba(198,154,80,.85);outline:1px solid rgba(244,206,131,.35);outline-offset:3px;
+ box-shadow:0 0 0 5px rgba(33,18,24,.55),0 14px 34px rgba(0,0,0,.65),inset 0 0 24px rgba(198,154,80,.14)}
+/* char blessings: explicit scroll zone */
+.scroll-hint{flex:none;font-size:10px;color:#f4ce83;border:1px dashed rgba(244,206,131,.65);
+ border-radius:999px;padding:1px 8px;background:rgba(33,18,24,.7)}
+.blessing-scroll{max-height:118px;overflow-y:auto;padding-right:5px;scrollbar-width:thin;scrollbar-color:#c69a50 #29171e;
+ -webkit-mask-image:linear-gradient(180deg,#000 88%,rgba(0,0,0,.45));mask-image:linear-gradient(180deg,#000 88%,rgba(0,0,0,.45))}
+.blessing-scroll::-webkit-scrollbar{width:8px}
+.blessing-scroll::-webkit-scrollbar-track{background:#29171e;border-radius:4px}
+.blessing-scroll::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#f4ce83,#c69a50);border-radius:4px}
+.char-detail{scrollbar-width:thin;scrollbar-color:#c69a50 #29171e}
+.char-detail::-webkit-scrollbar{width:8px}
+.char-detail::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#f4ce83,#c69a50);border-radius:4px}
+/* v9.1 shop fit + relic strip icon-only */
+.svc-row{padding:3px 8px;margin:2px 0;gap:8px}
+.svc-disc{width:34px;height:34px}.svc-disc .ic{width:20px;height:20px}
+.svc-main{flex-direction:row;flex-wrap:wrap;align-items:baseline;column-gap:9px;row-gap:0}
+.svc-main b{font-size:12.5px;flex:none}
+.svc-main small{font-size:10.5px;flex:1;min-width:120px}
+.svc-tags i{font-size:9.5px}
+.relic-strip .relic-cell{height:40px;min-height:40px}
+.relic-strip .relic-cell svg{width:30px;height:30px}
+.relic-strip .relic-cell small{display:none}
+/* v9.2 shop lower fit */
+.potion-panel .shop-item .big-ic{width:66px;height:66px}
+.potion-panel .shop-item{gap:2px;padding:5px 6px 7px}
+.svc-row{padding:2px 8px}.svc-disc{width:30px;height:30px}.svc-disc .ic{width:17px;height:17px}
+/* v10 round10: map label separation + title hero spacing + relic strip extreme counts */
+.map-node .disc{width:60px;height:60px}
+.map-node small{font-size:11.5px;padding:1px 7px;margin-top:-2px;white-space:nowrap}
+.map-node.bossnode .disc{width:78px;height:78px}
+.map-landmark .lm-disc{width:58px;height:58px}
+.map-landmark .lm-disc .ic{width:34px;height:34px}
+.map-landmark small{font-size:11.5px;margin-top:2px}
+.title-heroes{gap:16px}
+.title-heroes .th{width:25%;max-width:288px}
+.title-heroes .th-name{margin:2px 10px 0}
+.relic-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.relic-strip .relic-cell{min-width:0}
+@media (max-width:1400px){
+ .map-node .disc{width:52px;height:52px}
+ .map-node small{font-size:10.5px;padding:0 5px}
+ .title-heroes{gap:10px}
+}
+/* v10.1 relic strip 8 cols so 10+ relics stay visible in battle/map vault */
+.relic-strip{grid-template-columns:repeat(8,1fr)}
+.relic-strip .relic-cell{height:34px;min-height:34px}
+.relic-strip .relic-cell svg{width:26px;height:26px}
+/* v10.2 relic cells compact: 21 relics = 3 rows fit vault panel */
+.relic-strip .relic-cell{height:25px;min-height:25px}
+.relic-strip .relic-cell svg{width:21px;height:21px}
+.relic-strip .relic-cell svg{width:26px;height:26px}
+/* v10.2 relic cells compact: 21 relics = 3 rows fit vault panel */
+.relic-strip .relic-cell{height:25px;min-height:25px}
+.relic-strip .relic-cell svg{width:21px;height:21px}
+
+/* Round 11 boss death: molten-gold shatter and wine-ember dissolve.
+   Apply .boss-death-shatter or .boss-death-dissolve to the boss figure
+   wrapper; optional child layers use the shard, crown, halo, core and
+   ember classes. Pure presentation: no layout or gameplay state changes. */
+.boss-death-shatter{position:relative;transform-origin:50% 72%;animation:boss-death-shatter 1.45s cubic-bezier(.16,.84,.3,1) both;will-change:transform,opacity,filter}
+.boss-death-dissolve{position:relative;transform-origin:50% 78%;animation:boss-death-dissolve 1.7s ease-in both;will-change:transform,opacity,filter}
+.boss-death-shatter svg,.boss-death-dissolve svg{overflow:visible}
+.boss-death-shard{position:absolute;inset:0;pointer-events:none;background:linear-gradient(135deg,rgba(255,217,122,.95),rgba(217,168,79,.75) 38%,rgba(110,28,46,.88) 72%,rgba(242,234,210,.9));clip-path:polygon(48% 4%,58% 34%,84% 28%,66% 52%,92% 76%,58% 70%,52% 98%,40% 68%,10% 82%,30% 52%,6% 30%,38% 36%);mix-blend-mode:screen;animation:boss-death-shard 1.45s cubic-bezier(.16,.84,.3,1) both}
+.boss-death-crown{position:absolute;left:50%;top:2%;width:46%;height:18%;pointer-events:none;background:linear-gradient(180deg,#ffe9a8,#d9a84f 55%,#6e451c);clip-path:polygon(0 100%,4% 28%,24% 72%,38% 8%,52% 66%,66% 0,80% 70%,96% 24%,100% 100%);filter:drop-shadow(0 0 12px rgba(255,181,46,.85));animation:boss-death-crown 1.45s cubic-bezier(.2,.8,.3,1) both}
+.boss-death-halo{position:absolute;left:50%;top:44%;width:92%;aspect-ratio:1;pointer-events:none;border:3px dashed rgba(217,168,79,.95);border-radius:50%;box-shadow:0 0 0 8px rgba(242,234,210,.14),0 0 34px rgba(255,122,58,.75),inset 0 0 28px rgba(176,127,232,.35);animation:boss-death-halo 1.45s ease-out both}
+.boss-death-core{position:absolute;left:50%;top:52%;width:34%;aspect-ratio:1;pointer-events:none;border-radius:50%;background:radial-gradient(circle,#ffffff 0 12%,#ffe9a8 26%,#ff7a3a 52%,rgba(110,28,46,.72) 72%,transparent 74%);mix-blend-mode:screen;animation:boss-death-core 1.45s ease-out both}
+.boss-death-ember{position:absolute;inset:auto 8% 4% 8%;height:58%;pointer-events:none;background:radial-gradient(circle at 18% 88%,rgba(255,217,122,.95) 0 2px,transparent 3px),radial-gradient(circle at 38% 72%,rgba(255,122,58,.95) 0 2px,transparent 3px),radial-gradient(circle at 57% 84%,rgba(63,174,114,.9) 0 2px,transparent 3px),radial-gradient(circle at 74% 66%,rgba(176,127,232,.95) 0 2px,transparent 3px),radial-gradient(circle at 88% 90%,rgba(242,234,210,.95) 0 2px,transparent 3px);filter:drop-shadow(0 0 6px rgba(255,181,46,.9));animation:boss-death-ember 1.7s ease-out both}
+@keyframes boss-death-shatter{0%{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}14%{opacity:1;transform:translateY(-5px) scale(1.045);filter:brightness(2.15) saturate(1.35) drop-shadow(0 0 26px rgba(255,181,46,.95))}30%{opacity:.96;transform:translateY(2px) scale(1.02) rotate(-1.2deg);filter:brightness(1.55) contrast(1.25)}58%{opacity:.58;transform:translateY(14px) scale(.96) rotate(1.6deg);filter:brightness(1.25) blur(1.6px)}100%{opacity:0;transform:translateY(42px) scale(.82) rotate(3deg);filter:brightness(.7) blur(7px)}}
+@keyframes boss-death-dissolve{0%{opacity:1;transform:translateY(0) scale(1);filter:brightness(1)}18%{opacity:1;transform:translateY(-3px) scale(1.025);filter:brightness(1.8) sepia(.45) drop-shadow(0 0 22px rgba(255,122,58,.9))}52%{opacity:.62;transform:translateY(-16px) scale(.985);filter:brightness(1.3) sepia(.7) blur(2.5px)}100%{opacity:0;transform:translateY(-58px) scale(.9);filter:brightness(.8) sepia(.9) blur(9px)}}
+@keyframes boss-death-shard{0%{opacity:0;transform:scale(.72) rotate(0deg)}16%{opacity:.95;transform:scale(1.04) rotate(-2deg)}55%{opacity:.72;transform:scale(1.22) rotate(4deg) translateY(8px)}100%{opacity:0;transform:scale(1.48) rotate(9deg) translateY(34px)}}
+@keyframes boss-death-crown{0%{opacity:1;transform:translate(-50%,0) rotate(0deg) scale(1)}22%{opacity:1;transform:translate(-50%,-16px) rotate(-5deg) scale(1.08)}58%{opacity:.78;transform:translate(-68%,-44px) rotate(-18deg) scale(.96)}100%{opacity:0;transform:translate(-92%,18px) rotate(-42deg) scale(.72)}}
+@keyframes boss-death-halo{0%{opacity:0;transform:translate(-50%,-50%) scale(.62) rotate(0deg)}20%{opacity:1;transform:translate(-50%,-50%) scale(1.02) rotate(24deg)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5) rotate(96deg)}}
+@keyframes boss-death-core{0%{opacity:0;transform:translate(-50%,-50%) scale(.35)}18%{opacity:1;transform:translate(-50%,-50%) scale(1.18)}48%{opacity:.82;transform:translate(-50%,-50%) scale(1.72)}100%{opacity:0;transform:translate(-50%,-62%) scale(2.6)}}
+@keyframes boss-death-ember{0%{opacity:0;transform:translateY(18px) scale(.94)}22%{opacity:1}100%{opacity:0;transform:translateY(-92px) scale(1.12)}}
+@media (prefers-reduced-motion:reduce){.boss-death-shatter,.boss-death-dissolve,.boss-death-shard,.boss-death-crown,.boss-death-halo,.boss-death-core,.boss-death-ember{animation-duration:.01ms;animation-iteration-count:1}}
+
+/* Round 11 palette ratio: more ivory panels, wider gold trim, jewel accents */
+.panel,.side-panel,.info-panel{border-width:2px}
+.card{border-width:3px}
+button{border-width:2px}
+
+/* Round 12 palette ratio: map/shop burgundy mass -> coffee layers + ivory + gold.
+   Targets (kk scheme 50/20/15/8/7): map & shop burgundy 55-60, gold 10+, ivory 5+. */
+/* ivory title band + gold rule on every panel (lifts ivory/gold on all screens) */
+.ptitle{background:linear-gradient(90deg,rgba(233,217,186,.20),rgba(198,154,80,.10) 62%,transparent);
+ border-bottom:2px solid rgba(198,154,80,.55);border-radius:4px 4px 0 0;padding:3px 6px 3px}
+/* map: coffee stage, sepia-warmed scene, ivory-coffee side panels, gold node discs */
+.map-stage{background:linear-gradient(175deg,#4a2c2a 0%,#40281f 45%,#33231a 100%);
+ border:3px solid #c69a50;box-shadow:inset 0 0 0 2px rgba(244,206,131,.35),inset 0 0 70px rgba(0,0,0,.55)}
+.map-stage .scene-bg{opacity:.60;filter:sepia(.16) brightness(1.0) saturate(.97)}
+.map-wrap .panel{background:linear-gradient(168deg,rgba(74,44,42,.96),rgba(56,36,29,.97) 62%,rgba(44,29,22,.97));
+ border:2px solid #b38a4d;box-shadow:inset 0 1px 0 rgba(240,228,204,.28),inset 0 0 26px rgba(0,0,0,.45)}
+.map-wrap .ptitle{background:linear-gradient(90deg,rgba(240,228,204,.34),rgba(198,154,80,.16) 65%,transparent)}
+.map-node .disc{border:3px solid #c69a50;background:radial-gradient(circle at 50% 30%,#a87c3f,#5a3a1e 72%)}
+.map-node.locked{opacity:.62;filter:grayscale(.45) sepia(.3)}
+.map-node small{background:rgba(56,36,29,.82);border:1px solid rgba(198,154,80,.6);border-radius:7px;padding:0 6px;color:#f0e4cc}
+.map-landmark{filter:sepia(.35) brightness(1.12)}
+/* shop: coffee-wood shelves, ivory service/potion cards, wide gold shelf lip */
+.npc-stage.shop .panel{background:linear-gradient(168deg,rgba(74,44,42,.96),rgba(58,38,26,.97) 60%,rgba(44,29,22,.97));
+ border:2px solid #b38a4d;box-shadow:inset 0 1px 0 rgba(240,228,204,.30),inset 0 0 30px rgba(0,0,0,.45)}
+.npc-stage.shop .ptitle{background:linear-gradient(90deg,rgba(240,228,204,.36),rgba(198,154,80,.18) 65%,transparent)}
+.shop-item{background:radial-gradient(75% 55% at 50% 30%,rgba(244,206,131,.20),transparent 70%),
+ repeating-linear-gradient(92deg,rgba(240,228,204,.05) 0 9px,transparent 9px 20px),
+ linear-gradient(180deg,#54302a,#452a1e 62%,#38241a);border:2px solid #c69a50}
+.shop-item::after{height:13px;background:linear-gradient(180deg,#f4ce83,#c69a50 45%,#8a5a24);
+ border-top:2px solid rgba(255,233,168,.8)}
+.shop-item .desc,.shop-item small{color:#e9d9ba}
+/* battle: ivory lift without moving the 49% burgundy balance */
+.bbottom{background:linear-gradient(180deg,rgba(90,58,38,.55),rgba(56,36,29,.75));
+ border-top:3px solid rgba(198,154,80,.65)}
+.card .ctext{background:linear-gradient(180deg,rgba(240,228,204,.92),rgba(233,217,186,.88))}
+.fighter.dead:has(.boss-death-shatter){opacity:1;filter:none}
+.fighter.dead:has(.boss-death-shatter) .nameplate{opacity:.35}
+/* round12 ivory inner cards (map rows, shop services) */
+.map-wrap .obj-row,.map-wrap .chron-row,.map-wrap .mini-row{
+ background:linear-gradient(90deg,rgba(233,217,186,.30),rgba(233,217,186,.12) 70%,transparent);
+ border:1px solid rgba(198,154,80,.45);border-radius:6px;padding-left:6px;padding-right:6px}
+.npc-stage.shop .svc-row{background:linear-gradient(90deg,rgba(233,217,186,.34),rgba(233,217,186,.14) 72%,transparent);
+ border:1px solid rgba(198,154,80,.5);border-radius:7px}
+.ptitle{background:linear-gradient(90deg,#e9d9ba,#d9c49a 68%,rgba(198,154,80,.55));color:#4a2c1c;text-shadow:none}
+.ptitle button{color:#6e3a1c}
+.map-wrap .ptitle,.npc-stage.shop .ptitle{background:linear-gradient(90deg,#e9d9ba,#d9c49a 68%,rgba(198,154,80,.55));color:#4a2c1c}
