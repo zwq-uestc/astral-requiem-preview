@@ -1712,12 +1712,12 @@ button:disabled{cursor:not-allowed;filter:grayscale(.92) brightness(.5);opacity:
    reward rails fill, boss scale-up, map tutorial (M-579) ===== */
 /* --- custom pointers: inline SVG data URIs, zero network --- */
 :root{
- --cur-star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M6 2 L26 16 L16.5 18.5 L21 28 L16.8 29.8 L12.6 20.4 L6 26 Z' fill='%23141b31' stroke='%23e5c98a' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M13.5 6.5 L15 11 L19.5 12.5 L15 14 L13.5 18.5 L12 14 L7.5 12.5 L12 11 Z' fill='%23ffd98a'/%3E%3C/svg%3E") 6 2;
+ --cur-star:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Cpath d='M6 2 L26 16 L16.5 18.5 L21 28 L16.8 29.8 L12.6 20.4 L6 26 Z' fill='%23211718' stroke='%23e5c98a' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M13.5 6.5 L15 11 L19.5 12.5 L15 14 L13.5 18.5 L12 14 L7.5 12.5 L12 11 Z' fill='%23ffd98a'/%3E%3C/svg%3E") 6 2;
  --cur-hand:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cpath d='M11 30 V14 a2.6 2.6 0 0 1 5.2 0 V9 a2.6 2.6 0 0 1 5.2 0 v5 a2.6 2.6 0 0 1 5.2 0 v7 c0 6-3.6 9-8.6 9 Z' fill='%23f4e7c8' stroke='%238a5a1d' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M17 1.5 L18.2 5 L21.7 6.2 L18.2 7.4 L17 10.9 L15.8 7.4 L12.3 6.2 L15.8 5 Z' fill='%23e9a847' stroke='%238a5a1d' stroke-width='.8'/%3E%3C/svg%3E") 16 6;
- --cur-card:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='rotate(-14 12 18)'%3E%3Crect x='4' y='8' width='15' height='21' rx='2.5' fill='%23232e4f' stroke='%2379c8f2' stroke-width='1.8'/%3E%3C/g%3E%3Cg transform='rotate(10 22 17)'%3E%3Crect x='15' y='6' width='15' height='21' rx='2.5' fill='%233c2507' stroke='%23ffd98a' stroke-width='1.8'/%3E%3Cpath d='M22.5 10 L23.7 13.8 L27.5 15 L23.7 16.2 L22.5 20 L21.3 16.2 L17.5 15 L21.3 13.8 Z' fill='%23ffd98a'/%3E%3C/g%3E%3C/svg%3E") 17 8;
+ --cur-card:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Cg transform='rotate(-14 12 18)'%3E%3Crect x='4' y='8' width='15' height='21' rx='2.5' fill='%23391923' stroke='%23f4ce83' stroke-width='1.8'/%3E%3C/g%3E%3Cg transform='rotate(10 22 17)'%3E%3Crect x='15' y='6' width='15' height='21' rx='2.5' fill='%233c2507' stroke='%23ffd98a' stroke-width='1.8'/%3E%3Cpath d='M22.5 10 L23.7 13.8 L27.5 15 L23.7 16.2 L22.5 20 L21.3 16.2 L17.5 15 L21.3 13.8 Z' fill='%23ffd98a'/%3E%3C/g%3E%3C/svg%3E") 17 8;
  --cur-node:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Ccircle cx='17' cy='15' r='11' fill='%233c2507' stroke='%23ffd98a' stroke-width='2.2'/%3E%3Cpath d='M17 6 L19.4 12.6 L26 15 L19.4 17.4 L17 24 L14.6 17.4 L8 15 L14.6 12.6 Z' fill='%23ffd98a'/%3E%3Cpath d='M17 26 L13.5 32.5 L20.5 32.5 Z' fill='%23e9a847' stroke='%238a5a1d' stroke-width='1'/%3E%3C/svg%3E") 17 30;
  --cur-target:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='34' height='34' viewBox='0 0 34 34'%3E%3Ccircle cx='17' cy='17' r='12' fill='none' stroke='%23ea626d' stroke-width='2.4'/%3E%3Ccircle cx='17' cy='17' r='3.4' fill='%23ea626d'/%3E%3Cpath d='M17 1 V9 M17 25 V33 M1 17 H9 M25 17 H33' stroke='%23ffd98a' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") 17 17;
- --cur-off:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M6 2 L24 15 L15.5 17.5 L19.5 26.5 L15.6 28 L12 19.6 L6 24.5 Z' fill='%23222a3d' stroke='%23626978' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M4 26 L26 4' stroke='%23ea626d' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") 6 2;
+ --cur-off:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='30' height='30' viewBox='0 0 30 30'%3E%3Cpath d='M6 2 L24 15 L15.5 17.5 L19.5 26.5 L15.6 28 L12 19.6 L6 24.5 Z' fill='%232a1a20' stroke='%23626978' stroke-width='1.8' stroke-linejoin='round'/%3E%3Cpath d='M4 26 L26 4' stroke='%23ea626d' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") 6 2;
 }
 html,body,#app{cursor:var(--cur-star),auto}
 button,a,.btn,.menu-btn,.hud,.tool-btn,.tile,.char-card,.choice,.relic-cell,
@@ -3160,3 +3160,171 @@ body,#app{background:#0A0A08}
  background:linear-gradient(180deg,#f7efdb,#e9d9ba);color:#38241d;border:3px solid #c69a50;border-radius:10px;
  padding:7px 18px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.6)}
 .arch-plaque b{color:#701030}
+
+/* ===== round19B: 25-tile + full-screen visual fixes (kk palette only) ===== */
+/* battle R2C5/R5C2: ZENITH label clipped at slot edge */
+.resobox .slot{width:47px}
+.slot small{font-size:7.5px;letter-spacing:0;color:#d9c49a}
+/* battle R4C3: duplicate alt-name crammed into enemy nameplate */
+.nameplate .nm small{display:none}
+/* resonance: title overlapped by enemy art / busy stained glass */
+.reso-fx .core{padding:14px 44px 16px;border:2px solid #c69a50;border-radius:18px;
+ background:radial-gradient(90% 120% at 50% 0%,rgba(112,16,48,.88),rgba(33,18,24,.92) 70%);
+ box-shadow:0 18px 50px rgba(0,0,0,.75),inset 0 0 0 2px rgba(240,228,204,.35),0 0 34px rgba(198,154,80,.35)}
+/* camp: huge blank brown cards + near-black disabled cards, low contrast */
+.choice{background:
+ radial-gradient(circle,rgba(244,206,131,.5) 0 2px,transparent 3px),
+ radial-gradient(70% 46% at 50% 108%,rgba(240,144,48,.30),transparent 72%),
+ linear-gradient(160deg,#50302d,#391923 55%,#2a1018);
+ background-size:54px 54px,auto,auto;border-color:#c69a50;
+ box-shadow:inset 0 0 0 2px rgba(240,228,204,.22),inset 0 -46px 40px rgba(0,0,0,.45)}
+.choice:disabled,.event-opt:disabled{filter:grayscale(.45) brightness(.82);opacity:.88;border-style:dashed}
+.choice h3{color:#f0e4cc}.choice p{color:#e9d9ba}
+/* event: blank gradient middle + faint subtitle on tan */
+.event-opt{background:
+ radial-gradient(circle,rgba(112,16,48,.35) 0 2.5px,transparent 3.5px),
+ radial-gradient(66% 40% at 50% 112%,rgba(240,144,48,.38),transparent 74%),
+ linear-gradient(180deg,#e9d9ba,#c69a50 42%,#701030 130%);
+ background-size:46px 46px,auto,auto;
+ box-shadow:inset 0 0 0 3px rgba(240,228,204,.55),inset 0 0 0 6px rgba(112,16,48,.45),0 10px 24px rgba(0,0,0,.5)}
+.event-opt .eo-main p,.event-opt .eo-main small{color:#38241d!important;font-weight:700}
+/* npcs: tiny figure lost in huge blank tile */
+.tile{background:
+ radial-gradient(58% 42% at 50% 30%,rgba(244,206,131,.22),transparent 74%),
+ linear-gradient(180deg,rgba(112,16,48,.55) 0 12%,transparent 12%),
+ linear-gradient(165deg,#50302d,#391923 58%,#211218);
+ box-shadow:inset 0 0 0 2px rgba(198,154,80,.35)}
+.tile .big-ic{transform:scale(1.42);transform-origin:50% 62%;margin-bottom:20px;
+ filter:drop-shadow(0 14px 16px rgba(0,0,0,.8))}
+/* daily/atlas/result/reward: black void -> burgundy-brown palace panels */
+.panel{background-image:radial-gradient(circle,rgba(198,154,80,.16) 0 1.6px,transparent 2.6px),
+ linear-gradient(165deg,rgba(80,48,45,.96),rgba(57,25,35,.97) 58%,rgba(33,18,24,.97));
+ background-size:52px 52px,auto}
+/* codex/achievements: cut row at bottom reads as truncation; give scroll end room + fade */
+.scroll,.ach-scroll{padding-bottom:14px;scroll-padding-bottom:14px}
+
+/* ===== Round 20A (v31): settings four switches + a11y + no-truncation =====
+   Text size / high contrast / particle quality / reduce motion are real,
+   persisted settings (ui.js applyUiScale toggles these html classes).
+   Default (100% text, contrast off, particles high, motion on) is unchanged
+   except label wrapping below, which only removes clipping. */
+:root{--textscale:1}
+/* --- settings console: left category nav + sectioned controls --- */
+.settings-layout{display:grid;grid-template-columns:158px minmax(0,1fr);gap:16px;align-items:start}
+.settings-nav{display:flex;flex-direction:column;gap:5px;position:sticky;top:0}
+.settings-nav button{text-align:left;padding:8px 12px;border:1px solid var(--bronze);border-radius:6px;
+ background:linear-gradient(100deg,rgba(45,26,36,.92),rgba(40,17,28,.78));color:#e9d9ba;
+ font-family:var(--serif);font-size:14px;letter-spacing:.04em}
+.settings-nav button:hover{border-color:var(--gold);color:#fff;filter:brightness(1.25)}
+.settings-main{min-width:0}
+.settings-main section{padding:4px 0 12px;border-bottom:1px dashed rgba(135,103,61,.45);margin-bottom:10px}
+.settings-main section:last-child{border-bottom:none}
+.settings-note{font-size:12.5px;line-height:1.6;color:#e5d7be;padding:4px 0}
+.settings-main label.f{flex-wrap:wrap}
+.settings-main input[type=checkbox]{width:18px;height:18px;accent-color:#d9a84f;flex:none}
+.seg button[aria-pressed="true"]{background:linear-gradient(180deg,#8a5a1d,#4a3008);color:#f0e4cc;font-weight:700}
+/* --- text size: scales reading text, not the painted layout --- */
+html.ar-text-112 body,html.ar-text-125 body{font-size:calc(13px*var(--textscale))}
+html.ar-text-112 .card .cname,html.ar-text-125 .card .cname{font-size:calc(14px*var(--textscale))}
+html.ar-text-112 .hand .card .cname,html.ar-text-125 .hand .card .cname{font-size:calc(13.5px*var(--textscale))}
+html.ar-text-112 .card.sm .cname,html.ar-text-125 .card.sm .cname{font-size:calc(12.5px*var(--textscale))}
+html.ar-text-112 .card.lg .cname,html.ar-text-125 .card.lg .cname{font-size:calc(16px*var(--textscale))}
+html.ar-text-112 .card .ctext,html.ar-text-125 .card .ctext{font-size:calc(12px*var(--textscale))}
+html.ar-text-112 .card.sm .ctext,html.ar-text-125 .card.sm .ctext{font-size:calc(11px*var(--textscale))}
+html.ar-text-112 .card.lg .ctext,html.ar-text-125 .card.lg .ctext{font-size:calc(13px*var(--textscale))}
+html.ar-text-112 .card .ctype,html.ar-text-125 .card .ctype{font-size:calc(10.5px*var(--textscale))}
+html.ar-text-112 .btn,html.ar-text-125 .btn{font-size:calc(14px*var(--textscale))}
+html.ar-text-112 .btn.sm,html.ar-text-125 .btn.sm{font-size:calc(12px*var(--textscale))}
+html.ar-text-112 .chip,html.ar-text-125 .chip,html.ar-text-112 .status-chip,html.ar-text-125 .status-chip{font-size:calc(11.5px*var(--textscale))}
+html.ar-text-112 .ptitle,html.ar-text-125 .ptitle{font-size:calc(12px*var(--textscale))}
+html.ar-text-112 .kv,html.ar-text-125 .kv,html.ar-text-112 .log,html.ar-text-125 .log,html.ar-text-112 .mini-row,html.ar-text-125 .mini-row,html.ar-text-112 .obj-row,html.ar-text-125 .obj-row,html.ar-text-112 .tactbox .tact-row,html.ar-text-125 .tactbox .tact-row{font-size:calc(12.5px*var(--textscale))}
+html.ar-text-112 .chron-row,html.ar-text-125 .chron-row{font-size:calc(11.5px*var(--textscale))}
+html.ar-text-112 .menu-btn b,html.ar-text-125 .menu-btn b{font-size:calc(14.5px*var(--textscale))}
+html.ar-text-112 .menu-btn small,html.ar-text-125 .menu-btn small{font-size:calc(10.5px*var(--textscale))}
+html.ar-text-112 .nameplate .nm,html.ar-text-125 .nameplate .nm{font-size:calc(14.5px*var(--textscale))}
+html.ar-text-112 .map-node small,html.ar-text-125 .map-node small{font-size:calc(12px*var(--textscale))}
+html.ar-text-112 label.f,html.ar-text-125 label.f,html.ar-text-112 .settings-note,html.ar-text-125 .settings-note{font-size:calc(13.5px*var(--textscale))}
+html.ar-text-112 #tooltip,html.ar-text-125 #tooltip,html.ar-text-112 .toast,html.ar-text-125 .toast{font-size:calc(13px*var(--textscale))}
+html.ar-text-112 .choice p,html.ar-text-125 .choice p,html.ar-text-112 .event-opt p,html.ar-text-125 .event-opt p{font-size:calc(13px*var(--textscale))}
+/* --- high contrast: brighter ink, solid grounds, stronger rims --- */
+html.ar-hc{--ink:#ffffff;--mut:#f0e4cc;--bronze:#c69a50}
+html.ar-hc .panel{background-image:none;background-color:rgba(24,10,16,.98);border-width:1.5px}
+html.ar-hc .ptitle{color:#f4ce83}
+html.ar-hc .chip,html.ar-hc .status-chip{border-width:2px;background:#1d0f14;color:#fff}
+html.ar-hc .card .cname,html.ar-hc .card .cname b{color:#ffe9b0}
+html.ar-hc .card .ctext{background:linear-gradient(180deg,#f0e4cc,#e9d9ba);color:#1d1005}
+html.ar-hc .card .ctext b{color:#701030}
+html.ar-hc .map-node.locked{opacity:1;filter:none}
+html.ar-hc .map-node.locked small{color:#fff;background:#1d0f14;border:2px solid #f0e4cc}
+html.ar-hc button:disabled,html.ar-hc .choice:disabled,html.ar-hc .event-opt:disabled{
+ filter:grayscale(.35) brightness(.85);opacity:.92;color:#f0e4cc}
+html.ar-hc .card.cant{filter:grayscale(.55) brightness(.78)}
+html.ar-hc :focus-visible{outline:3px solid #ffffff;outline-offset:2px;
+ box-shadow:0 0 0 6px rgba(244,206,131,.85),0 0 22px rgba(255,255,255,.8)}
+html.ar-hc .bar span{color:#fff;text-shadow:0 1px 2px #000,0 0 6px #000,0 0 3px #000}
+html.ar-hc .log,html.ar-hc .kv,html.ar-hc .mini-row{color:#fff}
+/* --- particle quality --- */
+html.ar-particles-off .stars,html.ar-particles-off .au-sparks,
+html.ar-particles-off .card-flight-trail,html.ar-particles-off .slash-fx{display:none!important}
+html.ar-particles-low .stars i:nth-child(3n){display:none}
+/* --- reduce motion: kill idle/looping animation + shake + flashes --- */
+html.ar-reduce-motion *,html.ar-reduce-motion *::before,html.ar-reduce-motion *::after{
+ animation-duration:.01ms!important;animation-iteration-count:1!important;
+ transition-duration:.01ms!important;scroll-behavior:auto!important}
+html.ar-reduce-motion .battle.shaking{animation:none!important}
+html.ar-reduce-motion .fighter .fig,html.ar-reduce-motion .title-heroes .th,
+html.ar-reduce-motion .stars i,html.ar-reduce-motion .map-node.avail .disc,
+html.ar-reduce-motion .orb::before,html.ar-reduce-motion .intent-badge{animation:none!important}
+@media (prefers-reduced-motion:reduce){
+ .fighter .fig,.title-heroes .th,.stars i,.orb::before{animation:none!important}}
+/* --- focus visible on every interactive surface --- */
+.fighter.enemy:focus-visible,.card[tabindex]:focus-visible,.settings-nav button:focus-visible{
+ outline:3px solid #f4ce83;outline-offset:3px;z-index:40;position:relative;
+ box-shadow:0 0 0 5px rgba(233,168,71,.35),0 0 20px rgba(255,217,138,.75)}
+.fighter.enemy:focus-visible .fig{filter:drop-shadow(0 0 14px rgba(255,217,138,.9))}
+/* --- no truncation: names/labels wrap, art yields, text scrolls thin --- */
+.card .chead{min-height:0;align-items:flex-start}
+.card .cname{min-width:0;overflow:visible;overflow-wrap:break-word;hyphens:auto}
+.card .cname b{display:block;overflow-wrap:break-word;line-height:1.12}
+.card .cname small{white-space:normal;overflow-wrap:break-word;line-height:1.12}
+.card .art{flex:1 1 auto;min-height:32px}
+.card .ctype{white-space:normal;line-height:1.2;overflow-wrap:break-word}
+.card .ctext{overflow-y:auto;overflow-wrap:break-word;scrollbar-width:thin}
+.card .ctext::-webkit-scrollbar{width:4px}
+.card .cfoot{flex-wrap:wrap;gap:1px 6px;line-height:1.2}
+.map-node{width:auto;min-width:84px;height:auto;min-height:84px}
+.map-node.bossnode{min-width:100px;min-height:100px}
+.map-node small{white-space:normal;max-width:108px;text-align:center;line-height:1.15;
+ overflow-wrap:break-word}
+.map-landmark small{white-space:normal;max-width:118px;line-height:1.15;overflow-wrap:break-word;
+ margin-left:auto;margin-right:auto}
+.nameplate .nm{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;
+ overflow-wrap:break-word;text-align:center}
+.ptitle{white-space:normal;line-height:1.2}
+.chip{max-width:100%;white-space:normal;text-align:center;line-height:1.2;overflow-wrap:break-word}
+.hud .val{overflow-wrap:break-word;line-height:1.12}
+.menu-btn b,.menu-btn small{overflow-wrap:break-word}
+.choice h3,.choice p{overflow-wrap:break-word}
+.relic-cell small{white-space:normal;line-height:1.12;overflow-wrap:break-word}
+/* long effect text: illustration yields before words are cut */
+.card .art{flex:0 1 34%}
+.card.sm .art{flex-basis:25%}
+.card .ctext{flex:1 1 auto;min-height:0;align-items:flex-start}
+html.ar-text-112 .card .cname b,html.ar-text-125 .card .cname b{font-size:calc(14px*var(--textscale))}
+html.ar-text-112 .hand .card .cname b,html.ar-text-125 .hand .card .cname b{font-size:calc(13.5px*var(--textscale))}
+html.ar-text-112 .card.sm .cname b,html.ar-text-125 .card.sm .cname b{font-size:calc(12.5px*var(--textscale))}
+html.ar-text-112 .card.lg .cname b,html.ar-text-125 .card.lg .cname b{font-size:calc(17px*var(--textscale))}
+html.ar-text-112 .card .cname small,html.ar-text-125 .card .cname small{font-size:calc(10px*var(--textscale))}
+/* long card names shrink a step instead of breaking mid-word */
+.card .cname b{overflow-wrap:normal;word-break:normal;hyphens:none}
+.card.name-long .cname b{font-size:12.5px}
+.card.name-xlong .cname b{font-size:11.5px;line-height:1.08}
+.card.sm.name-long .cname b{font-size:11px}
+.card.sm.name-xlong .cname b{font-size:10.5px}
+.hand .card.name-long .cname b{font-size:12.5px}
+.hand .card.name-xlong .cname b{font-size:11.5px}
+.card.lg.name-long .cname b{font-size:15.5px}
+.card.lg.name-xlong .cname b{font-size:14.5px}
+/* at 125% text, side panels scroll instead of clipping their last line */
+html.ar-text-125 .bcol>.panel{overflow-y:auto;scrollbar-width:thin}
+html.ar-text-125 .bcol>.panel::-webkit-scrollbar{width:4px}
