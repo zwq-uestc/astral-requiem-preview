@@ -3328,3 +3328,158 @@ html.ar-text-112 .card .cname small,html.ar-text-125 .card .cname small{font-siz
 /* at 125% text, side panels scroll instead of clipping their last line */
 html.ar-text-125 .bcol>.panel{overflow-y:auto;scrollbar-width:thin}
 html.ar-text-125 .bcol>.panel::-webkit-scrollbar{width:4px}
+
+/* ===== Round 21B (v32b): SMIL/FPS budget + M-420 multi-boss layout =====
+   Measured (headless software rendering, 1912x909, fps-test.mjs):
+   battle idle 9.5fps with continuous idle SMIL. Two repaint sinks:
+   (1) animated SVG <img> re-rasterizes whole entity per SMIL change
+       -> art.js now steps SMIL discretely on a shared ~0.6s tick.
+   (2) .fig drop-shadow filter + breathe transform re-filters the big
+       figure every frame (filter:none alone: 22 -> 43.5fps with SMIL
+       off). Grounding/glow below is radial-gradient ::before instead:
+       same read (dark pool under feet, red aura on boss/elite), but
+       transform/opacity-only compositing. */
+
+/* --- figure grounding without filter --- */
+.fighter .fig{position:relative;filter:none}
+.fighter.enemy.elite-fig .fig,.fighter.enemy.boss-fig .fig{filter:none}
+.fighter .fig::before{content:"";position:absolute;inset:2% -6% -3%;z-index:0;pointer-events:none;
+ background:radial-gradient(52% 34% at 50% 88%,rgba(0,0,0,.62),transparent 72%)}
+.fighter.hero .fig::before{background:
+ radial-gradient(52% 34% at 50% 88%,rgba(0,0,0,.62),transparent 72%),
+ radial-gradient(46% 40% at 50% 54%,rgba(217,168,79,.16),transparent 72%)}
+.fighter.enemy.elite-fig .fig::before{background:
+ radial-gradient(52% 34% at 50% 88%,rgba(0,0,0,.66),transparent 72%),
+ radial-gradient(48% 42% at 50% 52%,rgba(217,77,88,.26),transparent 72%)}
+.fighter.enemy.boss-fig .fig::before{background:
+ radial-gradient(50% 30% at 50% 90%,rgba(0,0,0,.7),transparent 72%),
+ radial-gradient(44% 44% at 50% 50%,rgba(217,77,88,.34),transparent 72%)}
+.fighter .fig img,.fighter .fig svg{position:relative;z-index:1}
+/* same filter+animation sink on title heroes / npc / summon / map node */
+.title-heroes .th{position:relative;filter:none}
+.title-heroes .th::before{content:"";position:absolute;inset:auto -4% -3%;height:26%;z-index:0;pointer-events:none;
+ background:radial-gradient(52% 100% at 50% 100%,rgba(0,0,0,.68),transparent 72%)}
+.title-heroes .th img,.title-heroes .th svg{position:relative;z-index:1}
+.npc-portrait .fig svg{filter:none}
+.npc-portrait .fig{background:radial-gradient(54% 30% at 50% 96%,rgba(0,0,0,.66),transparent 72%)}
+.summon svg{filter:none;position:relative;z-index:1}
+.summon::before{content:"";position:absolute;inset:6% -8% 0;z-index:0;pointer-events:none;
+ background:radial-gradient(50% 42% at 50% 82%,rgba(111,191,143,.4),transparent 72%)}
+@keyframes nodePulse{0%,100%{box-shadow:0 0 0 2px rgba(217,168,79,.55),0 0 12px rgba(217,168,79,.45)}
+ 50%{box-shadow:0 0 0 3px rgba(244,206,131,.95),0 0 26px rgba(244,206,131,.85)}}
+
+/* --- M-420: multi-enemy / dual-boss placement (pure CSS :has) ---
+   ui.js inline left/width: 1 foe center68 (boss64 w54), 2 foes
+   55/82, 3 foes 47/67/87; boss width is ALWAYS 54% and elite 31%,
+   so boss+minion boxes overlap, dual bosses span 28-109%, and in a
+   3-foe boss fight the painted figures themselves overlap (boss art
+   paints ~28% of stage width at the 42vh cap). Overrides below key
+   off alive-enemy count + DOM order (E1/E2/E3 = 1st/2nd/3rd alive
+   enemy sibling); !important beats the inline left/width/z-index.
+   A = .fighter.enemy:not(.dead) in the comments. Single-foe and
+   plain 2-minion layouts are untouched. */
+/* exactly 2 alive, boss present: boss 36% wide, partner shrinks */
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)))
+ .fighter.enemy.boss-fig:not(.dead){width:36%!important}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))):has(.fighter.enemy.boss-fig:not(.dead))
+ .fighter.enemy:not(.dead):not(.boss-fig){width:22%!important}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))):has(.fighter.enemy.boss-fig:not(.dead))
+ .fighter.enemy.elite-fig:not(.dead){width:26%!important}
+/* boss first / boss second (partner on the other side) */
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)))
+ .fighter.enemy.boss-fig:not(.dead):not(.fighter.enemy:not(.dead) ~ .fighter.enemy){left:52%!important;z-index:5!important}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)))
+ .fighter.enemy:not(.dead) ~ .fighter.enemy.boss-fig:not(.dead){left:76%!important;z-index:6!important}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))):has(.fighter.enemy.boss-fig:not(.dead))
+ .fighter.enemy:not(.dead):not(.boss-fig):not(.fighter.enemy:not(.dead) ~ .fighter.enemy){left:43.5%!important;z-index:4!important}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))):has(.fighter.enemy.boss-fig:not(.dead))
+ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead):not(.boss-fig){left:80.5%!important;z-index:6!important}
+/* dual boss: both 31%, centers 47/78 (painted ~33-61 / 64-92) */
+.stage:has(.fighter.enemy.boss-fig:not(.dead):not(.fighter.enemy:not(.dead) ~ .fighter.enemy)):has(.fighter.enemy:not(.dead) ~ .fighter.enemy.boss-fig:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)))
+ .fighter.enemy.boss-fig:not(.dead){width:31%!important}
+.stage:has(.fighter.enemy.boss-fig:not(.dead):not(.fighter.enemy:not(.dead) ~ .fighter.enemy)):has(.fighter.enemy:not(.dead) ~ .fighter.enemy.boss-fig:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)))
+ .fighter.enemy.boss-fig:not(.dead):not(.fighter.enemy:not(.dead) ~ .fighter.enemy){left:47%!important;z-index:5!important}
+.stage:has(.fighter.enemy.boss-fig:not(.dead):not(.fighter.enemy:not(.dead) ~ .fighter.enemy)):has(.fighter.enemy:not(.dead) ~ .fighter.enemy.boss-fig:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)))
+ .fighter.enemy:not(.dead) ~ .fighter.enemy.boss-fig:not(.dead){left:78%!important;z-index:6!important}
+/* 3+ alive: fixed centers 42/64/86, middle raised (back row),
+   widths by tier so painted figures clear each other + the hero */
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))
+ .fighter.enemy:not(.dead){width:20%!important}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))
+ .fighter.enemy.elite-fig:not(.dead){width:24%!important}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))
+ .fighter.enemy.boss-fig:not(.dead){width:27%!important}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))
+ .fighter.enemy:not(.dead):not(.fighter.enemy:not(.dead) ~ .fighter.enemy){left:42%!important;z-index:4!important}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))
+ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead):not(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy){
+ left:64%!important;z-index:5!important;--figty:-22px;transform:translateX(-50%) translateY(-22px)}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))
+ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead):not(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy){left:86%!important;z-index:6!important}
+/* 4th+ alive (summon overflow; ui.js has no position for these):
+   park small at the back-right instead of left:undefined */
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)) .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead){
+ left:91%!important;width:17%!important;z-index:3!important;--figty:-48px;transform:translateX(-50%) translateY(-48px)}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)) .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead){
+ left:87%!important;--figty:-86px;transform:translateX(-50%) translateY(-86px)}
+/* nameplate + intent badge stay readable / unobscured in multi-boss:
+   plate widens from 52% of the (now smaller) boss box, badge moves
+   above the head centered instead of over the halo */
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)) .fighter.enemy.boss-fig .nameplate{width:92%}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)) .fighter.enemy.boss-fig .nameplate,
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)) .fighter.enemy.elite-fig .nameplate{width:94%}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)) .fighter.enemy.boss-fig .intent-badge{top:-18px;right:auto}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)) .fighter.enemy .intent-badge{top:-16px}
+/* dead foes shrink behind the living instead of covering them */
+.stage:has(.fighter.enemy ~ .fighter.enemy) .fighter.enemy.dead{width:20%!important;z-index:2!important}
+.stage:has(.fighter.enemy ~ .fighter.enemy) .fighter.enemy.dead.boss-fig .nameplate{width:92%}
+/* player summons yield space when three foes crowd the stage */
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)) .summon{width:9%}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)) .summon ~ .summon{left:29.5%!important}
+/* lunge/shake keep the back-row raise (--figty) instead of snapping */
+@keyframes foeLunge{0%{transform:translateX(-50%) translateY(var(--figty,0px))}
+ 32%{transform:translateX(calc(-50% - 52px)) translateY(var(--figty,0px)) rotate(-2deg)}
+ 100%{transform:translateX(-50%) translateY(var(--figty,0px))}}
+@keyframes hitShake{0%,100%{transform:translateX(-50%) translateY(var(--figty,0px))}
+ 18%{transform:translateX(calc(-50% + 13px)) translateY(var(--figty,0px))}
+ 38%{transform:translateX(calc(-50% - 10px)) translateY(var(--figty,0px))}
+ 58%{transform:translateX(calc(-50% + 7px)) translateY(var(--figty,0px))}
+ 78%{transform:translateX(calc(-50% - 4px)) translateY(var(--figty,0px))}}
+
+/* --- boss entrance (class added once per boss uid by art.js) --- */
+.fighter.enemy.boss-fig.boss-enter{animation:bossEnter 1.15s cubic-bezier(.2,.9,.25,1) both}
+@keyframes bossEnter{
+ 0%{opacity:0;transform:translateX(-50%) translateY(calc(var(--figty,0px) - 54px)) scale(.84)}
+ 55%{opacity:1;transform:translateX(-50%) translateY(calc(var(--figty,0px) + 4px)) scale(1.035)}
+ 78%{transform:translateX(-50%) translateY(calc(var(--figty,0px) - 2px)) scale(.995)}
+ 100%{opacity:1;transform:translateX(-50%) translateY(var(--figty,0px)) scale(1)}}
+.fighter.enemy.boss-fig.boss-enter::before{content:"";position:absolute;left:50%;top:42%;
+ width:80%;aspect-ratio:1;z-index:7;pointer-events:none;border-radius:50%;
+ border:3px solid rgba(244,206,131,.92);
+ box-shadow:0 0 34px rgba(217,77,88,.78),inset 0 0 34px rgba(217,77,88,.48);
+ animation:bossHaloRing 1.15s ease-out both}
+@keyframes bossHaloRing{
+ 0%{opacity:0;transform:translate(-50%,-50%) scale(.45) rotate(0deg)}
+ 30%{opacity:1}
+ 100%{opacity:0;transform:translate(-50%,-50%) scale(1.28) rotate(24deg)}}
+html.ar-reduce-motion .fighter.enemy.boss-fig.boss-enter{animation:none}
+html.ar-reduce-motion .fighter.enemy.boss-fig.boss-enter::before{display:none}
+@media (prefers-reduced-motion:reduce){
+ .fighter.enemy.boss-fig.boss-enter{animation:none}
+ .fighter.enemy.boss-fig.boss-enter::before{display:none}}
+/* star twinkle steps: 70 tiny dots repainting opacity every frame
+   cost ~2fps idle; 6 steps/cycle is invisible at 1-3px */
+.stars i{animation-timing-function:steps(6,end)}
+/* Round 21: 4-option events (M-435 class/conditional) fit one screen */
+.event-choices:has(>button:nth-child(4)){grid-template-columns:1fr 1fr!important;gap:8px}
+.event-choices:has(>button:nth-child(4)) .event-opt{min-height:0;padding:7px 12px;gap:10px}
+.event-choices:has(>button:nth-child(4)) .eo-icon{width:46px;height:46px}
+.event-choices:has(>button:nth-child(4)) .eo-icon svg,.event-choices:has(>button:nth-child(4)) .eo-icon .ic{width:38px;height:38px}
+.event-choices:has(>button:nth-child(4)) .eo-main h3{font-size:16px;margin:0}
+.event-choices:has(>button:nth-child(4)) .eo-main p{font-size:12px;line-height:1.3}
+.event-choices:has(>button:nth-child(4)) .event-opt{align-items:center;justify-content:flex-start;text-align:left;overflow:hidden}
+.event-choices:has(>button:nth-child(4)) .eo-main{flex:1;min-width:0}
+.event-choices:has(>button:nth-child(4)) .eo-go{display:none}
+.event-choices:has(>button:nth-child(4)) .event-opt{flex-direction:row!important;align-items:center!important;height:auto;min-height:104px;justify-content:flex-start!important}
+.event-choices:has(>button:nth-child(4)) .eo-icon{margin:0!important}
+.event-choices:has(>button:nth-child(4)) .eo-main{text-align:left!important}
