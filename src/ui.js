@@ -19,12 +19,12 @@ function $all(sel,root){return Array.prototype.slice.call((root||document).query
 function byId(list,id){return arr(list).filter(function(x){return x&&(x.id===id)})[0]||null}
 function num(v,d){return (typeof v==='number'&&isFinite(v))?v:(d||0)}
 /* ---------- settings / language ---------- */
-var settings={lang:'en',master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1,textSize:1,highContrast:false,particles:'high',reduceMotion:false};
+var settings={lang:'en',master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1,textSize:1,highContrast:false,particles:'high',reduceMotion:false,colorblind:false};
 try{var saved=JSON.parse(localStorage.getItem('ar_settings')||'null');if(saved)for(var k in saved)settings[k]=saved[k];}catch(e){}
 settings.lang='en';if(settings.master==null)settings.master=100;if(settings.ambient==null)settings.ambient=60;
 if([1,1.12,1.25].indexOf(settings.textSize)<0)settings.textSize=1;
 if(['off','low','high'].indexOf(settings.particles)<0)settings.particles='high';
-settings.highContrast=!!settings.highContrast;
+settings.highContrast=!!settings.highContrast;settings.colorblind=!!settings.colorblind;
 if(settings.reduceMotion==null){try{settings.reduceMotion=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){settings.reduceMotion=false}}
 settings.reduceMotion=!!settings.reduceMotion;
 function particleCount(n){return settings.particles==='off'?0:settings.particles==='low'?Math.ceil(n/3):n}
@@ -37,6 +37,7 @@ function applyUiScale(){try{var z=settings.uiScale||1;
  h.classList.toggle('ar-text-112',settings.textSize===1.12);
  h.classList.toggle('ar-text-125',settings.textSize===1.25);
  h.classList.toggle('ar-hc',!!settings.highContrast);
+ h.classList.toggle('ar-cb',!!settings.colorblind);
  h.classList.toggle('ar-reduce-motion',!!settings.reduceMotion);
  h.classList.toggle('ar-particles-off',settings.particles==='off');
  h.classList.toggle('ar-particles-low',settings.particles==='low')}catch(e){}}
@@ -203,14 +204,41 @@ function fxText(f){if(!f)return'';var m={dmg:'Deal '+f.n+' damage'+(f.hits>1?' x
  return m[f.k]||f.k}
 function statusDef(id){var st=D().statuses;if(Array.isArray(st))return byId(st,id);return st&&st[id]}
 function statusName(id){var d=statusDef(id);return d?nameOf(d):id}
-function statusChip(id,n){var d=statusDef(id)||{};var c=d.color||'#b6a38d';
- return '<span class="status-chip" style="color:'+c+';border-color:'+c+'"'+
-  tipAttr('<b>'+esc(nameOf(d)||id)+'</b> ×'+n+'<br>'+esc(d.desc||d.text||''))+'><span class="ic">'+
+/* A-331/A-332 (round22C): stack count in a bottom-right badge, temporary
+   statuses carry a duration hint, changed stacks pop-scale, vanished
+   statuses leave a fading ghost chip for one render. */
+var STATUS_TEMP={weak:'fades 1/turn',vulnerable:'fades 1/turn',frail:'fades 1/turn',
+ burn:'-1 after ticking',corrosion:'-1 after ticking',regen:'-1 after ticking',
+ barrier:'-1 per turn',focus:'clears on next Attack',mark:'consumed by next hit',
+ ward:'negates 1 debuff',silence:'temporary',stasis:'skips 1 action',haste:'next turn'};
+var STATUS_SYM={strength:'▲',weak:'▼',vulnerable:'◆',frail:'◇',burn:'♨',corrosion:'☣',
+ regen:'✚',thorns:'✦',ward:'⬡',barrier:'▦',focus:'◎',echo:'◐',resolve:'☀',entropy:'✳',
+ seed:'❀',mark:'⌖',silence:'✕',haste:'≫',retain:'⚓',stasis:'❄'};
+var lastStatusSeen={};
+function statusChip(id,n,ghost){var d=statusDef(id)||{};var c=d.color||'#b6a38d';
+ var temp=STATUS_TEMP[id];
+ return '<span class="status-chip'+(ghost?' ghost':'')+(d.good?' good':' bad')+
+  '" data-status="'+esc(id)+'" style="color:'+c+';border-color:'+c+'"'+
+  tipAttr('<b>'+esc(nameOf(d)||id)+'</b> ×'+n+(temp?' · '+temp:' · permanent')+
+   '<br>'+esc(d.desc||d.text||''))+'><span class="ic">'+
   art('statusIcon','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="'+c+'" opacity=".85"/></svg>',id)+
-  '</span>'+esc(nameOf(d)||id)+' '+n+'</span>'}
-function statusChips(map){var keys=Object.keys(map||{}).filter(function(k){return map[k]});
- if(!keys.length)return '<span style="color:var(--mut);font-size:11px">— No Status —</span>';
- return keys.map(function(k){return statusChip(k,map[k])}).join('')}
+  '</span>'+(settings.colorblind?'<b class="cb-sym" aria-hidden="true">'+(STATUS_SYM[id]||'●')+'</b>':'')+
+  esc(nameOf(d)||id)+(temp?'<small class="st-temp" title="Temporary: '+temp+'">◷</small>':'')+
+  '<b class="st-n">'+n+'</b></span>'}
+function statusChips(map,owner){var keys=Object.keys(map||{}).filter(function(k){return map[k]});
+ var prev=owner?lastStatusSeen[owner]:null,ghosts='';
+ if(owner){if(prev)Object.keys(prev).forEach(function(k){
+   if(prev[k]&&!map[k])ghosts+=statusChip(k,prev[k],true)});
+  lastStatusSeen[owner]=Object.assign({},map||{})}
+ if(!keys.length&&!ghosts)return '<span style="color:var(--mut);font-size:11px">— No Status —</span>';
+ return keys.map(function(k){return statusChip(k,map[k])}).join('')+ghosts}
+/* after each render: pop-scale chips whose stack count just changed */
+function popChangedStatusChips(){try{$all('.status-chip[data-status]').forEach(function(el){
+ var id=el.getAttribute('data-status'),n=el.querySelector('.st-n');
+ var v=n?n.textContent:'',key=(el.closest('[data-enemy]')?'e'+el.closest('[data-enemy]').getAttribute('data-enemy'):'p')+':'+id;
+ if(el._stPrev!=null&&el._stPrev!==v&&!settings.reduceMotion){
+  el.classList.remove('st-pop');void el.offsetWidth;el.classList.add('st-pop')}
+ el._stPrev=v}) }catch(e){}}
 function relicDefOf(r){return (r&&r.name)?r:byId(D().relics,r&&r.id||r)}
 function potionDefOf(p){return (p&&p.name)?p:byId(D().potions,p&&p.id||p)}
 function charDefOf(id){return byId(D().chars,id)||arr(D().chars)[0]||{id:'dawn',name:'Dawn Sentinel',cn:'Dawnwarden',hp:80}}
@@ -272,13 +300,27 @@ function cardHTML(inst,opt){opt=opt||{};var def=cardDefOf(inst);if(!def)return''
   '<div class="ctext">'+cardText(def,up)+(kw?'<br>'+kw:'')+'</div>'+
   '<div class="cfoot"><span>'+icon(def.type==='attack'?'sword':def.type==='ritual'?'crown':def.type==='power'?'star':def.type==='summon'?'leaf':'scroll',a.c)+' '+(TYPE[def.type]||'')+'</span><span style="color:'+a.c+'">◆ '+a.cn+' Affinity</span></div>'+
   '</div></div>'}
+/* M-333 (round22C): trigger count + lifetime gains from run().relicStats /
+   run().relicGain (engine-owned, every field optional -> fully tolerant). */
+var RELIC_GAIN_LABEL={block:'Block',draw:'Cards Drawn',energy:'Energy',heal:'HP Healed',
+ gold:'Gold',dmg:'Damage',status:'Status Applied',resource:'Resource',cleanse:'Cleanses'};
+function relicGainLine(id){try{var g=(run()&&run().relicGain||{})[id];if(!g||typeof g!=='object')return'';
+ var parts=Object.keys(RELIC_GAIN_LABEL).filter(function(k){return num(g[k])>0})
+  .map(function(k){return '+'+num(g[k])+' '+RELIC_GAIN_LABEL[k]});
+ return parts.length?'<br><span class="relic-gain">Lifetime gains: '+parts.join(' · ')+'</span>':''}catch(e){return''}}
+function relicTriggerCount(r,def){try{var st=run()&&run().relicStats;
+ if(st&&st[def.id]!=null)return num(st[def.id])}catch(e){}
+ return r&&r.count!=null?num(r.count):null}
 function relicCell(r){var def=relicDefOf(r);if(!def)return'';
- var used=r&&r.used,avail=r&&r.available;
- return '<button class="relic-cell'+(r&&r.flash?' flash':'')+'" data-relic="'+esc(def.id)+'" aria-label="Relic: '+esc(def.name||def.id)+'. '+esc(def.desc||def.text||'')+'"'+
+ var used=r&&r.used,avail=r&&r.available,trigs=relicTriggerCount(r,def);
+ return '<button class="relic-cell'+(r&&r.flash?' flash':'')+'" data-relic="'+esc(def.id)+'" aria-label="Relic: '+esc(def.name||def.id)+'. '+esc(def.desc||def.text||'')+
+  (trigs!=null?'. Triggered '+trigs+' times':'')+'"'+
   tipAttr('<b>'+esc(def.name||'')+' '+esc(def.cn||'')+'</b><br>'+esc(def.desc||def.text||'')+'<br><i>'+esc(def.flavor||'')+'</i>'+
-   (r&&r.count!=null?'<br>Triggered '+r.count+' times':''))+
+   (trigs!=null?'<br><b>Triggered '+trigs+' time'+(trigs===1?'':'s')+'</b>':'<br>Not triggered yet this run')+
+   relicGainLine(def.id))+
   '>'+svgImg(art('relicIcon','<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="#c69a50"/></svg>',def))+
   '<small>'+esc(def.name||def.cn||'')+'</small>'+
+  (trigs?'<span class="relic-trigs" title="Triggered '+trigs+' times">×'+trigs+'</span>':'')+
   (avail&&!used?'<span class="dot"></span>':'')+'</button>'}
 function potionBtn(p,i,cls){var def=potionDefOf(p);
  if(!def)return '<button class="'+(cls||'potion-slot')+' empty" disabled aria-label="Empty potion slot"'+tipAttr('Empty Potion Slot')+'>'+
@@ -732,16 +774,22 @@ VIEWS.map=function(){var r=run();if(!r)return VIEWS.title();
     var isAvail=availIds.indexOf(n.id)>=0,isDone=n.visited||n.done||(map.visited&&map.visited.indexOf(n.id)>=0);
     var isCur=map.current===n.id||r.currentNode===n.id;
     var revealed=n.revealed!==false||isAvail||isDone;
-    return '<button class="map-node '+(n.type==='boss'?'bossnode ':'')+(isAvail?'avail':isDone?'done':'locked')+(isCur?' current':'')+'" '+
+    var hidden=!revealed;
+    return '<button class="map-node '+(n.type==='boss'?'bossnode ':'')+(hidden?'hidden-node ':'')+
+     (isAvail?'avail':isDone?'done':'locked')+(isCur?' current':'')+'" '+
      'style="left:'+Math.min(93,Math.max(7,p.x))+'%;top:'+Math.min(93,Math.max(9,p.y))+'%" data-node="'+esc(n.id)+'" '+(isAvail?'':'disabled')+
-     ' aria-label="'+esc(revealed?meta2.cn:'Hidden room')+(isAvail?', available to enter':isDone?', completed':', not yet reached')+'"'+
-     tipAttr('<b>'+meta2.cn+'</b>'+(n.label?' · '+esc(n.label):'')+'<br>'+(isAvail?'Click to Enter':isDone?'Completed':'Not Yet Reached'))+'>'+
+     ' aria-label="'+esc(hidden?'Hidden room':meta2.cn)+(isCur?', you are here':isAvail?', available to enter':isDone?', completed':', not yet reached')+'"'+
+     tipAttr(hidden?'<b>Hidden Room</b><br>A veiled silhouette on the star chart.<br>Explore: reach an adjacent node, or use Reveal Map, to unveil it.'
+      :'<b>'+meta2.cn+'</b>'+(n.label?' · '+esc(n.label):'')+'<br>'+(isCur?'You are here':isAvail?'Click to Enter':isDone?'Completed':'Not Yet Reached — clear a connected node first'))+'>'+
+     (isAvail?'<span class="node-orbit" aria-hidden="true"><i></i><i></i><i></i></span>':'')+
+     (isCur?'<span class="node-halo" aria-hidden="true"></span><span class="node-hero" aria-hidden="true">'+icon('hero','#f4ce83')+'</span>':'')+
      '<span class="disc" style="border-color:'+(isAvail?'#f4ce83':isDone?'#6fbf8f':revealed?meta2.c:'#555')+
      ';color:'+(revealed?meta2.c:'#a08b74')+
-     ';background:radial-gradient(circle at 50% 28%,'+(revealed?meta2.c:'#6b333c')+(isAvail?'cc':isDone?'88':'44')+',#290f17 80%)">'+
-     art('nodeIcon','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="'+meta2.c+'"/></svg>',n.type)+
-     (isDone?'<span class="node-check">✓</span>':'')+'</span>'+
-     '<small>'+(revealed?meta2.cn:'？')+(isAvail?' · Available':isDone?' · Done':'')+'</small></button>'}).join('')+
+     ';background:radial-gradient(circle at 50% 28%,'+(isDone&&!isCur?'#4d9b73':revealed?meta2.c:'#6b333c')+(isAvail?'cc':isDone?'aa':'44')+',#290f17 80%)">'+
+     (hidden?'<span class="node-veil" aria-hidden="true">?</span>'
+      :art('nodeIcon','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="'+meta2.c+'"/></svg>',n.type))+
+     '</span>'+
+     '<small>'+(hidden?'Hidden':meta2.cn)+(isCur?' · You':isAvail?' · Enter':isDone?' · Done':'')+'</small></button>'}).join('')+
    '</div>'+
    '<div style="position:absolute;bottom:9px;left:12px;z-index:5" class="chip">'+icon('map','#f4ce83')+' <b style="color:#f4ce83">Glowing gold = can enter</b> · <b style="color:#6fbf8f">Green = completed</b> · Gray = not reached</div>'+
   '</div>'+
@@ -911,7 +959,7 @@ function intentPanel(){var b=battle()||{};var sum=null;
    art('intentIcon','',it.kind)+'</span><b style="color:'+((it.kind==='attack'||it.kind==='multi')?'#ff8f9a':'#f4ce83')+';font-size:16px">'+
    ((it.kind==='attack'||it.kind==='multi')?it.dmg+(it.hits>1?'×'+it.hits:''):it.block?'🛡'+it.block:'')+'</b></button>'}).join('')+'</div>'+
   '<div class="intent-strip">'+arr(b.enemies).filter(function(e){return e.hp>0}).map(function(e){
-   return bossMechChips(e)+statusChips(e.statuses)}).join('')+
+   return bossMechChips(e)+statusChips(e.statuses,'e:'+(e.uid||e.id||''))}).join('')+
    (arr(b.enemies).some(function(e){return e.hp>0&&Object.keys(e.statuses||{}).length})?'':'<span class="chip">No enemy Status effects</span>')+'</div>'+
   '<div class="danger'+(after<=0?' safe':'')+'">'+(total<=0?'✦ No direct enemy attacks — go all out':after<=0?'🛡 Block covers the expected '+total+' damage':
    '⚠ Expected '+total+' · After Block '+after)+'</div></div>'}
@@ -993,7 +1041,7 @@ function handSideRight(){var r=run()||{},b=battle()||{};
    '<span class="hs-intent">'+art('intentIcon','',it.kind)+
    '<b>'+((it.kind==='attack'||it.kind==='multi')?it.dmg+(it.hits>1?'×'+it.hits:''):it.block?'🛡'+it.block:'')+'</b></span></button>'}).join('')+
   '<div class="hs-title">'+icon('flame','#9864bd')+'My Status</div>'+
-  '<div class="hs-status">'+statusChips(b.statuses)+'</div>'+
+  '<div class="hs-status">'+statusChips(b.statuses,'player')+'</div>'+
   '<div class="hs-title">'+icon('potion','#4d9b73')+'Potions (drag onto the battlefield)</div>'+
   '<div class="hs-potions">'+Array.from({length:r.potionCap||3}).map(function(_,i){
     return potionBtn(arr(r.potions)[i],i)}).join('')+'</div></div>'}
@@ -1015,7 +1063,7 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
  var fighters='<div class="fighter hero" id="hero-fig"><div class="fig">'+heroFig(ch.id,null,'stage')+'</div><div class="shadow"></div>'+
    '<div class="nameplate hero-plate"><div class="nm">'+esc(ch.name||ch.cn||'')+' '+growthBadge(true)+'</div>'+
    hpBar(r.hp,r.maxHp,b.block)+
-   '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px;justify-content:center">'+statusChips(b.statuses)+'</div></div></div>'+
+   '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px;justify-content:center">'+statusChips(b.statuses,'player')+'</div></div></div>'+
   arr(b.summons).slice(0,2).map(function(s,i){var sd=s.def||s;
    return '<div class="summon" style="left:'+(24+i*10)+'%"'+tipAttr('<b>'+esc(sd.name||sd.cn||'Astral')+'</b><br>'+esc(sd.desc||''))+'>'+
    art('summonArt','<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="#6fbf8f" opacity=".85"/></svg>',s.id||sd.id)+
@@ -1035,7 +1083,7 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
     '<div class="fig" style="animation-delay:'+(i*0.6)+'s">'+enemyFig(def,e.boss||b.nodeType==='boss',e.phase,'stage'+i)+'</div><div class="shadow"></div>'+
     '<div class="nameplate"><div class="nm">'+esc(def.name||def.cn||'')+' <small>'+esc((def.cn&&def.cn!==def.name)?def.cn:'')+
      ((e.boss||b.nodeType==='boss')?' · Stage '+(e.phase||1):'')+'</small></div>'+hpBar(Math.max(0,e.hp),e.maxHp,e.block)+
-    '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px;justify-content:center">'+statusChips(e.statuses)+'</div></div></div>'}).join('');
+    '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px;justify-content:center">'+statusChips(e.statuses,'e:'+(e.uid||e.id||''))+'</div></div></div>'}).join('');
  var piles='<div class="piles">'+
    [['draw',t('draw'),arr(b.draw).length,'deck'],['discard',t('discard'),arr(b.discard).length,'scroll'],
     ['exhaust',t('exhaust'),arr(b.exhaust).length,'flame'],['master',t('master'),arr(r.deck).length,'book']].map(function(p){
@@ -1088,7 +1136,7 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
  return [['top',topBar(true)],
   ['profile',profilePanel()],['relic',relicVaultPanel()],['build',buildPanel()],
   ['status','<div class="panel statusbox">'+panelTitle('flame',t('status'),'#9864bd')+
-   '<div class="status-row">'+statusChips(b.statuses)+'</div></div>'],
+   '<div class="status-row">'+statusChips(b.statuses,'player')+'</div></div>'],
   ['objectives',objectivesPanel()],['chronicle',chroniclePanel()],
   ['scene',sceneBg(r.chapter||0,b.nodeType==='boss',
     Math.max(b.phase||1,arr(b.enemies).reduce(function(m,e){return Math.max(m,e.phase||1)},1)))+
@@ -1119,13 +1167,14 @@ function showBanner(main,sub){bannerHTML=esc(main)+(sub?'<small>'+esc(sub)+'</sm
  setTimeout(function(){bannerHTML='';var el=$('.stage-banner');if(el)el.remove()},1950/settings.speed)}
 /* Round 15: card flight — clone lifts from the hand, arcs to its target
    with a gold trail, settles and fades. Slow and visible, never a jump. */
-function flyCard(idx,targetUid){if(settings.reduceMotion)return;try{
+function flyCard(idx,targetUid,def){if(settings.reduceMotion)return;try{
  var el=document.querySelector('[data-hand="'+idx+'"]');if(!el||!el.animate)return;
  var r=el.getBoundingClientRect();if(!r.width)return;
  var tx=innerWidth/2,ty=innerHeight*0.36;
  var tgt=targetUid?document.querySelector('[data-enemy="'+targetUid+'"] .fig'):null;
  if(tgt){var tr=tgt.getBoundingClientRect();tx=tr.left+tr.width/2;ty=tr.top+tr.height/2}
- var c=el.cloneNode(true);c.removeAttribute('data-hand');c.className+=' card-flight';
+ var c=el.cloneNode(true);c.removeAttribute('data-hand');c.className+=' card-flight anim-'+((def&&def.anim)||'cast');
+ if(def&&ATTR[def.attr])c.style.setProperty('--ac',ATTR[def.attr].c);
  c.style.left=r.left+'px';c.style.top=r.top+'px';c.style.width=r.width+'px';c.style.height=r.height+'px';
  document.body.appendChild(c);
  var dx=tx-(r.left+r.width/2),dy=ty-(r.top+r.height/2),dur=780/settings.speed;
@@ -1145,6 +1194,45 @@ function flyCard(idx,targetUid){if(settings.reduceMotion)return;try{
   {transform:'translate('+dx+'px,'+(dy+8)+'px) scale(.36)',opacity:0}],
   {duration:dur,easing:'cubic-bezier(.22,.8,.3,1)',fill:'forwards'})
   .onfinish=function(){c.remove()};
+}catch(e){}}
+
+/* M-315 (round22C): per-card animation identity. def.anim drives a distinct
+   stage effect at the target: slash arc-blades / cast rune rings / aura
+   rising halo / ritual candle ring / summon gate / pollute black fog.
+   reduceMotion degrades to a still, opacity-only sigil; particles off
+   trims the ornament count. */
+function playCardAnimFx(def,targetUid){try{
+ var kind=(def&&def.anim)||'cast';
+ if(['slash','cast','aura','ritual','summon','pollute'].indexOf(kind)<0)kind='cast';
+ var col=(def&&ATTR[def.attr]&&ATTR[def.attr].c)||'#f4ce83';
+ var anchor=null;
+ if(targetUid)anchor=document.querySelector('[data-enemy="'+targetUid+'"] .fig');
+ if(!anchor&&(kind==='aura'||kind==='ritual'||kind==='summon'))
+  anchor=document.getElementById('hero-fig');
+ if(!anchor)anchor=document.querySelector('.fighter.enemy:not(.dead) .fig')||document.getElementById('hero-fig');
+ var x=innerWidth/2,y=innerHeight*0.38,size=190;
+ if(anchor){var r=anchor.getBoundingClientRect();
+  if(r.width){x=r.left+r.width/2;y=r.top+r.height/2;size=Math.max(150,Math.min(280,r.width*1.25))}}
+ var d=document.createElement('div');
+ d.className='card-anim-fx anim-'+kind+(settings.reduceMotion?' still':'');
+ d.style.left=x+'px';d.style.top=y+'px';
+ d.style.width=size+'px';d.style.height=size+'px';d.style.fontSize=(size/10)+'px';
+ d.style.setProperty('--ac',col);d.setAttribute('aria-hidden','true');
+ var inner='';
+ if(kind==='slash')inner='<i class="arc a1"></i><i class="arc a2"></i><i class="arc a3"></i><i class="spark"></i>';
+ else if(kind==='cast'){var runes='';var rn=particleCount(10);
+  for(var i=0;i<rn;i++)runes+='<i class="rune" style="--a:'+(i*360/Math.max(1,rn))+'deg"></i>';
+  inner='<i class="ring r1"></i><i class="ring r2"></i><span class="runes">'+runes+'</span><i class="core"></i>'}
+ else if(kind==='aura')inner='<i class="halo h1"></i><i class="halo h2"></i><i class="halo h3"></i><i class="pillar"></i>';
+ else if(kind==='ritual'){var flames='';var fn=particleCount(8);
+  for(var j=0;j<fn;j++)flames+='<i class="candle" style="--a:'+(j*360/Math.max(1,fn))+'deg;animation-delay:'+(j*0.07)+'s"></i>';
+  inner='<i class="ring r1"></i><span class="candles">'+flames+'</span><i class="core"></i>'}
+ else if(kind==='summon')inner='<i class="gate gl"></i><i class="gate gr"></i><i class="beam"></i><i class="ring r1"></i>';
+ else{var fog='';var gn=particleCount(7);
+  for(var k2=0;k2<gn;k2++)fog+='<i class="fog" style="--a:'+(k2*360/Math.max(1,gn))+'deg;animation-delay:'+(k2*0.06)+'s"></i>';
+  inner='<span class="fogs">'+fog+'</span><i class="core dark"></i>'}
+ d.innerHTML=inner;document.body.appendChild(d);
+ setTimeout(function(){d.remove()},(settings.reduceMotion?520:980)/settings.speed);
 }catch(e){}}
 /* 16 resonance FX identities (§98 round6): each resonance has its own
    silhouette in art.resonanceFx + its own CSS motion class fx-<id> */
@@ -1218,13 +1306,18 @@ function spawnFloaters(){var b=battle();if(!b)return;var q=arr(b.fxQueue);if(!q.
  b.fxQueue=[];var host=document.getElementById('floaters');if(!host)return;
  q.forEach(function(f,i){setTimeout(function(){
   var d=document.createElement('div');var kind=f.kind||f.type||'dmg';
-  d.className='floater '+(kind==='damage'?'dmg':kind==='heal'?'heal':kind==='block'||kind==='blocked'?'block':kind==='gold'?'gold':'reso');
+  d.className='floater '+(kind==='damage'?'dmg':kind==='heal'?'heal':kind==='block'||kind==='blocked'?'block':kind==='gold'?'gold':kind==='relic'?'relic':'reso');
   if(f.color)d.style.color=f.color;
   d.textContent=f.text||((kind==='dmg'||kind==='damage'?'-':'+')+num(f.amount!=null?f.amount:f.n));
   var x=f.x!=null?f.x:(f.target==='player'||f.targetUid==='player'?18:62+((i*13)%22));
   var y=f.y!=null?f.y:34+((i*7)%14);
   d.style.left=x+'%';d.style.top=y+'%';host.appendChild(d);
   setTimeout(function(){d.remove()},1300/settings.speed);
+  if(kind==='relic'){var rid=f.relicId||f.id||(f.meta&&f.meta.relicId)||null;
+   if(!rid&&f.text){var rd=arr(D().relics).filter(function(x){return x.name===f.text||x.cn===f.text})[0];if(rd)rid=rd.id}
+   if(rid)$all('[data-relic="'+rid+'"]').forEach(function(el){
+    el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash');
+    setTimeout(function(){el.classList.remove('flash')},950/settings.speed)})}
   if(kind==='resonance'){if(f.meta)showResonanceFx(f.meta,!!b.fxHold);
    else showBanner(f.text||'Constellation Resonance','CONSTELLATION RESONANCE')}
   if(kind==='achievement'){var nm=String(f.text||'').replace(/^Achievement: /,'');
@@ -1258,7 +1351,7 @@ function afterBattleAction(){var b=battle();selHand=-1;hoverHand=-1;
   else{showBanner('Defeat','DEFEAT');snd('defeat');music('defeat',false);
    setTimeout(function(){try{E().finishRun&&E().finishRun(false)}catch(e){}go('result',{win:false})},1500/settings.speed)}
   render();spawnFloaters();playAttackAnim();checkAchUnlocks();return}
- render();playBossDeath();noteBossAlive();spawnFloaters();playAttackAnim();checkAchUnlocks()}
+ render();playBossDeath();noteBossAlive();spawnFloaters();playAttackAnim();checkAchUnlocks();popChangedStatusChips()}
 function routeAfterWin(){var r=run(),b=battle();
  if(!S().reward){try{var rw=E().genReward&&E().genReward(b?b.nodeType||'battle':'battle');if(rw)S().reward=rw}catch(e){}}
  go('reward')}
@@ -1274,7 +1367,7 @@ function tryPlayCard(idx,targetUid,opts){var b=battle();if(!b)return;var inst=ar
  if(res&&res.needSummonReplace){openSummonPicker(idx,targetUid,wild,opts,res.summons);return}
  if(res&&res.needRetrieve){openRetrievePicker(idx,targetUid,wild,opts,res.candidates);return}
  if(res&&res.ok===false){snd('error');toast(esc(res.reason||'Cannot play this card'),'energy','#d94d58');return}
- flyCard(idx,targetUid);
+ flyCard(idx,targetUid,def);playCardAnimFx(def,targetUid);
  pendingAnim={who:'hero',targetUid:targetUid||null};
  snd(def.sfx||(def.type==='attack'?'attack':def.type==='power'?'power':'card'));
  if(tutActive&&tutStep<3)tutStep=Math.min(TUT.length-1,tutStep+1);
@@ -1402,7 +1495,7 @@ function openEnemyDetail(uid){var b=battle();var e=arr(b&&b.enemies).filter(func
    ((it.kind==='attack'||it.kind==='multi')?' · '+it.dmg+(it.hits>1?'×'+it.hits:''):'')+'</b></div>'+
   '<div class="kv"><span>Block</span><b style="color:#f4ce83">'+num(e.block)+'</b></div>'+
   (e.phase?'<div class="kv"><span>Boss Phase</span><b>'+e.phase+'</b></div>':'')+
-  '<div style="margin:7px 0">'+statusChips(e.statuses)+'</div>'+
+  '<div style="margin:7px 0">'+statusChips(e.statuses,'e:'+(e.uid||e.id||''))+'</div>'+
   '<p style="line-height:1.6;color:#e6ddc9">'+esc(def.mechanic||def.desc||'')+'</p>'+
   '<p style="line-height:1.6;color:var(--mut)"><i>'+esc(def.flavor||'')+'</i></p>'+
   '<h3 class="serif" style="color:var(--gold);margin:9px 0 4px">Known Action Patterns</h3>'+
@@ -2346,6 +2439,7 @@ function openSettings(){var m=openModal(t('settings'),
  '<label class="f">Text Size <span class="seg" id="set-textsize">'+[1,1.12,1.25].map(function(v){
    return '<button type="button" data-textsize="'+v+'" aria-pressed="'+(settings.textSize===v)+'" class="'+(settings.textSize===v?'on':'')+'">'+Math.round(v*100)+'%</button>'}).join('')+'</span></label>'+
  '<label class="f"><input type="checkbox" id="set-contrast" '+(settings.highContrast?'checked':'')+'> High Contrast</label>'+
+ '<label class="f"><input type="checkbox" id="set-colorblind" '+(settings.colorblind?'checked':'')+'> Colorblind Mode (shape symbols on statuses, patterned HP / Block bars, outlined functional colours)</label>'+
  '<label class="f">Particle Quality <span class="seg" id="set-particles">'+[['off','Off'],['low','Low'],['high','High']].map(function(v){
    return '<button type="button" data-particles="'+v[0]+'" aria-pressed="'+(settings.particles===v[0])+'" class="'+(settings.particles===v[0]?'on':'')+'">'+v[1]+'</button>'}).join('')+'</span></label>'+
  '<label class="f"><input type="checkbox" id="set-motion" '+(settings.reduceMotion?'checked':'')+'> Reduce Motion (no shake, flashes or idle animation)</label>'+
@@ -2358,14 +2452,19 @@ function openSettings(){var m=openModal(t('settings'),
  '<button class="btn red" data-set="wipe">Delete Current Adventure</button>'+
  '<button class="btn" data-set="defaults">Restore Default Settings</button></div></section>'+
  '</div></div>',true);
- function bindRange(id,key){var el=m.querySelector('#set-'+id);
-  el.oninput=function(){settings[key]=+el.value;m.querySelector('#set-'+id+'-v').textContent=el.value;saveSettings()}}
+ function bindRange(id,key){var el=m.querySelector('#set-'+id),val=m.querySelector('#set-'+id+'-v');
+  function paint(){el.style.setProperty('--fill',el.value+'%');
+   if(val)val.textContent=el.value+'%'}
+  paint();
+  el.oninput=function(){settings[key]=+el.value;paint();saveSettings();
+   if(key==='sfx'||key==='master')snd('click')}}
  bindRange('master','master');bindRange('music','music');bindRange('sfx','sfx');bindRange('ambient','ambient');
  m.querySelector('#set-mute').onchange=function(e){settings.mute=e.target.checked;saveSettings()};
  m.querySelector('#set-confirm').onchange=function(e){settings.confirmEnd=e.target.checked;saveSettings()};
  m.querySelector('#set-shake').onchange=function(e){settings.shake=e.target.checked;saveSettings()};
  m.querySelector('#set-tips').onchange=function(e){settings.tips=e.target.checked;saveSettings();if(view==='battle')render()};
  m.querySelector('#set-contrast').onchange=function(e){settings.highContrast=e.target.checked;saveSettings()};
+ m.querySelector('#set-colorblind').onchange=function(e){settings.colorblind=e.target.checked;saveSettings();render()};
  m.querySelector('#set-motion').onchange=function(e){settings.reduceMotion=e.target.checked;saveSettings();render()};
  $all('#set-textsize button',m).forEach(function(b){b.onclick=function(){settings.textSize=+b.getAttribute('data-textsize');
   saveSettings();closeModal();openSettings()}});
@@ -2391,7 +2490,7 @@ function openSettings(){var m=openModal(t('settings'),
    catch(e){toast('Import failed: invalid save text','scroll','#d94d58')}}
   else if(k==='wipe')confirmBox('Delete this adventure?','Your current adventure will be deleted; career records will be kept.',function(){
    try{E().clearRun&&E().clearRun()}catch(e){}S().run=null;S().battle=null;closeAllModals();go('title')});
-  else{settings={lang:settings.lang,master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1,textSize:1,highContrast:false,particles:'high',reduceMotion:false};
+  else{settings={lang:settings.lang,master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1,textSize:1,highContrast:false,particles:'high',reduceMotion:false,colorblind:false};
    saveSettings();closeModal();openSettings()}}})}
 function openPause(){var r=run();
  var m=openModal(t('pause'),

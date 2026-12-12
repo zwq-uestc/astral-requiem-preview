@@ -2351,15 +2351,155 @@ function attrIcon(attr, size) {
   return ctx.svg('0 0 100 100', s, null, specAttr('attr') + sizeAttr(size));
 }
 var STATUS_COLORS = { strength: '#e05a6b', weak: '#a28fb0', vulnerable: '#f08c2e', frail: '#d9c49a', burn: '#f0642e', corrosion: '#9864bd', regen: '#62b879', thorns: '#3f9e68', ward: '#c69a50', barrier: '#c69a50', focus: '#ffd97a', echo: '#d9c49a', resolve: '#d9a84f', entropy: '#b98fd4', seed: '#7ed6a0', mark: '#e05a6b', silence: '#b5a68d', haste: '#62b879', retain: '#c9a24d', stasis: '#f4e3bb' };
+/* Round22 B: semantic icon grammar (A-330/333/334/335/336). Static shapes
+   only -- no new SMIL (frame-rate budget). Palette: burgundy-brown palace
+   ground, molten gold, emerald, functional red attack / green life /
+   purple magic / orange energy, jade-cyan as a small accent only. */
+/* Downward-slashing blade: tip at the BOTTOM, hilt on top (A-333). */
+function downBlade(ctx, x, y, len, ang, blade, accent) {
+  var w = len * 0.09;
+  return '<g transform="translate(' + f(x) + ' ' + f(y) + ') rotate(' + ang + ')">'
+    + PG([[0, len * 0.55], [w, len * 0.14], [w * 0.72, -len * 0.3], [-w * 0.72, -len * 0.3], [-w, len * 0.14]],
+        ctx.grad(lite(blade, 0.1), dark(blade, 0.18), 0.85, 1), ' stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"')
+    + PG([[0, len * 0.55], [w, len * 0.14], [w * 0.72, -len * 0.3], [0, -len * 0.3]], '#ffffff', ' opacity=".2"')
+    + LN(0, -len * 0.25, 0, len * 0.43, accent, 2.6, 0.95)
+    + P('M' + (-len * 0.19) + ' ' + (-len * 0.27) + ' Q0 ' + (-len * 0.37) + ' ' + (len * 0.19) + ' ' + (-len * 0.27)
+        + ' L' + (len * 0.15) + ' ' + (-len * 0.2) + ' Q0 ' + (-len * 0.28) + ' ' + (-len * 0.15) + ' ' + (-len * 0.2) + 'Z',
+        ctx.grad(lite(accent, 0.4), dark(accent, 0.4)), ' stroke="' + INK + '" stroke-width="2"')
+    + RC(-len * 0.038, -len * 0.47, len * 0.076, len * 0.17, '#2a1c12', ' stroke="' + INK + '" stroke-width="1.6"')
+    + LN(-len * 0.038, -len * 0.42, len * 0.038, -len * 0.38, accent, 2)
+    + LN(-len * 0.038, -len * 0.35, len * 0.038, -len * 0.31, accent, 2)
+    + CI(0, -len * 0.52, len * 0.058, ctx.rad(lite(accent, 0.7), dark(accent, 0.2)), ' stroke="' + INK + '" stroke-width="2"')
+    + '</g>';
+}
+/* Broken purple sword (A-335 weaken/debuff): two fragments, jagged break
+   gap with shards; droop rotates the tip fragment down for weaken. */
+function brokenBlade(ctx, droop) {
+  var tip = PG([[80, 12], [89, 23], [61, 47], [54, 41], [60, 37], [52, 33], [64, 18]],
+      ctx.grad('#c9a3e0', '#6d3d8f', 0.85, 1), ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"')
+    + LN(76, 18, 60, 40, '#e9d7f5', 2.6, 0.9);
+  var s = '<g transform="rotate(' + droop + ' 60 36)">' + tip + '</g>'
+    + PG([[46, 50], [55, 59], [41, 73], [32, 64], [40, 62], [36, 55]],
+        ctx.grad('#b98fd4', '#54256e', 0.85, 1), ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"')
+    + LN(25, 61, 43, 79, '#8a6d3c', 8)
+    + LN(33, 71, 20, 85, '#2a1c12', 8.5)
+    + CI(17, 88, 6.5, ctx.rad('#d9c49a', '#6d4c26'), ' stroke="' + INK + '" stroke-width="2.2"')
+    + PG([[52, 52], [60, 54], [54, 61]], '#9864bd', ' stroke="' + INK + '" stroke-width="1.8"')
+    + PG([[44, 44], [50, 46], [45, 52]], '#b98fd4', ' stroke="' + INK + '" stroke-width="1.8"')
+    + ST(52, 50, 7, '#e9d7f5', 0.95);
+  return s;
+}
+/* Complete unbroken gold shield, jade-cyan gem accent only (A-334;
+   no blue ground, no scratches or cracks). */
+function goldShield(ctx) {
+  var s = P('M50 9 L83 20 L83 48 Q83 77 50 91 Q17 77 17 48 L17 20Z',
+      ctx.grad('#f4ce83', '#8a5f22', 0.8, 1), ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"')
+    + P('M50 17 L75 26 L75 48 Q75 71 50 83 Q25 71 25 48 L25 26Z',
+      ctx.grad('#50302d', '#211218', 0.75, 1), ' stroke="#f4ce83" stroke-width="2.2"')
+    + LN(50, 19, 50, 81, '#c69a50', 3, 0.75)
+    + LN(27, 34, 73, 34, '#c69a50', 2.4, 0.55)
+    + rays(50, 49, 15, 21, 8, '#f4ce83', 0.8)
+    + PG([[50, 33], [61, 49], [50, 65], [39, 49]], '#63c7b2', ' stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"')
+    + PG([[50, 33], [61, 49], [50, 49]], '#ffffff', ' opacity=".45"')
+    + CI(50, 49, 3.6, '#eafff8')
+    + LN(23, 26, 23, 58, '#ffffff', 3.4, 0.45);
+  for (var i = 0; i < 5; i++) s += CI(29 + i * 10.5, 15.5 + Math.abs(i - 2) * 1.6, 2.5, '#fff3c4', ' stroke="' + INK + '" stroke-width="1.2"');
+  return s;
+}
+/* White-green life flower (A-334 heal): ivory petals, emerald leaves. */
+function lifeFlower(ctx) {
+  var s = P('M50 56 Q47 72 50 88', 'none', ' stroke="#4d9b73" stroke-width="6" fill="none" stroke-linecap="round"')
+    + leaf(31, 74, 18, '#4d9b73', -54) + leaf(69, 74, 18, '#62b879', 54);
+  for (var i = 0; i < 6; i++) {
+    s += '<g transform="translate(50 42) rotate(' + (i * 60) + ')">'
+      + EL(0, -18, 10.5, 18, ctx.grad('#ffffff', '#cfe8c8', 0.5, 1), ' stroke="' + INK + '" stroke-width="2.2"')
+      + EL(0, -30, 5, 7.5, '#62b879', ' opacity=".9"')
+      + LN(0, -6, 0, -28, '#4d9b73', 2, 0.65) + '</g>';
+  }
+  s += CI(50, 42, 11.5, ctx.rad('#fff3c4', '#c69a50'), ' stroke="' + INK + '" stroke-width="2.6"')
+    + CI(45, 38, 2.4, '#8a5f22') + CI(54, 40, 2.4, '#8a5f22') + CI(49, 47, 2.4, '#8a5f22')
+    + ST(20, 22, 6, '#ffffff', 0.9) + ST(82, 28, 5, '#a8e6b8', 0.9);
+  return s;
+}
+/* Rising gold war banner (A-335 buff): spear finial, waving gold flag,
+   ascending chevrons under it. */
+function warBanner(ctx) {
+  var s = rays(56, 28, 26, 36, 10, '#c69a50', 0.35)
+    + LN(34, 14, 34, 89, '#5a3d24', 7)
+    + LN(32, 16, 32, 87, '#c69a50', 2, 0.8)
+    + PG([[34, 3], [40.5, 16], [27.5, 16]], ctx.grad('#fff3c4', '#c69a50', 0.6, 1), ' stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"')
+    + P('M34 18 Q57 8 80 18 Q68 29 80 42 Q57 34 34 45Z',
+        ctx.grad('#f4ce83', '#a87c2e', 0.85, 1), ' stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"')
+    + P('M34 38 Q57 29 78 37 Q68 42 80 42 Q57 34 34 45Z', '#7d2430', ' opacity=".92"')
+    + ST(56, 26, 9.5, '#7d2430', 0.97) + ST(56, 26, 4, '#f4ce83', 0.95)
+    + PG([[40, 44], [46, 44], [43, 52]], '#c69a50', ' stroke="' + INK + '" stroke-width="1.6"')
+    + PG([[58, 40], [64, 40], [61, 48]], '#c69a50', ' stroke="' + INK + '" stroke-width="1.6"')
+    + EL(34, 91, 17, 5.5, '#6d4c26', ' stroke="' + INK + '" stroke-width="2"');
+  for (var i = 0; i < 3; i++) {
+    var y = 60 + i * 12;
+    s += P('M48 ' + y + ' L63 ' + (y - 9) + ' L78 ' + y, 'none',
+      ' stroke="#f4ce83" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity="' + (1 - i * 0.26) + '"');
+  }
+  return s;
+}
+/* Void droplet (A-336 corrupt): black void core inside a purple drop,
+   tilted orbit ring, satellite drips. */
+function voidDrop(ctx) {
+  return EL(50, 56, 42, 14, 'none', ' stroke="#9864bd" stroke-width="4" transform="rotate(-16 50 56)" opacity=".85"')
+    + P('M50 7 Q79 42 79 63 Q79 89 50 89 Q21 89 21 63 Q21 42 50 7Z',
+        ctx.rad('#9864bd', '#12040e'), ' stroke="' + INK + '" stroke-width="3.4"')
+    + CI(50, 62, 16, '#0b0306', ' stroke="#b98fd4" stroke-width="3"')
+    + EL(50, 62, 23, 7.5, 'none', ' stroke="#d6c0e5" stroke-width="2.6" transform="rotate(-16 50 62)" opacity=".9"')
+    + ST(50, 62, 6, '#e9d7f5', 0.95)
+    + EL(36, 50, 6, 11, '#ffffff', ' opacity=".4" transform="rotate(-14 36 50)"')
+    + P('M84 30 Q90 39 90 44 Q90 50 84 50 Q78 50 78 44 Q78 39 84 30Z', '#9864bd', ' stroke="' + INK + '" stroke-width="2"')
+    + P('M15 62 Q20 69 20 73 Q20 78 15 78 Q10 78 10 73 Q10 69 15 62Z', '#7c4d9e', ' stroke="' + INK + '" stroke-width="2"');
+}
+/* Broken black card (A-336 curse): near-black card split by a jagged
+   crack into two offset halves, purple shards falling away. */
+function brokenCard(ctx) {
+  var s = '<g transform="rotate(-7 50 50)">'
+    + PG([[30, 13], [70, 13], [70, 40], [58, 46], [63, 53], [50, 47], [44, 55], [30, 48]],
+        ctx.grad('#3a2432', '#0c0406', 0.8, 1), ' stroke="#9864bd" stroke-width="3.2" stroke-linejoin="round"')
+    + PG([[30, 56], [44, 63], [50, 55], [63, 61], [58, 54], [70, 48], [70, 87], [30, 87]],
+        ctx.grad('#2a1826', '#070203', 0.8, 1), ' stroke="#9864bd" stroke-width="3.2" stroke-linejoin="round"')
+    + ST(50, 31, 11, '#9864bd', 0.95) + CI(50, 31, 4, '#0c0406')
+    + LN(38, 72, 62, 72, '#7c4d9e', 4.5, 0.9) + LN(42, 80, 58, 80, '#7c4d9e', 4, 0.75)
+    + '</g>'
+    + PG([[76, 58], [86, 64], [77, 70]], '#9864bd', ' stroke="' + INK + '" stroke-width="1.8"')
+    + PG([[18, 34], [26, 38], [18, 45]], '#7c4d9e', ' stroke="' + INK + '" stroke-width="1.8"')
+    + ST(82, 24, 6, '#b98fd4', 0.9);
+  return s;
+}
+/* A-330 plates: positive = complete smooth double ring; negative =
+   spiked warning silhouette with a broken inner ring. */
+var STATUS_NEG = { weak: 1, vulnerable: 1, frail: 1, burn: 1, corrosion: 1, mark: 1, silence: 1, entropy: 1 };
+function statusPlate(ctx, c, neg) {
+  if (!neg) {
+    return CI(50, 50, 46, ctx.rad(mix(c, '#311b22', 0.5), '#1b0a0f'), ' stroke="' + c + '" stroke-width="3.4"')
+      + CI(50, 50, 41.5, 'none', ' stroke="' + lite(c, 0.45) + '" stroke-width="1.8" opacity=".85"')
+      + CI(50, 6.5, 2.6, lite(c, 0.55)) + CI(50, 93.5, 2.6, lite(c, 0.55))
+      + CI(6.5, 50, 2.6, lite(c, 0.55)) + CI(93.5, 50, 2.6, lite(c, 0.55));
+  }
+  var pts = [];
+  for (var i = 0; i < 24; i++) {
+    var a = i / 24 * Math.PI * 2 - Math.PI / 2, r = i % 2 ? 39.5 : 47.5;
+    pts.push([50 + Math.cos(a) * r, 50 + Math.sin(a) * r]);
+  }
+  return PG(pts, ctx.rad(mix(c, '#311b22', 0.45), '#16060c'),
+      ' stroke="' + c + '" stroke-width="3" stroke-linejoin="round"')
+    + CI(50, 50, 37, 'none', ' stroke="' + c + '" stroke-width="2.6" stroke-dasharray="11 7" opacity=".6"');
+}
 function statusIcon(id, size) {
   var c = STATUS_COLORS[id] || '#c69a50', ctx = new Ctx('status' + id), s = '';
-  s = CI(50, 50, 46, ctx.rad(mix(c, '#311b22', 0.5), '#1b0a0f'), ' stroke="' + c + '" stroke-width="3"');
+  var neg = !!STATUS_NEG[id];
+  s = statusPlate(ctx, c, neg);
   var inner = '';
   switch (id) {
     case 'strength': inner = P('M30 78 Q22 44 44 34 L44 20 Q58 14 64 28 L78 34 Q84 52 70 62 L66 78Z', c, ' stroke="' + INK + '" stroke-width="3.4"'); break;
-    case 'weak': inner = '<g transform="translate(13 13) scale(.74)">' + iconPath('broken-sword', c) + '</g>'; break;
+    case 'weak': inner = '<g transform="translate(4 4) scale(.92)">' + iconPath('broken-sword', c) + '</g>' + P('M52 76 L64 86 L76 76', 'none', ' stroke="' + c + '" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"'); break;
     case 'vulnerable': inner = breastplate(ctx, 50, 20, 56, 62, '#7d2430', c, null) + P('M50 24 L42 46 L56 58 L46 80', 'none', ' stroke="#13060a" stroke-width="5" fill="none" stroke-linecap="round"') + P('M42 46 L28 40 M56 58 L72 52', 'none', ' stroke="#13060a" stroke-width="3.6" fill="none"'); break;
-    case 'frail': inner = P('M50 14 L78 26 L78 52 Q78 76 50 88 Q22 76 22 52 L22 26Z', c, ' opacity=".85" stroke="' + INK + '" stroke-width="3.4"') + LN(38, 30, 54, 50, INK, 4) + LN(54, 50, 42, 72, INK, 4); break;
+    case 'frail': inner = P('M50 14 L78 26 L78 52 Q78 76 50 88 Q22 76 22 52 L22 26Z', c, ' opacity=".85" stroke="' + INK + '" stroke-width="3.4"') + LN(38, 30, 54, 50, INK, 4) + LN(54, 50, 42, 72, INK, 4) + LN(54, 50, 68, 42, INK, 3.2) + LN(47, 61, 34, 66, INK, 3.2); break;
     case 'burn': inner = flame(50, 76, 58, c, '#fff3c4'); break;
     case 'corrosion': inner = P('M50 12 Q76 44 76 62 Q76 86 50 86 Q24 86 24 62 Q24 44 50 12Z', c, ' stroke="' + INK + '" stroke-width="3.4"') + CI(42, 62, 6, '#ffffff', ' opacity=".8"') + CI(60, 50, 4.4, '#ffffff', ' opacity=".8"'); break;
     case 'regen': inner = P('M50 86 Q48 62 50 44', 'none', ' stroke="' + dark(c, 0.3) + '" stroke-width="6" fill="none" stroke-linecap="round"') + leaf(36, 42, 20, c, -42) + leaf(64, 34, 22, lite(c, 0.3), 42) + CI(50, 24, 8, '#f0e4cc', ' stroke="' + INK + '" stroke-width="2.6"') + EL(50, 88, 24, 6, dark(c, 0.45)); break;
@@ -2378,15 +2518,72 @@ function statusIcon(id, size) {
     case 'stasis': inner = '<g transform="translate(14 10) scale(.72)">' + iconPath('hourglass', c) + '</g>' + LN(28, 16, 40, 30, '#f0e4cc', 4) + LN(72, 16, 60, 30, '#f0e4cc', 4) + ST(50, 50, 9, '#ffffff', 0.9); break;
     default: inner = ST(50, 50, 32, c);
   }
-  return ctx.svg('0 0 100 100', s + inner, null, specAttr('status') + sizeAttr(size));
+  var k = neg ? 0.86 : 0.93;
+  return ctx.svg('0 0 100 100',
+    s + '<g transform="translate(50 50) scale(' + k + ') translate(-50 -50)">' + inner + '</g>',
+    null, specAttr('status') + sizeAttr(size));
 }
 function intentIcon(intent, size) {
-  var map = { attack: ['sword', '#e05a6b'], multi: ['sword', '#f08c2e'], block: ['shield', '#c69a50'], buff: ['arrow', '#62b879'], debuff: ['eye', '#b98fd4'], curse: ['skull', '#9864bd'], summon: ['gate', '#62b879'], charge: ['bolt', '#ffd97a'], heal: ['heart', '#62b879'], special: ['orbit', '#f0d070'], corrupt: ['drop', '#9864bd'], weaken: ['broken-sword', '#b98fd4'], defend: ['shield', '#c69a50'] };
-  var m = map[intent] || ['star', '#c69a50'], ctx = new Ctx('intent' + intent);
-  var s = CI(50, 50, 46, ctx.rad(mix(m[1], '#311b22', 0.5), '#1b0a0f'), ' stroke="' + m[1] + '" stroke-width="3"');
-  s += '<g transform="translate(14 14) scale(.72)">' + iconPath(m[0], m[1]) + '</g>';
-  if (intent === 'multi') s += '<g transform="translate(38 8) scale(.52)">' + iconPath('sword', '#ffd97a') + '</g>';
-  if (intent === 'defend') s += CI(50, 50, 41, 'none', ' stroke="#f0d070" stroke-width="4" stroke-dasharray="9 7"') + ST(50, 14, 8, '#f0d070', 0.95);
+  var colors = { attack: '#d94d58', multi: '#f08c2e', block: '#c69a50', buff: '#c69a50', debuff: '#9864bd', curse: '#9864bd', summon: '#62b879', charge: '#ffd97a', heal: '#62b879', special: '#f0d070', corrupt: '#9864bd', weaken: '#b98fd4', defend: '#c69a50' };
+  var c = colors[intent] || '#c69a50', ctx = new Ctx('intent' + intent);
+  var s = CI(50, 50, 46, ctx.rad(mix(c, '#311b22', 0.5), '#1b0a0f'), ' stroke="' + c + '" stroke-width="3"');
+  switch (intent) {
+    case 'attack': /* A-333: one red blade slashing DOWN, slash arc + impact */
+      s += P('M22 26 Q58 40 74 78', 'none', ' stroke="#d94d58" stroke-width="8" fill="none" stroke-linecap="round" opacity=".45"')
+        + P('M16 38 Q48 50 62 84', 'none', ' stroke="#ff8f9a" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"')
+        + downBlade(ctx, 46, 48, 74, -26, '#d94d58', '#f4ce83')
+        + ST(66, 82, 10, '#ffd97a', 0.95) + ST(80, 68, 6, '#ff8f9a', 0.9);
+      break;
+    case 'multi': /* A-333: three interleaved downward blades, tips crossing */
+      s += P('M14 30 Q40 44 52 80', 'none', ' stroke="#d94d58" stroke-width="5" fill="none" stroke-linecap="round" opacity=".4"')
+        + P('M86 30 Q60 44 48 80', 'none', ' stroke="#f08c2e" stroke-width="5" fill="none" stroke-linecap="round" opacity=".4"')
+        + downBlade(ctx, 30, 46, 62, -34, '#c93a4a', '#f4ce83')
+        + downBlade(ctx, 70, 46, 62, 34, '#f0642e', '#f4ce83')
+        + downBlade(ctx, 50, 44, 70, 0, '#d94d58', '#ffd97a')
+        + ST(50, 84, 8, '#ffd97a', 0.95) + ST(28, 76, 6, '#ff8f9a', 0.9) + ST(72, 76, 6, '#ffb37a', 0.9);
+      break;
+    case 'block': /* A-334: complete gold shield, jade accent */
+      s += goldShield(ctx);
+      break;
+    case 'defend': /* complete gold shield inside a ward ring */
+      s += '<g transform="translate(50 52) scale(.84) translate(-50 -50)">' + goldShield(ctx) + '</g>'
+        + CI(50, 50, 43, 'none', ' stroke="#f0d070" stroke-width="3.6" stroke-dasharray="9 7"')
+        + ST(50, 9, 7.5, '#f0d070', 0.95);
+      break;
+    case 'heal': /* A-334: white-green life flower */
+      s += lifeFlower(ctx);
+      break;
+    case 'buff': /* A-335: rising gold war banner */
+      s += warBanner(ctx);
+      break;
+    case 'debuff': /* A-335: broken purple sword + sinking chevrons */
+      s += brokenBlade(ctx, -6)
+        + P('M58 74 L70 84 L82 74', 'none', ' stroke="#9864bd" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"')
+        + P('M58 86 L70 96 L82 86', 'none', ' stroke="#b98fd4" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round" opacity=".7"');
+      break;
+    case 'weaken': /* A-335: broken purple sword, tip fragment drooping */
+      s += brokenBlade(ctx, 24)
+        + P('M70 66 L70 86 M60 76 L70 88 L80 76', 'none', ' stroke="#b98fd4" stroke-width="5.5" fill="none" stroke-linecap="round" stroke-linejoin="round"');
+      break;
+    case 'corrupt': /* A-336: void droplet */
+      s += voidDrop(ctx);
+      break;
+    case 'curse': /* A-336: broken black card */
+      s += brokenCard(ctx);
+      break;
+    case 'summon':
+      s += '<g transform="translate(14 14) scale(.72)">' + iconPath('gate', '#62b879') + '</g>'
+        + ST(50, 30, 8, '#a8e6b8', 0.95);
+      break;
+    case 'charge':
+      s += '<g transform="translate(14 14) scale(.72)">' + iconPath('bolt', '#f08c2e') + '</g>';
+      break;
+    case 'special':
+      s += '<g transform="translate(14 14) scale(.72)">' + iconPath('orbit', '#f0d070') + '</g>';
+      break;
+    default:
+      s += '<g transform="translate(14 14) scale(.72)">' + iconPath('star', c) + '</g>';
+  }
   if (intent === 'attack' || intent === 'multi' || intent === 'charge') {
     s += '<g><circle cx="50" cy="50" r="44" fill="none" stroke="#d94d58" stroke-width="3.4" opacity=".8">'
        + (artGate().motion

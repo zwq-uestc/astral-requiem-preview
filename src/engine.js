@@ -193,6 +193,11 @@ function restore(data) {
   S.run = data.run; S.battle = data.battle || null; S.shop = data.shop || null;
   S.event = data.event || null; S.reward = data.reward || null; S.pending = data.pending || null;
   S.screen = data.screen || 'map';
+  // Save compat (M-333): older saves may lack relicStats / relicGain.
+  if (!S.run.relicStats || typeof S.run.relicStats !== 'object' || Array.isArray(S.run.relicStats)) S.run.relicStats = {};
+  if (!S.run.relicGain || typeof S.run.relicGain !== 'object' || Array.isArray(S.run.relicGain)) S.run.relicGain = {};
+  Object.keys(S.run.relicGain).forEach(function (id) { relicGainOf(id); });
+  arr(S.run.relics).forEach(function (id) { relicGainOf(id); });
   S.run.startedAt = Date.now(); S.run.elapsedBase = S.run.elapsed || 0;
   updateGrowth(false);
   return true;
@@ -295,6 +300,7 @@ function newRun(opts) {
              healed: 0, goldEarned: 0, goldSpent: 0, potionsUsed: 0, upgrades: 0, removes: 0, events: 0,
              rooms: {}, resonanceTypes: {}, flawless: 0, maxHit: 0, shopVisits: 0, rests: 0 },
     objectives: defaultObjectives(), chronicle: [], eventsSeen: [], bossesSeen: [],
+    relicStats: {}, relicGain: {},
     removeCount: 0, rerollCount: 0, startedAt: Date.now(), elapsed: 0, elapsedBase: 0, finished: false
   };
   var r = S.run;
@@ -303,7 +309,7 @@ function newRun(opts) {
   r.deck = starterDeck(c);
   if (custom.deckSize && r.deck.length > custom.deckSize) r.deck = r.deck.slice(0, custom.deckSize);
   var starterRelic = c.relicId || c.relic;
-  if (starterRelic && relicDefOf(starterRelic)) r.relics.push(starterRelic);
+  if (starterRelic && relicDefOf(starterRelic)) { r.relics.push(starterRelic); relicGainOf(starterRelic); }
   if ((r.ascension || 0) >= 8) { var curse = arr(D().cards).filter(function (k) { return k.type === 'curse'; })[0]; if (curse) r.deck.push({ uid: uid(), id: curse.id, up: false }); }
   if (opts.blessingId) applyBlessing(opts.blessingId);
   r.deck.forEach(function (inst) { metaSet('cardsCollected', inst.id); });
@@ -515,6 +521,7 @@ function gainRelic(id) {
   var r = S.run; if (!r || !id || !relicDefOf(id)) return false;
   if (r.relics.indexOf(id) >= 0) { r.gold += 40; chronicle('Duplicate relic converted into 40 gold'); return false; }
   r.relics.push(id);
+  relicGainOf(id); // zeroed gain entry exists from acquisition (M-333)
   var rdef = relicDefOf(id);
   if (rdef.params && rdef.params.maxHp) { r.maxHp = Math.max(10, r.maxHp + rdef.params.maxHp); r.hp = Math.min(r.hp, r.maxHp); }
   metaSet('relicsFound', id);
@@ -522,7 +529,7 @@ function gainRelic(id) {
   arr(r.objectives).forEach(function (o) { if (o.id === 'relics') o.progress = Math.min(o.target, Math.max(0, r.relics.length - 1)); });
   bumpObjective('relics', 0);
   chronicle('Gained relic: ' + (relicDefOf(id).cn || relicDefOf(id).name || id));
-  fxq('relic', 'player', 1, relicDefOf(id).cn || id, '#e5c98a');
+  fxq('relic', 'player', 1, relicDefOf(id).cn || id, '#e5c98a', { relicId: id });
   updateGrowth(true);
   checkAchievements();
   return true;
@@ -571,7 +578,11 @@ function gainGold(n, why, opts) {
   // not events, treasure, objectives or elite/boss loot.
   if (n > 0 && opts && (opts.combatGold === 'normal' || opts.combatGold === 'battle')) arr(r.relics).forEach(function (id) {
     var def = relicDefOf(id);
-    if (def && def.trigger === 'goldGain' && def.params) bonus += Math.floor(n * ((def.params.pct || 0) / 100)) + (def.params.flat || 0);
+    if (def && def.trigger === 'goldGain' && def.params) {
+      var part = Math.floor(n * ((def.params.pct || 0) / 100)) + (def.params.flat || 0);
+      bonus += part;
+      countRelicTrigger(id); addRelicGain(id, 'gold', part); // M-333 actual bonus gold
+    }
   });
   r.gold = Math.max(0, r.gold + n + bonus); // gold never negative
   if (n > 0) r.stats.goldEarned += n + bonus;
@@ -740,7 +751,7 @@ function dealDamage(source, target, base, opts) {
     if (source !== 'player' && source && source.guardBonus) { v += source.guardBonus; source.guardBonus = 0; }
     if ((srcSt.weak || 0) > 0) v = Math.floor(v * 0.75);
     if ((tgtSt.vulnerable || 0) > 0) v = Math.floor(v * 1.5);
-    if (source === 'player' && hasRelic('broken_sun')) v = Math.floor(v * 1.15);
+    if (source === 'player' && hasRelic('broken_sun')) { var bsBefore = v; v = Math.floor(v * 1.15); addRelicGain('broken_sun', 'dmg', v - bsBefore); }
     if ((tgtSt.mark || 0) > 0) { v += tgtSt.mark; delete tgtSt.mark; }
     // Eternity rotating elemental resistance: matching-attribute card and
     // resonance damage is halved (floored) while that resistance is shown.
@@ -844,6 +855,95 @@ function powerCount(id) {
 }
 
 /* ---------------- relics ---------------- */
+/* M-333 relic gain accounting. Per run:
+   r.relicStats[id] = trigger count (number)
+   r.relicGain[id]  = { block, draw, energy, heal, gold, dmg, status, resource, cleanse }
+   All gain fields are cumulative actual realized amounts (post-cap / post-block
+   HP damage / actual cards drawn / actual HP healed / gold saved or bonus gold),
+   never negative. Two grant-time exceptions, documented for UI: firstAttack
+   bonus damage and Broken Sun extra damage are recorded when granted (they are
+   merged into the attack and cannot be separated afterwards).
+   status = net stacks actually added (Ward negation and boss caps excluded);
+   resource-type statuses count under resource, not status.
+   cleanse = debuff types actually removed. Entries are created zeroed on
+   acquisition / load, so UI may read r.relicGain[id] for any owned relic. */
+var RELIC_GAIN_FIELDS = ['block', 'draw', 'energy', 'heal', 'gold', 'dmg', 'status', 'resource', 'cleanse'];
+function relicGainOf(id) {
+  var r = S.run; if (!r || !id) return null;
+  if (!r.relicGain || typeof r.relicGain !== 'object' || Array.isArray(r.relicGain)) r.relicGain = {};
+  var g = r.relicGain[id];
+  if (!g || typeof g !== 'object' || Array.isArray(g)) { g = {}; r.relicGain[id] = g; }
+  RELIC_GAIN_FIELDS.forEach(function (f) { if (typeof g[f] !== 'number' || !isFinite(g[f]) || g[f] < 0) g[f] = 0; });
+  return g;
+}
+function addRelicGain(id, field, n) {
+  if (!id || !n || n <= 0 || RELIC_GAIN_FIELDS.indexOf(field) < 0) return 0;
+  var g = relicGainOf(id); if (!g) return 0;
+  g[field] += n; return n;
+}
+function countRelicTrigger(id) {
+  var r = S.run; if (!r || !id) return;
+  if (!r.relicStats || typeof r.relicStats !== 'object' || Array.isArray(r.relicStats)) r.relicStats = {};
+  r.relicStats[id] = (r.relicStats[id] || 0) + 1;
+  S.meta = S.meta || {}; S.meta.stats = S.meta.stats || {};
+  S.meta.stats.relicTriggers = S.meta.stats.relicTriggers || {};
+  S.meta.stats.relicTriggers[id] = (S.meta.stats.relicTriggers[id] || 0) + 1;
+  relicGainOf(id);
+}
+/* Split an integer total across [{id, weight}] proportionally; shares sum to total. */
+function allocateRelicGain(parts, total, field) {
+  var sumW = 0; parts.forEach(function (p) { sumW += Math.max(0, p.weight || 0); });
+  if (!parts.length || total <= 0 || sumW <= 0) return;
+  var shares = parts.map(function (p, i) {
+    var exact = total * Math.max(0, p.weight || 0) / sumW;
+    return { id: p.id, i: i, share: Math.floor(exact), frac: exact - Math.floor(exact) };
+  });
+  var left = total - shares.reduce(function (a, s) { return a + s.share; }, 0);
+  shares.slice().sort(function (a, b) { return (b.frac - a.frac) || (a.i - b.i); })
+    .forEach(function (s) { if (left > 0) { s.share++; left--; } });
+  shares.forEach(function (s) { addRelicGain(s.id, field, s.share); });
+}
+/* Apply a status and record the net stacks actually added for relic id. */
+function recordStatusGain(id, holder, status, n) {
+  if (!S.battle || !status || !n) return;
+  var key = normId(status);
+  if (key === 'regeneration') key = 'regen';
+  var isResource = RESOURCE_OF[charCls()] === key || ['resolve', 'echo', 'entropy', 'seed'].indexOf(key) >= 0;
+  if (!isResource && holder !== 'player' && holder.boss && (key === 'stasis' || key === 'silence')) key = 'weak';
+  var before = isResource ? (S.battle.resource[key] || 0) : ((holderStatuses(holder) || {})[key] || 0);
+  applyStatus(holder, status, n);
+  var after = isResource ? (S.battle.resource[key] || 0) : ((holderStatuses(holder) || {})[key] || 0);
+  addRelicGain(id, isResource ? 'resource' : 'status', after - before);
+}
+function shopDiscountParts() {
+  var parts = [];
+  arr(S.run && S.run.relics).forEach(function (id) {
+    var def = relicDefOf(id);
+    if (def && def.trigger === 'shopDiscount' && def.params) {
+      var w = def.params.discount || (def.params.pct ? def.params.pct / 100 : 0) || def.params.amount || 0.1;
+      if (w > 0) parts.push({ id: id, weight: w });
+    }
+  });
+  return parts;
+}
+/* Record gold actually saved by shopDiscount relics on one purchase/service.
+   basePrice is the undiscounted price captured when the shop was generated
+   (shop.basePrices); old saves without it fall back to inverting the discount.
+   Counts one trigger per contributing relic, only when gold was really saved
+   (a discount relic bought after prices were generated saves nothing here). */
+function recordShopDiscountSaving(paidPrice, basePrice) {
+  var parts = shopDiscountParts(); if (!parts.length) return 0;
+  var saved;
+  if (typeof basePrice === 'number' && isFinite(basePrice)) saved = Math.max(0, Math.round(basePrice) - paidPrice);
+  else {
+    var d = shopDiscount(); if (d <= 0 || d >= 1) return 0;
+    saved = Math.max(0, Math.round(paidPrice / (1 - d)) - paidPrice);
+  }
+  if (saved <= 0) return 0;
+  parts.forEach(function (p) { countRelicTrigger(p.id); });
+  allocateRelicGain(parts, saved, 'gold');
+  return saved;
+}
 function triggerRelics(trigger, ctx) {
 var r = S.run, b = S.battle; if (!r) return;
 ctx = ctx || {};
@@ -869,48 +969,47 @@ if (p.every && ctx.count!= null && ctx.count % p.every!== 0) return;
 if (p.chance && rnd() > p.chance) return;
 b.relicCounters[id] = used + 1;
 }
-r.relicStats = r.relicStats || {}; r.relicStats[id] = (r.relicStats[id] || 0) + 1;
-S.meta.stats.relicTriggers = S.meta.stats.relicTriggers || {};
-S.meta.stats.relicTriggers[id] = (S.meta.stats.relicTriggers[id] || 0) + 1;
+countRelicTrigger(id);
 log('relic', 'Relic triggered');
-fxq('relic', 'player', 1, def.cn || def.name || id, '#e5c98a'); sfx(def.sfx || 'relic');
-if (!b) { if (p.gold) gainGold(p.gold); if (p.heal) healPlayer(p.heal, 'Relic'); return;}
-if (p.block) gainBlock('player', p.block, { raw: true});
-if (p.draw) drawCards(p.draw);
-if (p.energy) { b.energy += p.energy; fxq('energy', 'player', p.energy, '+' + p.energy + ' Energy', '#f4ce83');}
-if (p.heal) healPlayer(p.heal, 'Relic');
-if (p.gold) gainGold(p.gold);
-if (p.strength) applyStatus('player', 'strength', p.strength);
+fxq('relic', 'player', 1, def.cn || def.name || id, '#e5c98a', { relicId: id }); sfx(def.sfx || 'relic');
+if (!b) {
+if (p.gold) addRelicGain(id, 'gold', gainGold(p.gold));
+if (p.heal) addRelicGain(id, 'heal', healPlayer(p.heal, 'Relic'));
+return;
+}
+if (p.block) addRelicGain(id, 'block', gainBlock('player', p.block, { raw: true}));
+if (p.draw) addRelicGain(id, 'draw', drawCards(p.draw));
+if (p.energy) { b.energy += p.energy; addRelicGain(id, 'energy', p.energy); fxq('energy', 'player', p.energy, '+' + p.energy + ' Energy', '#f4ce83');}
+if (p.heal) addRelicGain(id, 'heal', healPlayer(p.heal, 'Relic'));
+if (p.gold) addRelicGain(id, 'gold', gainGold(p.gold));
+if (p.strength) recordStatusGain(id, 'player', 'strength', p.strength);
 if (p.status) {
-if (p.status.t === 'all') aliveEnemies().forEach(function (e) { applyStatus(e, p.status.s, p.status.n || 1);});
-else if (p.status.t === 'enemy') { var st2 = enemyByUid(ctx.targetUid) || aliveEnemies()[0]; if (st2) applyStatus(st2, p.status.s, p.status.n || 1);}
-else applyStatus('player', p.status.s, p.status.n || 1);
+if (p.status.t === 'all') aliveEnemies().forEach(function (e) { recordStatusGain(id, e, p.status.s, p.status.n || 1);});
+else if (p.status.t === 'enemy') { var st2 = enemyByUid(ctx.targetUid) || aliveEnemies()[0]; if (st2) recordStatusGain(id, st2, p.status.s, p.status.n || 1);}
+else recordStatusGain(id, 'player', p.status.s, p.status.n || 1);
 }
-if (p.enemyStatus) aliveEnemies().forEach(function (e) { applyStatus(e, p.enemyStatus.s, p.enemyStatus.n || 1);});
-if (p.dmgAll) aliveEnemies().slice().forEach(function (e) { dealDamage('player', e, p.dmgAll, { type: 'direct'});});
-if (p.dmgRandom) { var t = pick(aliveEnemies()); if (t) dealDamage('player', t, p.dmgRandom, { type: 'direct'});}
+if (p.enemyStatus) aliveEnemies().forEach(function (e) { recordStatusGain(id, e, p.enemyStatus.s, p.enemyStatus.n || 1);});
+if (p.dmgAll) aliveEnemies().slice().forEach(function (e) { addRelicGain(id, 'dmg', dealDamage('player', e, p.dmgAll, { type: 'direct'}));});
+if (p.dmgRandom) { var t = pick(aliveEnemies()); if (t) addRelicGain(id, 'dmg', dealDamage('player', t, p.dmgRandom, { type: 'direct'}));}
 if (p.dmg) {
-if (trigger === 'firstAttack' && !p.all) b.flags.relicAttackBonus = (b.flags.relicAttackBonus || 0) + p.dmg;
-else if (p.all) aliveEnemies().slice().forEach(function (e) { dealDamage('player', e, p.dmg, { type: 'direct'});});
+if (trigger === 'firstAttack' && !p.all) { b.flags.relicAttackBonus = (b.flags.relicAttackBonus || 0) + p.dmg; addRelicGain(id, 'dmg', p.dmg);}
+else if (p.all) aliveEnemies().slice().forEach(function (e) { addRelicGain(id, 'dmg', dealDamage('player', e, p.dmg, { type: 'direct'}));});
 else { var dt = enemyByUid(ctx.targetUid) || aliveEnemies().sort(function (x, y) { return x.hp - y.hp;})[0];
-if (dt) dealDamage('player', dt, p.dmg, { type: 'direct'});}
+if (dt) addRelicGain(id, 'dmg', dealDamage('player', dt, p.dmg, { type: 'direct'}));}
 }
-if (p.resource) gainResource(typeof p.resource === 'string'? p.resource: (p.resource.r || RESOURCE_OF[charCls()]),
-typeof p.resource === 'object' && p.resource.n? p.resource.n: (p.n || 1));
-if (p.cleanse) cleanse('player', p.cleanse);
+if (p.resource) addRelicGain(id, 'resource', gainResource(typeof p.resource === 'string'? p.resource: (p.resource.r || RESOURCE_OF[charCls()]),
+typeof p.resource === 'object' && p.resource.n? p.resource.n: (p.n || 1)));
+if (p.cleanse) addRelicGain(id, 'cleanse', cleanse('player', p.cleanse));
 if (p.amount &&!p.block &&!p.draw &&!p.energy &&!p.heal &&!p.gold) {
-if (trigger === 'blockGained' || trigger === 'firstBlock' || trigger === 'battleStart') gainBlock('player', p.amount, { raw: true});
-else if (trigger === 'kill' || trigger === 'eliteKill' || trigger === 'bossKill') healPlayer(p.amount, 'Relic');
-else if (trigger === 'resonance') { var t2 = pick(aliveEnemies()); if (t2) dealDamage('player', t2, p.amount, { type: 'direct'});}
+if (trigger === 'blockGained' || trigger === 'firstBlock' || trigger === 'battleStart') addRelicGain(id, 'block', gainBlock('player', p.amount, { raw: true}));
+else if (trigger === 'kill' || trigger === 'eliteKill' || trigger === 'bossKill') addRelicGain(id, 'heal', healPlayer(p.amount, 'Relic'));
+else if (trigger === 'resonance') { var t2 = pick(aliveEnemies()); if (t2) addRelicGain(id, 'dmg', dealDamage('player', t2, p.amount, { type: 'direct'}));}
 }
 });
 }
 function shopDiscount() {
 var d = 0;
-arr(S.run && S.run.relics).forEach(function (id) {
-var def = relicDefOf(id);
-if (def && def.trigger === 'shopDiscount' && def.params) d += def.params.discount || (def.params.pct? def.params.pct / 100: 0) || def.params.amount || 0.1;
-});
+shopDiscountParts().forEach(function (p) { d += p.weight; });
 return clamp(d, 0, 0.6);
 }
 
@@ -2038,33 +2137,46 @@ fxq('chapter', 'player', r.chapter + 1, 'Turn ' + (r.chapter + 1) + ' ', '#e5c98
 checkAchievements(); saveRun();
 return r.chapter;
 }
-function priceFor(kind, def) {
+/* price = discounted price charged; base = same roll without shopDiscount,
+   kept in shop.basePrices so M-333 can record gold actually saved at purchase. */
+function pricePairFor(kind, def) {
 var sc = scaling(), base;
 if (kind === 'card') base = { common: ri(35, 55), uncommon: ri(55, 85), rare: ri(90, 130), legendary: ri(140, 190)}[def.rarity] || 50;
 else if (kind === 'relic') base = (def.cat === 'boss' || def.cat === 'special')? ri(180, 250): ri(120, 170);
 else base = ri(25, 60);
-return Math.max(5, Math.round(base * sc.price * (1 - shopDiscount())));
+return { price: Math.max(5, Math.round(base * sc.price * (1 - shopDiscount()))),
+         base: Math.max(5, Math.round(base * sc.price)) };
 }
+function priceFor(kind, def) { return pricePairFor(kind, def).price; }
 function genShop(kind) {
+var scPrice = scaling().price, disc = shopDiscount();
+var removeBase = Math.round((60 + S.run.removeCount * 25) * scPrice);
+var upgradeRaw = ri(50, 80);
+var upgradeBase = Math.round(upgradeRaw * scPrice);
+var transformBase = Math.round(70 * scPrice);
 var shop = { kind: kind || 'shop', cards: [], relics: [], potions: [], prices: {},
-removePrice: Math.round((60 + S.run.removeCount * 25) * scaling().price * (1 - shopDiscount())),
-upgradePrice: Math.round(ri(50, 80) * scaling().price * (1 - shopDiscount())),
-transformPrice: Math.round(70 * scaling().price * (1 - shopDiscount())),
+basePrices: { remove: removeBase, upgrade: upgradeBase, transform: transformBase },
+removePrice: Math.round((60 + S.run.removeCount * 25) * scPrice * (1 - disc)),
+upgradePrice: Math.round(upgradeRaw * scPrice * (1 - disc)),
+transformPrice: Math.round(70 * scPrice * (1 - disc)),
 rerollsLeft: 3, sold: {}};
 var cardIds = kind === 'alchemy'? rollRewardCards(3, 1): rollRewardCards(ri(5, 7), 1);
 cardIds.forEach(function (id, i) {
 shop.cards.push(id);
-shop.prices['card:' + i] = priceFor('card', cardDefOf(id));
+var pair = pricePairFor('card', cardDefOf(id));
+shop.prices['card:' + i] = pair.price; shop.basePrices['card:' + i] = pair.base;
 });
 var relicCount = kind === 'alchemy'? 1: ri(3, 4);
 for (var i = 0; i < relicCount; i++) {
 var rid = randomRelicId(false);
-if (rid && shop.relics.indexOf(rid) < 0) { shop.relics.push(rid); shop.prices['relic:' + (shop.relics.length - 1)] = priceFor('relic', relicDefOf(rid));}
+if (rid && shop.relics.indexOf(rid) < 0) { shop.relics.push(rid); var rpair = pricePairFor('relic', relicDefOf(rid));
+shop.prices['relic:' + (shop.relics.length - 1)] = rpair.price; shop.basePrices['relic:' + (shop.relics.length - 1)] = rpair.base;}
 }
 var potionCount = kind === 'alchemy'? 4: ri(2, 4);
 for (var j = 0; j < potionCount; j++) {
 var pid = randomPotionId();
-if (pid) { shop.potions.push(pid); shop.prices['potion:' + (shop.potions.length - 1)] = priceFor('potion', potionDefOf(pid));}
+if (pid) { shop.potions.push(pid); var ppair = pricePairFor('potion', potionDefOf(pid));
+shop.prices['potion:' + (shop.potions.length - 1)] = ppair.price; shop.basePrices['potion:' + (shop.potions.length - 1)] = ppair.base;}
 }
 return shop;
 }
@@ -2084,11 +2196,12 @@ var price = shop.prices[key];
 if (price == null) return { ok: false, reason: 'Item does not exist'};
 if (r.gold < price) { sfx('denied'); return { ok: false, reason: 'Not enough gold'};}
 if (kind === 'potion' && r.potions.length >= (r.potionSlots || 3)) return { ok: false, reason: 'Potion slots full'};
+if (kind !== 'card' && kind !== 'relic' && kind !== 'potion') return { ok: false, reason: 'Unknown item'};
 spendGold(price, true); shop.sold[key] = true;
+recordShopDiscountSaving(price, shop.basePrices ? shop.basePrices[key] : undefined);
 if (kind === 'card') addCardToDeck(shop.cards[idx]);
 else if (kind === 'relic') gainRelic(shop.relics[idx]);
 else if (kind === 'potion') gainPotion(shop.potions[idx]);
-else return { ok: false, reason: 'Unknown item'};
 chronicle('Shop purchase (-' + price + ' gold)'); sfx('buy');
 checkAchievements(); saveRun();
 return { ok: true, price: price};
@@ -2108,14 +2221,21 @@ return { ok: true, price: cost};
 if (service === 'remove') {
 if (r.gold < shop.removePrice) return { ok: false, reason: 'Not enough gold'};
 var res = removeCard(cardUid); if (!res.ok) return res;
-spendGold(shop.removePrice, true); r.removeCount++;
+var paidRemove = shop.removePrice;
+spendGold(paidRemove, true);
+recordShopDiscountSaving(paidRemove, shop.basePrices ? shop.basePrices.remove : undefined);
+r.removeCount++;
 shop.removePrice = Math.round((60 + r.removeCount * 25) * scaling().price * (1 - shopDiscount()));
+shop.basePrices = shop.basePrices || {};
+shop.basePrices.remove = Math.round((60 + r.removeCount * 25) * scaling().price);
 saveRun(); return { ok: true};
 }
 if (service === 'upgrade') {
 if (r.gold < shop.upgradePrice) return { ok: false, reason: 'Not enough gold'};
 var res2 = upgradeCard(cardUid); if (!res2.ok) return res2;
-spendGold(shop.upgradePrice, true); saveRun(); return { ok: true};
+spendGold(shop.upgradePrice, true);
+recordShopDiscountSaving(shop.upgradePrice, shop.basePrices ? shop.basePrices.upgrade : undefined);
+saveRun(); return { ok: true};
 }
 if (service === 'transform') {
 if (r.gold < shop.transformPrice) return { ok: false, reason: 'Not enough gold'};
@@ -2124,6 +2244,7 @@ if (!inst) return { ok: false, reason: 'Card is not in your deck'};
 var replacement = pick(rewardPool());
 if (!replacement) return { ok: false, reason: 'No card available to transform'};
 spendGold(shop.transformPrice, true);
+recordShopDiscountSaving(shop.transformPrice, shop.basePrices ? shop.basePrices.transform : undefined);
 inst.id = replacement.id; inst.up = false;
 chronicle('Card transformed: ' + (replacement.cn || replacement.name));
 saveRun(); return { ok: true, card: replacement.id};
@@ -2136,11 +2257,17 @@ if (!p || p.kind!== 'camp') return { ok: false, reason: 'Not at a campsite'};
 if (p.used) return { ok: false, reason: 'No campsite actions left'};
 var result = { ok: true, action: action};
 if (action === 'rest') {
-var bonus = 0;
-arr(r.relics).forEach(function (id) { var d = relicDefOf(id); if (d && d.trigger === 'restHeal' && d.params) bonus += d.params.heal || d.params.amount || 0;});
-var amount = Math.round(r.maxHp * 0.3 * scaling().rest) + bonus;
+var bonus = 0, restParts = [];
+arr(r.relics).forEach(function (id) { var d = relicDefOf(id);
+if (d && d.trigger === 'restHeal' && d.params) { var w = d.params.heal || d.params.amount || 0; bonus += w; if (w > 0) restParts.push({ id: id, weight: w }); }});
+var baseAmount = Math.round(r.maxHp * 0.3 * scaling().rest);
+var amount = baseAmount + bonus;
 result.healed = healPlayer(amount, 'Rested at camp'); r.stats.rests++;
-/* restHeal relic bonus is already included in amount above; do not trigger again */
+/* restHeal bonus is already included in amount; do not trigger again.
+   M-333: count one trigger per restHeal relic and record only the marginal
+   extra HP actually healed beyond what the base rest would have healed. */
+restParts.forEach(function (part) { countRelicTrigger(part.id); });
+allocateRelicGain(restParts, Math.max(0, result.healed - Math.min(baseAmount, result.healed)), 'heal');
 } else if (action === 'smith') {
 var res = upgradeCard(cardUid); if (!res.ok) return res;
 } else if (action === 'meditate') {
