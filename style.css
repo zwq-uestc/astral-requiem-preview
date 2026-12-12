@@ -2461,3 +2461,169 @@ button{border-width:2px}
 .nameplate{background:linear-gradient(180deg,rgba(233,217,186,.30),rgba(57,25,35,.94) 38%,rgba(33,18,24,.94))}
 .stat-cell,.chron-row,.tact-row,.obj-row{background:linear-gradient(90deg,rgba(233,217,186,.14),rgba(233,217,186,.03))}
 .chip{background:linear-gradient(180deg,rgba(233,217,186,.22),rgba(41,23,30,.85))}
+
+/* ===== Round 15 palette ratios + slow visible transitions =====
+   kk scheme 50/20/15/8/7. v25 measured: char burg 72.9 ivory 1.5,
+   map 62.6/0.7, event 66.1/0.7, reward 65.6/7.6, battle 43.4/3.9.
+   Move the big burgundy masses to coffee + ivory arch/parchment areas;
+   burgundy stays as the deep base at the bottom of each composition. */
+/* char: ivory arch vault behind hero, coffee mid-wall, burgundy floor */
+.char-card{background:
+ radial-gradient(88% 46% at 50% 16%,rgba(240,228,204,.92) 0 34%,rgba(233,217,186,.55) 52%,transparent 74%),
+ radial-gradient(120% 34% at 50% 108%,rgba(33,18,24,.96) 42%,transparent 72%),
+ linear-gradient(180deg,#8a6a4e 0%,#6b4632 34%,#50302d 62%,#391923 100%)}
+.char-card::before{content:"";position:absolute;inset:14px 16px 96px;border:3px solid rgba(198,154,80,.85);
+ border-bottom:none;border-radius:999px 999px 0 0;pointer-events:none;z-index:1;
+ box-shadow:inset 0 0 0 7px rgba(240,228,204,.20),inset 0 34px 44px rgba(240,228,204,.20)}
+.char-card .fig{z-index:2}
+.char-card .cinfo{z-index:3;background:linear-gradient(180deg,transparent,rgba(56,36,29,.96) 34%,rgba(33,18,24,.98));
+ border-top:2px solid rgba(198,154,80,.65)}
+.char-detail{background:linear-gradient(168deg,#5d3a2c,#452a1e 58%,#33231a);border:2px solid #b38a4d}
+.char-detail>div{background:linear-gradient(90deg,rgba(233,217,186,.30),rgba(233,217,186,.10) 72%,transparent);
+ border:1px solid rgba(198,154,80,.45);border-radius:8px}
+.char-detail .pick{background:linear-gradient(180deg,rgba(233,217,186,.34),rgba(80,48,45,.92))}
+.char-detail .pick.on{background:linear-gradient(180deg,#f4ce83,#a87c3f);color:#38241d}
+.char-detail .pick.on small{color:#50302d}
+/* map: parchment-coffee stage, scene recedes, ivory landmark discs */
+.map-stage{background:
+ radial-gradient(72% 58% at 50% 46%,rgba(240,228,204,.66) 0%,rgba(233,217,186,.34) 46%,transparent 76%),
+ linear-gradient(175deg,#7a5638 0%,#5d3a2c 48%,#40281f 100%)}
+.map-stage .scene-bg{opacity:.30;filter:sepia(.28) brightness(1.06) saturate(.92)}
+.map-node .disc{background:radial-gradient(circle at 50% 28%,#f0e4cc,#c69a50 58%,#6e451c)}
+.map-node.locked .disc{background:radial-gradient(circle at 50% 28%,#d9c49a,#8a6a4e 62%,#50302d)}
+.map-node small{background:rgba(240,228,204,.92);color:#38241d;border-color:#c69a50;font-weight:700}
+.map-landmark .lm-disc{background:radial-gradient(circle at 38% 28%,#f0e4cc,#d9c49a 55%,#8a5a24)}
+.map-landmark small{background:rgba(240,228,204,.88);color:#38241d;border-radius:7px;padding:0 7px;font-weight:700}
+.map-route-flag small{background:rgba(240,228,204,.88);color:#38241d;border-radius:7px;padding:0 7px;font-weight:700}
+.map-wrap .panel{background:linear-gradient(168deg,#5d3a2c,#452a1e 60%,#33231a)}
+/* event: coffee portrait wall, ivory parchment option cards */
+.npc-portrait{background:linear-gradient(180deg,#6b4632,#50302d 55%,#391923)}
+.event-opt{background:
+ radial-gradient(90% 52% at 50% 0%,rgba(240,228,204,.94) 0 38%,transparent 72%),
+ linear-gradient(180deg,#e9d9ba 0%,#cbb086 34%,#6b4632 72%,#452a1e 100%)!important;
+ border:2px solid #c69a50}
+.event-opt .eo-main b{color:#38241d;text-shadow:none}
+.event-opt .eo-main p,.event-opt .eo-main small{color:#50302d}
+.event-opt .eo-go{color:#f4ce83}
+.event-opt .chip{background:rgba(56,36,29,.92);color:#f0e4cc}
+/* reward: coffee hall with ivory glow behind the offered cards */
+.reward-panel{background:
+ radial-gradient(66% 54% at 50% 58%,rgba(240,228,204,.60) 0%,rgba(233,217,186,.28) 48%,transparent 78%),
+ linear-gradient(180deg,#5d3a2c,#452a1e 58%,#33231a)!important;border:2px solid #b38a4d}
+.reward-rail .panel{background:linear-gradient(168deg,#5d3a2c,#452a1e 60%,#33231a)}
+/* ivory lift on battle/title/shop: brighter parchment rows + plates */
+.stat-cell,.chron-row,.tact-row,.obj-row,.mini-row,.kv{
+ background:linear-gradient(90deg,rgba(233,217,186,.34),rgba(233,217,186,.12) 74%,transparent);
+ border-radius:6px}
+.nameplate{background:linear-gradient(180deg,rgba(233,217,186,.52),rgba(80,48,45,.96) 42%,rgba(33,18,24,.96))}
+.chip{background:linear-gradient(180deg,rgba(233,217,186,.40),rgba(80,48,45,.90))}
+.panel{background:linear-gradient(168deg,rgba(93,58,44,.97),rgba(69,42,30,.97) 58%,rgba(51,35,26,.97))}
+/* small flaws from v25 tiles: shop potion Buy clipped, boss intent bar,
+   constellation slot labels, title logo overlap */
+.potion-panel .shop-item .big-ic{width:52px;height:52px}
+.potion-panel .shop-item{padding:3px 6px 5px;gap:1px}
+.intent-badge,.intent-banner{max-width:190px;white-space:nowrap}
+.slot small{font-size:8px;letter-spacing:.02em}
+/* --- slow, visible transitions (kk: no sudden switches) --- */
+.screen{animation:rise .65s cubic-bezier(.22,.8,.3,1) both}
+.card{transition:transform .34s cubic-bezier(.22,.8,.3,1),box-shadow .34s ease,border-color .34s ease}
+.char-card{transition:transform .42s cubic-bezier(.22,.8,.3,1),border-color .42s ease,box-shadow .42s ease}
+.map-node{transition:transform .38s cubic-bezier(.22,.8,.3,1),filter .38s ease}
+button{transition:filter .28s ease,border-color .28s ease,box-shadow .28s ease,transform .28s ease}
+/* card flight clone (ui.js flyCard) */
+.card-flight{position:fixed;z-index:90;pointer-events:none;margin:0;transform-origin:50% 50%;
+ filter:drop-shadow(0 18px 26px rgba(0,0,0,.65));will-change:transform,opacity}
+.card-flight-trail{position:fixed;z-index:89;pointer-events:none;border-radius:50%;
+ background:radial-gradient(circle,rgba(244,206,131,.95),rgba(198,154,80,0) 70%);will-change:transform,opacity}
+/* enemy intent warning: slow flare + expanding ring before they act */
+.intent-badge,.intent-banner{animation:intentWarn 2.6s ease-in-out infinite}
+.intent-badge::before,.intent-banner::before{content:"";position:absolute;inset:-5px;border-radius:999px;
+ border:2px solid rgba(217,77,88,.75);animation:intentRing 2.6s ease-out infinite;pointer-events:none}
+.intent-badge.safe::before,.intent-banner.safe::before{border-color:rgba(77,155,115,.75)}
+.intent-badge.buff::before,.intent-banner.buff::before{border-color:rgba(244,206,131,.8)}
+@keyframes intentWarn{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.09)}}
+@keyframes intentRing{0%{opacity:.85;transform:scale(.94)}70%{opacity:0;transform:scale(1.28)}100%{opacity:0;transform:scale(1.28)}}
+body.enemy-phase .intent-badge,body.enemy-phase .intent-banner{animation-duration:.8s}
+body.enemy-phase .intent-badge::before,body.enemy-phase .intent-banner::before{animation-duration:.8s}
+.intent-row{transition:background .4s ease,border-color .4s ease}
+body.enemy-phase .intent-row{border-color:rgba(217,77,88,.85);background:linear-gradient(90deg,rgba(217,77,88,.30),rgba(233,217,186,.14))}
+/* resonance: full-screen soft glow wash */
+.reso-glow{position:fixed;inset:0;z-index:80;pointer-events:none;opacity:0;
+ background:radial-gradient(62% 62% at 50% 46%,var(--rc,#f4ce83) 0%,transparent 68%);
+ mix-blend-mode:screen;animation:resoGlow 1.9s ease-in-out both}
+@keyframes resoGlow{0%{opacity:0}26%{opacity:.34}58%{opacity:.22}100%{opacity:0}}
+/* turn banner: slow rise, hold, gentle fall; gold rules sweep in */
+.stage-banner div{animation:bannerIn 1.9s cubic-bezier(.22,.8,.3,1) both;position:relative;padding:10px 54px}
+.stage-banner div::before,.stage-banner div::after{content:"";position:absolute;left:0;right:0;height:2px;
+ background:linear-gradient(90deg,transparent,#c69a50,#f4ce83,#c69a50,transparent);
+ animation:bannerRule 1.9s cubic-bezier(.22,.8,.3,1) both}
+.stage-banner div::before{top:0}.stage-banner div::after{bottom:0}
+@keyframes bannerIn{0%{opacity:0;transform:translateY(26px) scale(.94)}22%{opacity:1;transform:translateY(0) scale(1)}
+ 78%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-18px) scale(.98)}}
+@keyframes bannerRule{0%{transform:scaleX(0);opacity:0}30%{transform:scaleX(1);opacity:1}82%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+ .intent-badge,.intent-banner,.intent-badge::before,.intent-banner::before,.reso-glow,
+ .stage-banner div,.stage-banner div::before,.stage-banner div::after{animation-duration:.01ms;animation-iteration-count:1}}
+
+/* Round 15b rebalance: v26 overshot (burg 28-46, coffee/gold high).
+   Panels back to burgundy-brown, parchment kept as plates not masses. */
+.panel{background:linear-gradient(168deg,rgba(80,48,45,.97),rgba(57,25,35,.97) 58%,rgba(41,23,30,.97))}
+.char-detail{background:linear-gradient(168deg,#50302d,#391923 58%,#29171e)}
+.map-wrap .panel,.reward-rail .panel{background:linear-gradient(168deg,#50302d,#3d232a 60%,#29171e)}
+.map-stage{background:
+ radial-gradient(72% 58% at 50% 46%,rgba(240,228,204,.40) 0%,rgba(233,217,186,.18) 46%,transparent 76%),
+ linear-gradient(175deg,#5d3a2c 0%,#4a2c2a 48%,#33231a 100%)}
+.map-stage .scene-bg{opacity:.46}
+.npc-portrait{background:linear-gradient(180deg,#50302d,#391923 58%,#29171e)}
+.event-opt{background:
+ radial-gradient(90% 46% at 50% 0%,rgba(240,228,204,.92) 0 34%,transparent 68%),
+ linear-gradient(180deg,#e9d9ba 0%,#a87c5a 30%,#50302d 68%,#391923 100%)!important}
+.reward-panel{background:
+ radial-gradient(66% 54% at 50% 58%,rgba(240,228,204,.42) 0%,rgba(233,217,186,.18) 48%,transparent 78%),
+ linear-gradient(180deg,#50302d,#3d232a 58%,#29171e)!important}
+
+/* Round 15c: map scene recedes further (it covers the parchment stage),
+   reward hall mid-coffee, panel title bands paler ivory (gold -> ivory). */
+.map-stage .scene-bg{opacity:.22}
+.map-stage{background:
+ radial-gradient(74% 60% at 50% 46%,rgba(240,228,204,.52) 0%,rgba(233,217,186,.24) 48%,transparent 78%),
+ linear-gradient(175deg,#6b4632 0%,#50302d 52%,#3d232a 100%)}
+.reward-panel{background:
+ radial-gradient(66% 54% at 50% 58%,rgba(240,228,204,.46) 0%,rgba(233,217,186,.20) 48%,transparent 78%),
+ linear-gradient(180deg,#5d3a2c,#452a1e 58%,#33231a)!important}
+.ptitle{background:linear-gradient(90deg,#f0e4cc,#e9d9ba 72%,rgba(198,154,80,.45))}
+.map-wrap .ptitle,.npc-stage.shop .ptitle{background:linear-gradient(90deg,#f0e4cc,#e9d9ba 72%,rgba(198,154,80,.45))}
+
+/* Round 15d: map parchment centre stronger; title menu burgundy plates
+   with ivory name bands (title burg 36/gold 23/ivory 2.4 -> toward scheme) */
+.map-stage{background:
+ radial-gradient(76% 62% at 50% 46%,rgba(240,228,204,.86) 0%,rgba(233,217,186,.48) 48%,transparent 80%),
+ linear-gradient(175deg,#8a6a4e 0%,#5d3a2c 54%,#3d232a 100%)}
+.map-node .disc{width:66px;height:66px}
+.map-landmark .lm-disc{width:66px;height:66px}
+.menu-btn{background:linear-gradient(100deg,rgba(57,25,35,.96),rgba(41,23,30,.96) 62%,rgba(80,48,45,.94));
+ border:2px solid rgba(198,154,80,.75)}
+.menu-btn.hero{background:linear-gradient(100deg,#50302d,#391923 62%,#29171e)}
+.title-heroes .th-name{background:linear-gradient(180deg,#f0e4cc,#e9d9ba);color:#38241d;font-weight:700}
+.logo-box{background:radial-gradient(80% 90% at 50% 40%,rgba(57,25,35,.88),rgba(33,18,24,.55) 72%,transparent);border-radius:14px}
+
+/* Round 15e: paler map parchment (gold blend -> ivory), ivory menu bands */
+.map-stage{background:
+ radial-gradient(76% 62% at 50% 46%,rgba(247,239,219,.92) 0%,rgba(240,228,204,.55) 48%,transparent 80%),
+ linear-gradient(175deg,#8a6a4e 0%,#5d3a2c 54%,#3d232a 100%)}
+.map-node .disc{background:radial-gradient(circle at 50% 28%,#f7efdb 0 46%,#e9d9ba 62%,#8a5a24)}
+.map-landmark .lm-disc{background:radial-gradient(circle at 38% 28%,#f7efdb 0 48%,#e9d9ba 64%,#8a5a24)}
+.menu-btn .mb-main{background:linear-gradient(90deg,rgba(240,228,204,.30),transparent 78%);border-radius:6px;padding:1px 7px}
+
+/* Round 15f tile-check flaws */
+.map-landmark .lm-disc{background:radial-gradient(circle at 38% 28%,#f4ce83 0 42%,#c69a50 64%,#6e451c);border-color:#8a5a24}
+.map-stage{background:
+ radial-gradient(76% 62% at 50% 46%,rgba(247,239,219,.80) 0%,rgba(240,228,204,.44) 48%,transparent 80%),
+ linear-gradient(175deg,#8a6a4e 0%,#5d3a2c 54%,#3d232a 100%)}
+.event-opt .eo-main b,.event-opt .eo-main h3{color:#38241d!important;text-shadow:0 1px 0 rgba(240,228,204,.7)}
+.event-opt .eo-main p,.event-opt .eo-main small{color:#50302d!important}
+.potion-panel .shop-item .big-ic{width:42px;height:42px}
+.potion-panel .shop-item .price{font-size:15px}
+.game-sub{display:none}
+.potion-panel .shop-item{padding-bottom:16px}
+.potion-panel .shop-item .btn{position:relative;z-index:2;margin-bottom:2px}
