@@ -2405,3 +2405,44 @@ button{border-width:2px}
 .ptitle{background:linear-gradient(90deg,#e9d9ba,#d9c49a 68%,rgba(198,154,80,.55));color:#4a2c1c;text-shadow:none}
 .ptitle button{color:#6e3a1c}
 .map-wrap .ptitle,.npc-stage.shop .ptitle{background:linear-gradient(90deg,#e9d9ba,#d9c49a 68%,rgba(198,154,80,.55));color:#4a2c1c}
+
+/* ===== Round 13 FPS + small-screen fit (append-only) =====
+   Measured (headless software render, 1912x909, battle): idle main thread
+   ~92% busy painting; script/layout negligible. Root causes: filter and
+   box-shadow keyframe animations repaint every frame and invalidate the
+   stage layer holding the 5.8k-node scene SVG. Fixes keep the same look:
+   pulse via composited transform, static glow shadows, will-change only
+   on small/animated layers (blanket will-change measured worse). */
+/* intent badge: was filter:drop-shadow pulse -> transform scale pulse;
+   static box-shadow glow above already provides the halo */
+@keyframes pulseGlow{0%,100%{transform:translateX(-50%) scale(1)}
+ 50%{transform:translateX(-50%) scale(1.07)}}
+.intent-badge,.intent-banner{will-change:transform}
+/* targeting ring: was box-shadow pulse on the whole figure -> static ring
+   + transform pulse (fig breathe is replaced while targetable anyway) */
+@keyframes targetPulse{0%,100%{transform:translateY(0) scale(1)}
+ 50%{transform:translateY(-4px) scale(1.02)}}
+.fighter.enemy.targetable .fig{will-change:transform;
+ box-shadow:0 0 0 3px rgba(234,98,109,.9),0 0 28px rgba(234,98,109,.8)}
+/* transform/opacity ambient loops: own layers so the static scene and
+   panels are not repainted when they tick */
+.fighter .fig,.title-heroes .th,.summon{will-change:transform}
+.orb::before{will-change:transform}
+.stars{contain:layout paint}
+/* banner: drop letter-spacing from keyframes (forces text layout/paint) */
+@keyframes bannerIn{0%{opacity:0;transform:scale(1.6)}
+ 18%{opacity:1;transform:scale(1)}82%{opacity:1}
+ 100%{opacity:0;transform:scale(.94)}}
+/* small screens: hand side columns duplicate the right rail (intent,
+   constellation, potions, status) and garble below ~1400px; hide them so
+   the hand itself never squeezes or overlaps neighbours */
+@media (max-width:1400px){.hand-side{display:none}}
+/* below 1280 the fixed grid columns overflow the viewport (END TURN and
+   the whole turn column left the screen at 800x600). Scale the whole app
+   down proportionally instead: layout gets a wider effective canvas,
+   nothing clips, no scroll, proportions unchanged. Modal/toast/tooltip
+   live outside #app and are unaffected. */
+@media (max-width:1279px){#app{zoom:.86;width:calc(100vw/.86);height:calc(100vh/.86)}}
+@media (max-width:1100px){#app{zoom:.74;width:calc(100vw/.74);height:calc(100vh/.74)}}
+@media (max-width:900px){#app{zoom:.62;width:calc(100vw/.62);height:calc(100vh/.62)}}
+@media (max-width:760px){#app{zoom:.52;width:calc(100vw/.52);height:calc(100vh/.52)}}
