@@ -627,7 +627,7 @@ VIEWS.map=function(){var r=run();if(!r)return VIEWS.title();
    '<div class="panel" style="flex:1.1">'+panelTitle('eye','Orin, the Blind Astronomer','#d9c49a')+
     '<div style="display:flex;gap:8px"><div style="width:74px;height:96px;flex:none;border:1px solid var(--bronze);border-radius:7px;overflow:hidden">'+
      (orin?npcFig(orin):'')+'</div><div style="font-size:12px;line-height:1.5;color:#e6ddc9">“The Constellation never lies. Let me reveal the road ahead.”'+
-     '<button class="btn sm blue" data-act="orinReveal" style="margin-top:6px">'+icon('eye')+'Reveal Map</button></div></div>'+
+     '<button class="btn sm royal" data-act="orinReveal" style="margin-top:6px">'+icon('eye')+'Reveal Map</button></div></div>'+
     '<div class="log-cats" style="margin-top:auto;padding-top:6px">'+
      Object.keys(NODE).filter(function(k){return ['battle','elite','event','shop','camp','treasure','boss'].indexOf(k)>=0})
       .map(function(k){var m=NODE[k];var cnt=nodes.filter(function(n){return n.type===k}).length;
@@ -730,7 +730,7 @@ function resonanceSlotsHTML(previewAttr){var b=battle()||{};var slots=arr(b.cons
   html+=(i?'<span class="slot-link"></span>':'')+
   '<span class="slot'+(show?' filled':'')+'" style="border-color:'+(show?m.c:'#87673d')+
    ';box-shadow:'+(show?'0 0 16px '+m.c:'none')+';opacity:'+(isPreview?0.55:1)+'"'+
-   tipAttr('<b>'+names[i]+'</b><br>'+(a?m.cn+'Astral attribute filled':isPreview?'Playing the hovered card will fill '+m.cn:'Empty slot — play a star card to fill it'))+'>'+
+   tipAttr('<b>'+names[i]+'</b><br>'+(a?m.cn+' Astral attribute filled':isPreview?'Playing the hovered card will fill '+m.cn:'Empty slot — play a star card to fill it'))+'>'+
    (show?attrIcon(show):'<span style="color:#786e62;font-size:19px">✦</span>')+'<small>'+names[i]+'</small></span>'}
  return html}
 function previewAttrOfHand(){var b=battle();if(!b)return null;
@@ -765,10 +765,10 @@ function intentPanel(){var b=battle()||{};var sum=null;
    ((it.kind==='attack'||it.kind==='multi')?it.dmg+(it.hits>1?'×'+it.hits:''):it.block?'🛡'+it.block:'')+'</b></button>'}).join('')+'</div>'+
   '<div class="intent-strip">'+arr(b.enemies).filter(function(e){return e.hp>0}).map(function(e){
    var def=enemyDefOf(e);
-   return '<span class="chip" style="border-color:#d94d58">'+esc(def.name||def.cn||'')+'</span>'+statusChips(e.statuses)}).join('')+
+   return statusChips(e.statuses)}).join('')+
    (arr(b.enemies).some(function(e){return e.hp>0&&Object.keys(e.statuses||{}).length})?'':'<span class="chip">No enemy Status effects</span>')+'</div>'+
-  '<div class="danger'+(after<=0?' safe':'')+'">'+(total<=0?'✦ Enemies will not attack directly this turn — go all out':after<=0?'🛡 Block is enough to withstand the expected '+total+' damage':
-   '⚠ Estimated total damage '+total+' · Damage after Block '+after)+'</div></div>'}
+  '<div class="danger'+(after<=0?' safe':'')+'">'+(total<=0?'✦ No direct enemy attacks — go all out':after<=0?'🛡 Block covers the expected '+total+' damage':
+   '⚠ Expected '+total+' · After Block '+after)+'</div></div>'}
 function logPanel(){var b=battle()||{};var rows=arr(b.log).slice(-16);
  if(logFilter!=='all')rows=rows.filter(function(x){var c=x.cat||x.kind||x.type||'';
   return logFilter==='dmg'?(c==='damage'||c==='battle'||c==='card'):logFilter==='status'?(c==='status'||c==='resonance'):c==='relic'});
@@ -1282,7 +1282,7 @@ VIEWS.shop=function(){var r=run(),shop=S().shop||{};if(!r)return VIEWS.title();
   {kind:'reroll',label:'Reroll stock ('+(shop.rerollsLeft==null?3:shop.rerollsLeft)+' times)',price:25+num(r.rerollCount)*15,icon:'moon'}];
  return '<div class="screen">'+topBar(false)+'<div class="shell">'+
   shellHead(t('shop'),'The Curator of Stars · Meridian\'s Ancient Collection Gallery',
-   '<span class="chip">'+icon('coin')+' Gold <b>'+num(r.gold)+'</b></span>'+backToMapBtn(t('leave')+'Shop'))+
+   '<span class="chip">'+icon('coin')+' Gold <b>'+num(r.gold)+'</b></span>'+backToMapBtn(t('leave')+' Shop'))+
   '<div class="npc-stage shop">'+npcStage(npc,'“Star shards never lose their value, Starbinder. Take a look at today\'s collection — cards, relics, potions, and services to slim down your deck.”',r.chapter)+
   '<div class="shop-scroll"><div class="panel">'+panelTitle('deck','Card Shelf','#d9c49a')+
    '<div class="shop-grid" style="grid-template-columns:repeat('+Math.max(1,arr(shop.cards).length)+',1fr)">'+
@@ -1502,7 +1502,7 @@ VIEWS.result=function(){var r=run()||{},win=viewArg&&viewArg.win,m=meta(),st=r.s
  '<div style="display:flex;gap:11px;justify-content:center">'+
  '<button class="btn primary" data-act="again">'+icon('sword')+t('again')+'</button>'+
  '<button class="btn" data-act="backTitle">'+icon('home')+t('menu')+'</button>'+
- '<button class="btn blue" data-act="openHistory">'+icon('scroll')+t('history')+'</button></div>'+
+ '<button class="btn royal" data-act="openHistory">'+icon('scroll')+t('history')+'</button></div>'+
  '</div></div></div>'};
 /* ---------- codex & meta screens ---------- */
 function codexShell(title,sub,left,center,right){return '<div class="screen">'+sceneBg(1,false,1)+
@@ -1820,7 +1820,7 @@ function openSettings(){var m=openModal(t('settings'),
   '<button data-lang="en" class="'+(settings.lang==='en'?'on':'')+'">English</button></span></label></div>'+
  '<div><div class="ptitle">'+icon('scroll')+'Save Management</div>'+
  '<div style="display:flex;flex-direction:column;gap:8px">'+
- '<button class="btn blue" data-set="export">Export Save (Copy Text)</button>'+
+ '<button class="btn royal" data-set="export">Export Save (Copy Text)</button>'+
  '<textarea id="save-text" rows="4" placeholder="Paste save text, then click Import"></textarea>'+
  '<button class="btn green" data-set="import">Import Save</button>'+
  '<button class="btn red" data-set="wipe">Delete Current Adventure</button>'+

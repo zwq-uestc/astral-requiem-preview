@@ -125,7 +125,7 @@ function updateGrowth(announce) {
                relics: Math.max(0, (r.relics || []).length - 1),
                bosses: (r.stats && r.stats.bosses) || 0, chapter: (r.chapter || 0) + 1 };
   if (announce && stage > prev) {
-    chronicle('Stellar growth: entered stage ' + stage + '"' + GROWTH_LABELS[stage] + '"');
+    chronicle('Stellar growth: entered stage ' + stage + ' "' + GROWTH_LABELS[stage] + '"');
     fxq('growth', 'player', stage, 'Growth stage ' + stage, '#e5c98a');
   }
   return stage;
@@ -255,7 +255,7 @@ function bumpObjective(id, delta) {
     o.progress = Math.min(o.target, o.progress + (delta || 1));
     if (o.progress >= o.target) {
       o.done = true; r.gold += o.reward || 0;
-      chronicle('Objective complete: ' + o.label + '(+' + (o.reward || 0) + ' gold)');
+      chronicle('Objective complete: ' + o.label + ' (+' + (o.reward || 0) + ' gold)');
       fxq('gold', 'player', o.reward || 0, 'Objective complete +' + (o.reward || 0), '#e5c98a');
     }
   });
@@ -436,7 +436,7 @@ function enterNode(nodeId) {
   r.map.current = node.id; r.floor++;
   r.stats.rooms[node.type] = (r.stats.rooms[node.type] || 0) + 1;
   metaSet('roomTypes', node.type);
-  chronicle('Entered' + (ROOM_NAMES[node.type] || node.type) + ' (Chapter ' + (r.chapter + 1) + ')');
+  chronicle('Entered ' + (ROOM_NAMES[node.type] || node.type) + ' (Chapter ' + (r.chapter + 1) + ')');
   triggerRelics('mapNode', { node: node });
   var type = node.type;
   if (type === 'battle' || type === 'elite' || type === 'boss' || type === 'rift') {
@@ -589,13 +589,13 @@ function applyStatus(holder, status, n, source) {
   if (n > 0 && NEGATIVE[status] && (st.ward || 0) > 0) {
     st.ward--; if (st.ward <= 0) delete st.ward;
     log('status', (holder === 'player' ? 'You' : holderName(holder)) + '\'s Ward negated a debuff');
-    fxq('ward', holderKey(holder), 1, 'Negated by Ward', '#e2e6ff');
+    fxq('ward', holderKey(holder), 1, 'Negated by Ward', '#e4d7ee');
     return 0;
   }
   if (holder !== 'player' && holder.boss && status === 'stasis') {
     // Bosses cannot be fully controlled: stasis becomes weakness instead
     status = 'weak'; n = Math.max(1, n);
-    log('status', holderName(holder) + 'Resisted Stasis; Weak applied instead');
+    log('status', holderName(holder) + ' resisted Stasis; Weak applied instead');
   }
   st[status] = (st[status] || 0) + n;
   if (st[status] <= 0) delete st[status];
@@ -662,8 +662,8 @@ function gainBlock(holder, amount, opts) {
   } else {
     holder.block = (holder.block || 0) + actual;
   }
-  fxq('block', holderKey(holder), actual, '+' + actual + ' Block', '#62a6ed');
-  log('block', (holder === 'player' ? 'You' : holderName(holder)) + 'Gained ' + actual + ' Block');
+  fxq('block', holderKey(holder), actual, '+' + actual + ' Block', '#c69a50');
+  log('block', (holder === 'player' ? 'You' : holderName(holder)) + ' gained ' + actual + ' Block');
   sfx('block');
   return actual;
 }
@@ -725,7 +725,7 @@ function dealDamage(source, target, base, opts) {
     var curBlock = target === 'player' ? b.block : (target.block || 0);
     blocked = Math.min(curBlock, v); hpDmg = v - blocked;
     if (target === 'player') b.block -= blocked; else target.block -= blocked;
-    if (blocked > 0) fxq('blocked', holderKey(target), blocked, 'Block absorbed ' + blocked, '#62a6ed');
+    if (blocked > 0) fxq('blocked', holderKey(target), blocked, 'Block absorbed ' + blocked, '#c69a50');
   }
   if (target === 'player') {
     r.hp -= hpDmg; b.stats.taken += hpDmg;
@@ -742,7 +742,7 @@ function dealDamage(source, target, base, opts) {
       S.meta.stats.maxHit = Math.max(S.meta.stats.maxHit || 0, hpDmg);
     }
     if (hpDmg > 0) { fxq('damage', target.uid, hpDmg, '-' + hpDmg, opts.color || '#ffd166'); sfx('hit'); }
-    log('damage', holderName(target) + 'Took ' + hpDmg + ' damage' + (blocked ? '(Block absorbed ' + blocked + ')' : ''));
+    log('damage', holderName(target) + ' took ' + hpDmg + ' damage' + (blocked ? ' (Block absorbed ' + blocked + ')' : ''));
     if (target.hp > 0) checkBossPhase(target);
   }
   // thorns reflect direct attacks
@@ -811,7 +811,7 @@ fxq('relic', 'player', 1, def.cn || def.name || id, '#e5c98a'); sfx('relic');
 if (!b) { if (p.gold) gainGold(p.gold); if (p.heal) healPlayer(p.heal, 'Relic'); return;}
 if (p.block) gainBlock('player', p.block, { raw: true});
 if (p.draw) drawCards(p.draw);
-if (p.energy) { b.energy += p.energy; fxq('energy', 'player', p.energy, '+' + p.energy + ' Energy', '#79c8f2');}
+if (p.energy) { b.energy += p.energy; fxq('energy', 'player', p.energy, '+' + p.energy + ' Energy', '#f4ce83');}
 if (p.heal) healPlayer(p.heal, 'Relic');
 if (p.gold) gainGold(p.gold);
 if (p.strength) applyStatus('player', 'strength', p.strength);
@@ -888,7 +888,7 @@ function fillConstellation(attr) {
 var b = S.battle, r = S.run;
 if (!b || b.over || ATTRS.indexOf(attr) < 0) return null;
 b.constellation.push(attr);
-fxq('constellation', 'player', b.constellation.length, 'Astral Track ' + b.constellation.length + '/3', '#e2e6ff');
+fxq('constellation', 'player', b.constellation.length, 'Astral Track ' + b.constellation.length + '/3', '#e4d7ee');
 sfx('constellation');
 if (b.constellation.length < 3) return null;
 var combo = b.constellation.slice();
@@ -906,7 +906,7 @@ b.flags.resonancesThisTurn = (b.flags.resonancesThisTurn || 0) + 1;
 S.meta.stats.maxResonancesTurn = Math.max(S.meta.stats.maxResonancesTurn || 0, b.flags.resonancesThisTurn);
 bumpObjective('resonances');
 log('resonance', 'Astral Track Resonance' + res.text);
-fxq('resonance', 'player', 1, res.cn, res.rare? '#ffd166': '#79c8f2',
+fxq('resonance', 'player', 1, res.cn, res.rare? '#ffd166': '#f4ce83',
   { id: res.id, name: res.name, cn: res.cn, text: res.text, combo: combo.slice(), rare: !!res.rare });
 sfx('resonance:' + res.id);
 var all = aliveEnemies().slice();
@@ -931,7 +931,7 @@ break;
 }
 case 'genesis': healPlayer(4, 'Resonance'); gainBlock('player', 8, { raw: true}); break;
 case 'celestial_storm':
-for (var i = 0; i < 5; i++) { var t = pick(aliveEnemies()); if (!t) break; dealDamage('player', t, 4, { type: 'direct', color: '#e2e6ff'});}
+for (var i = 0; i < 5; i++) { var t = pick(aliveEnemies()); if (!t) break; dealDamage('player', t, 4, { type: 'direct', color: '#e4d7ee'});}
 break;
 case 'blood_moon': all.forEach(function (e) { applyStatus(e, 'corrosion', 3);}); gainBlock('player', 6, { raw: true}); break;
 case 'wild_growth': gainBlock('player', 10, { raw: true}); applyStatus('player', 'regen', 2); break;
@@ -1048,7 +1048,7 @@ log('draw', 'Shuffled discard pile into draw pile');
 }
 b.hand.push(b.draw.pop()); drawn++;
 }
-if (drawn) { fxq('draw', 'player', drawn, 'Draw ' + drawn + ' cards', '#79c8f2'); sfx('draw');}
+if (drawn) { fxq('draw', 'player', drawn, 'Draw ' + drawn + ' cards', '#f4ce83'); sfx('draw');}
 return drawn;
 }
 function chooseIntent(e) {
@@ -1248,7 +1248,7 @@ break;
 }
 case 'lastDamage': hitAll(Math.min(b.lastTurnDamage || 0, f.n || 18) + bonus, 1); break;
 case 'draw': drawCards(f.n || 1); break;
-case 'energy': b.energy += f.n || 1; fxq('energy', 'player', f.n || 1, '+' + (f.n || 1) + ' Energy', '#79c8f2'); sfx('energy'); break;
+case 'energy': b.energy += f.n || 1; fxq('energy', 'player', f.n || 1, '+' + (f.n || 1) + ' Energy', '#f4ce83'); sfx('energy'); break;
 case 'heal': healPlayer(f.n || 0); break;
 case 'loseHp': loseHp(f.n || 0, true); break;
 case 'gold': gainGold(f.n || 0); break;
@@ -1354,7 +1354,7 @@ st[k]--; if (st[k] <= 0) delete st[k];
 function endOfTurnStatuses(holder) {
 var st = holderStatuses(holder);
 if ((st.burn || 0) > 0) {
-log('status', (holder === 'player'? 'You': holderName(holder)) + 'Burned for ' + st.burn + ' points');
+log('status', (holder === 'player'? 'You': holderName(holder)) + ' burned for ' + st.burn + ' points');
 if (holder === 'player') loseHp(st.burn, false);
 else { holder.hp -= st.burn; fxq('damage', holder.uid, st.burn, 'Burn -' + st.burn, '#e9a847'); if (holder.hp <= 0 &&!holder.dead) onEnemyDeath(holder, 'player'); else checkBossPhase(holder);}
 st.burn--; if (st.burn <= 0) delete st.burn;
@@ -1368,7 +1368,7 @@ st.regen--; if (st.regen <= 0) delete st.regen;
 function startOfTurnStatuses(holder) {
 var st = holderStatuses(holder);
 if ((st.corrosion || 0) > 0) {
-log('status', (holder === 'player'? 'You': holderName(holder)) + 'Corrosion pierced Block for ' + st.corrosion + ' points');
+log('status', (holder === 'player'? 'You': holderName(holder)) + ' corrosion pierced Block for ' + st.corrosion + ' points');
 if (holder === 'player') loseHp(st.corrosion, false);
 else { holder.hp -= st.corrosion; fxq('damage', holder.uid, st.corrosion, 'Corrosion -' + st.corrosion, '#a16deb'); if (holder.hp <= 0 &&!holder.dead) onEnemyDeath(holder, 'player'); else checkBossPhase(holder);}
 st.corrosion--; if (st.corrosion <= 0) delete st.corrosion;
@@ -1429,7 +1429,7 @@ if (e.hp <= 0 || b.over) return;
 var m = e.intent || chooseIntent(e);
 if ((e.statuses.stasis || 0) > 0 &&!e.boss) {
 log('enemy', holderName(e) + ' is in Stasis and skips its action');
-fxq('status', e.uid, 1, 'Stasis', '#79c8f2');
+fxq('status', e.uid, 1, 'Stasis', '#f4ce83');
 e.intent = chooseIntent(e);
 return;
 }
@@ -2069,7 +2069,7 @@ var def = cardDef(inst);
 if (def && ATTRS.indexOf(def.attr) >= 0 &&!seen[def.attr]) {
 seen[def.attr] = true;
 var res = previewResonance(def.attr);
-if (res) hints.push('Played' + def.attr + 'An elemental card can trigger it');
+if (res) hints.push('Playing a ' + def.attr + ' card can trigger it');
 }
 });
 }
