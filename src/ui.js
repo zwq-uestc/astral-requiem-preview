@@ -19,12 +19,15 @@ function $all(sel,root){return Array.prototype.slice.call((root||document).query
 function byId(list,id){return arr(list).filter(function(x){return x&&(x.id===id)})[0]||null}
 function num(v,d){return (typeof v==='number'&&isFinite(v))?v:(d||0)}
 /* ---------- settings / language ---------- */
-var settings={lang:'en',music:70,sfx:80,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1};
+var settings={lang:'en',master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1};
 try{var saved=JSON.parse(localStorage.getItem('ar_settings')||'null');if(saved)for(var k in saved)settings[k]=saved[k];}catch(e){}
-settings.lang='en';
-function applyUiScale(){try{var z=settings.uiScale||1;app.style.zoom=z;document.documentElement.style.setProperty('--uiscale',z)}catch(e){}}
+settings.lang='en';if(settings.master==null)settings.master=100;if(settings.ambient==null)settings.ambient=60;
+function applyUiScale(){try{var z=settings.uiScale||1;
+ /* zoom=1 clears the inline value so the small-screen auto-fit zoom in
+    style.css can apply; an explicit user scale still wins */
+ app.style.zoom=(z===1?'':z);document.documentElement.style.setProperty('--uiscale',z)}catch(e){}}
 function saveSettings(){applyUiScale();try{localStorage.setItem('ar_settings',JSON.stringify(settings))}catch(e){}
- if(AR.Audio){try{AR.Audio.setVolume&&AR.Audio.setVolume(settings.music/100,settings.sfx/100);AR.Audio.mute&&AR.Audio.mute(settings.mute)}catch(e){}}}
+ if(AR.Audio){try{AR.Audio.setVolume&&AR.Audio.setVolume({master:(settings.master==null?100:settings.master)/100,music:settings.music/100,sfx:settings.sfx/100,ambient:(settings.ambient==null?60:settings.ambient)/100});AR.Audio.mute&&AR.Audio.mute(settings.mute)}catch(e){}}}
 var L={
  zh:{newRun:'New Adventure',cont:'Continue Adventure',archive:'Character Profile',cards:'Card Codex',relics:'Relic Collection',bestiary:'Monster Codex',atlas:'Constellation Codex',
   ach:'Achievements',history:'Run History',daily:'Daily Challenge',custom:'Custom Adventure',asc:'Ascension Difficulty',stats:'Lifetime Stats',settings:'Settings',
@@ -57,8 +60,19 @@ var RAR={starter:'Initial',common:'Common',uncommon:'Excellent',rare:'Rare',lege
 var TYPE={attack:'Attack',skill:'Skill',power:'Ongoing',status:'Status',curse:'Curse',summon:'Summon',ritual:'Ritual'};
 var RES={resolve:{cn:'Resolve',c:'#d9a84f'},echo:{cn:'Echo',c:'#d9c49a'},entropy:{cn:'Entropy',c:'#9864bd'},seed:{cn:'Seed',c:'#6fbf8f'}};
 /* ---------- art guards ---------- */
-function art(fn,fallback){try{var r=AR.Art&&AR.Art[fn]&&AR.Art[fn].apply(null,[].slice.call(arguments,2));
- if(r)return r}catch(e){}return fallback||''}
+/* Round 13 FPS: art generators are deterministic (no Math.random in
+   art.js) but render() rebuilds the whole screen per action, regenerating
+   ~18k SVG nodes of strings every click. Memoize by fn + arg identity
+   (defs keyed by id) so repeat renders reuse the exact same markup. */
+var artCache={},artCacheN=0;
+function artKey(fn,args){var k=fn;for(var i=0;i<args.length;i++){var a=args[i];
+ k+='|'+(a==null?'':typeof a==='object'?(a.id||a.name||JSON.stringify(a)):String(a))}return k}
+function art(fn,fallback){var args=[].slice.call(arguments,2);
+ var key=null;try{key=artKey(fn,args)}catch(e){}
+ if(key&&artCache[key])return artCache[key];
+ try{var r=AR.Art&&AR.Art[fn]&&AR.Art[fn].apply(null,args);
+  if(r){if(key){if(artCacheN>800){artCache={};artCacheN=0}
+   artCache[key]=r;artCacheN++}return r}}catch(e){}return fallback||''}
 var ICON_ALIAS={gear:'settings',chapter:'gate',room:'door',chart:'compass',target:'eye',hero:'wing',
  play:'arrow',home:'tent',undo:'arrow',hammer:'anvil',seed:'leaf',void:'orbit'};
 function icon(name,color){return '<span class="ic">'+art('icon','<svg viewBox="0 0 24 24"><path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z" fill="'+(color||'#c69a50')+'"/></svg>',ICON_ALIAS[name]||name,color)+'</span>'}
@@ -1827,8 +1841,10 @@ VIEWS.ascensionBind=function(){$all('[data-asc]').forEach(function(b){b.onclick=
 /* ---------- settings / pause ---------- */
 function openSettings(){var m=openModal(t('settings'),
  '<div class="grid cols2"><div>'+
+ '<label class="f">Master Volume <input type="range" id="set-master" min="0" max="100" value="'+(settings.master==null?100:settings.master)+'"><b id="set-master-v">'+(settings.master==null?100:settings.master)+'</b></label>'+
  '<label class="f">🎵 Music Volume <input type="range" id="set-music" min="0" max="100" value="'+settings.music+'"><b id="set-music-v">'+settings.music+'</b></label>'+
  '<label class="f">🔊 SFX Volume <input type="range" id="set-sfx" min="0" max="100" value="'+settings.sfx+'"><b id="set-sfx-v">'+settings.sfx+'</b></label>'+
+ '<label class="f">Ambient Volume <input type="range" id="set-ambient" min="0" max="100" value="'+(settings.ambient==null?60:settings.ambient)+'"><b id="set-ambient-v">'+(settings.ambient==null?60:settings.ambient)+'</b></label>'+
  '<label class="f"><input type="checkbox" id="set-mute" '+(settings.mute?'checked':'')+'> Mute</label>'+
  '<label class="f">Animation Speed <span class="seg" id="set-speed">'+[0.5,1,1.5,2,3].map(function(v){
    return '<button data-speed="'+v+'" class="'+(settings.speed===v?'on':'')+'">×'+v+'</button>'}).join('')+'</span></label>'+
@@ -1849,7 +1865,7 @@ function openSettings(){var m=openModal(t('settings'),
  '<button class="btn" data-set="defaults">Restore Default Settings</button></div></div></div>');
  function bindRange(id,key){var el=m.querySelector('#set-'+id);
   el.oninput=function(){settings[key]=+el.value;m.querySelector('#set-'+id+'-v').textContent=el.value;saveSettings()}}
- bindRange('music','music');bindRange('sfx','sfx');
+ bindRange('master','master');bindRange('music','music');bindRange('sfx','sfx');bindRange('ambient','ambient');
  m.querySelector('#set-mute').onchange=function(e){settings.mute=e.target.checked;saveSettings()};
  m.querySelector('#set-confirm').onchange=function(e){settings.confirmEnd=e.target.checked;saveSettings()};
  m.querySelector('#set-shake').onchange=function(e){settings.shake=e.target.checked;saveSettings()};
@@ -1871,7 +1887,7 @@ function openSettings(){var m=openModal(t('settings'),
    catch(e){toast('Import failed: invalid save text','scroll','#d94d58')}}
   else if(k==='wipe')confirmBox('Delete this adventure?','Your current adventure will be deleted; career records will be kept.',function(){
    try{E().clearRun&&E().clearRun()}catch(e){}S().run=null;S().battle=null;closeAllModals();go('title')});
-  else{settings={lang:settings.lang,music:70,sfx:80,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1};
+  else{settings={lang:settings.lang,master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1};
    saveSettings();closeModal();openSettings()}}})}
 function openPause(){var r=run();
  var m=openModal(t('pause'),
@@ -1919,7 +1935,7 @@ function handleAct(act,el){var r=run(),b=battle();snd('click');
     difficulty:customOpts.difficulty,custom:Object.assign({},customOpts)});break;
   case 'ascStart':go('char');break;
   case 'mute':settings.mute=!settings.mute;saveSettings();render();break;
-  case 'lang':settings.lang='en';saveSettings();render();break;
+  case 'lang':settings.lang='en';if(settings.master==null)settings.master=100;if(settings.ambient==null)settings.ambient=60;saveSettings();render();break;
   case 'settings':openSettings();break;
   case 'pause':openPause();break;
   case 'endTurn':endTurnUI();break;

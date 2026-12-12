@@ -514,6 +514,8 @@ function gainRelic(id) {
   var r = S.run; if (!r || !id || !relicDefOf(id)) return false;
   if (r.relics.indexOf(id) >= 0) { r.gold += 40; chronicle('Duplicate relic converted into 40 gold'); return false; }
   r.relics.push(id);
+  var rdef = relicDefOf(id);
+  if (rdef.params && rdef.params.maxHp) { r.maxHp = Math.max(10, r.maxHp + rdef.params.maxHp); r.hp = Math.min(r.hp, r.maxHp); }
   metaSet('relicsFound', id);
   bumpObjective('relics', 0); // progress synced below
   arr(r.objectives).forEach(function (o) { if (o.id === 'relics') o.progress = Math.min(o.target, Math.max(0, r.relics.length - 1)); });
@@ -644,8 +646,9 @@ function gainBlock(holder, amount, opts) {
   var actual = amount;
   if (!opts.raw && (st.frail || 0) > 0) actual = Math.floor(amount * 0.75);
   if (holder === 'player') {
+    if (hasRelic('broken_sun')) actual = Math.floor(actual * 0.85);
     if (opts.fromDefenseCard && charCls() === 'dawn' && !b.flags.firstDefenseDone) {
-      b.flags.firstDefenseDone = true; actual += 4; log('passive', 'Dawn passive: first defense grants +4 Block');
+      b.flags.firstDefenseDone = true; actual += 2; log('passive', 'Dawn passive: first defense grants +2 Block');
     }
     if ((opts.fromDefenseCard || opts.fromCard) && !b.flags.firstBlockDone) {
       b.flags.firstBlockDone = true;
@@ -690,9 +693,10 @@ function loseHp(amount, voluntary) {
     fxq('damage', 'player', amount, '-' + amount, '#ea626d');
     if (voluntary) {
       if (charCls() === 'void' && !b.flags.voidPassiveDone) {
-        b.flags.voidPassiveDone = true; gainBlock('player', 10, { raw: true }); gainResource('entropy', 1); log('passive', 'Abyss passive: first voluntary HP loss grants +10 Block and +1 Entropy');
+        b.flags.voidPassiveDone = true; gainBlock('player', 10, { raw: true }); gainResource('entropy', 2); log('passive', 'Abyss passive: first voluntary HP loss this turn grants +10 Block and +2 Entropy');
       }
       if (hasPower('dark_covenant') && !b.flags.covenantUsed) { b.flags.covenantUsed = true; gainResource('entropy', 2); }
+      triggerRelics('lowHp', { selfLose: true });
     }
   }
   log('damage', 'You lose ' + amount + ' HP');
@@ -718,6 +722,8 @@ function dealDamage(source, target, base, opts) {
     if ((srcSt.weak || 0) > 0) v = Math.floor(v * 0.75);
     if ((tgtSt.vulnerable || 0) > 0) v = Math.floor(v * 1.5);
     if ((tgtSt.mark || 0) > 0) { v += tgtSt.mark; delete tgtSt.mark; }
+    if (source === 'player' && b.flags.relicAttackBonus) { v += b.flags.relicAttackBonus; b.flags.relicAttackBonus = 0; }
+    if (source === 'player' && hasRelic('broken_sun')) v = Math.floor(v * 1.15);
   }
   v = Math.max(0, Math.floor(v));
   var blocked = 0, hpDmg = v;
@@ -784,6 +790,7 @@ function checkBossPhase(e) {
     e.intent = chooseIntent(e);
   }
 }
+function hasRelic(id) { return !!(S.run && arr(S.run.relics).indexOf(id) >= 0); }
 function hasPower(id) { return !!(S.battle && S.battle.powers.map(normId).indexOf(normId(id)) >= 0); }
 
 /* ---------------- relics ---------------- */
@@ -797,8 +804,12 @@ var p = def.params || {};
 if (b) {
 b.relicCounters = b.relicCounters || {};
 var used = b.relicCounters[id] || 0;
-var limit = p.oncePerBattle? 1: (p.limit || p.maxPerBattle || 0);
+var limit = (p.oncePerBattle || p.once)? 1: (p.limit || p.maxPerBattle || 0);
 if (limit && used >= limit) return;
+if (p.turn!= null && ctx.turn!== p.turn) return;
+if (p.nth!= null && ctx.count!== p.nth) return;
+if (p.attr && !(ctx.resonance && ctx.resonance.combo && ctx.resonance.combo[0] === p.attr)) return;
+if (p.onSelfLoseHp && !ctx.selfLose) return;
 if (p.every && ctx.count!= null && ctx.count % p.every!== 0) return;
 if (p.chance && rnd() > p.chance) return;
 b.relicCounters[id] = used + 1;
@@ -819,7 +830,14 @@ if (p.status) applyStatus(p.status.t === 'all'? 'player': 'player', p.status.s, 
 if (p.enemyStatus) aliveEnemies().forEach(function (e) { applyStatus(e, p.enemyStatus.s, p.enemyStatus.n || 1);});
 if (p.dmgAll) aliveEnemies().slice().forEach(function (e) { dealDamage('player', e, p.dmgAll, { type: 'direct'});});
 if (p.dmgRandom) { var t = pick(aliveEnemies()); if (t) dealDamage('player', t, p.dmgRandom, { type: 'direct'});}
-if (p.resource) gainResource(p.resource.r || RESOURCE_OF[charCls()], p.resource.n || 1);
+if (p.dmg) {
+if (trigger === 'firstAttack' && !p.all) b.flags.relicAttackBonus = (b.flags.relicAttackBonus || 0) + p.dmg;
+else if (p.all) aliveEnemies().slice().forEach(function (e) { dealDamage('player', e, p.dmg, { type: 'direct'});});
+else { var dt = enemyByUid(ctx.targetUid) || aliveEnemies().sort(function (x, y) { return x.hp - y.hp;})[0];
+if (dt) dealDamage('player', dt, p.dmg, { type: 'direct'});}
+}
+if (p.resource) gainResource(typeof p.resource === 'string'? p.resource: (p.resource.r || RESOURCE_OF[charCls()]),
+typeof p.resource === 'object' && p.resource.n? p.resource.n: (p.n || 1));
 if (p.cleanse) cleanse('player', p.cleanse);
 if (p.amount &&!p.block &&!p.draw &&!p.energy &&!p.heal &&!p.gold) {
 if (trigger === 'blockGained' || trigger === 'firstBlock' || trigger === 'battleStart') gainBlock('player', p.amount, { raw: true});
@@ -832,7 +850,7 @@ function shopDiscount() {
 var d = 0;
 arr(S.run && S.run.relics).forEach(function (id) {
 var def = relicDefOf(id);
-if (def && def.trigger === 'shopDiscount' && def.params) d += def.params.discount || def.params.amount || 0.1;
+if (def && def.trigger === 'shopDiscount' && def.params) d += def.params.discount || (def.params.pct? def.params.pct / 100: 0) || def.params.amount || 0.1;
 });
 return clamp(d, 0, 0.6);
 }
@@ -845,13 +863,13 @@ var RESONANCES = [
 { id: 'verdant_trinity', name: 'Verdant Trinity', cn: 'Verdant Triad', combo: ['nature', 'nature', 'nature'], text: 'Restore 6 HP', rare: true},
 { id: 'astral_trinity', name: 'Astral Trinity', cn: 'Starspirit Triad', combo: ['astral', 'astral', 'astral'], text: 'Draw 2 cards and gain 1 Energy', rare: true},
 { id: 'eclipse', name: 'Eclipse', cn: 'Eclipse', combo: ['solar', 'lunar', 'void'], text: 'Deal 18 damage to all enemies', rare: true},
-{ id: 'dawn', name: 'Dawn', cn: 'Dawn', combo: ['lunar', 'lunar', 'solar'], text: 'Gain 12 Block and draw 1 card'},
+{ id: 'dawn_resonance', name: 'Dawn', cn: 'Dawn', combo: ['lunar', 'lunar', 'solar'], text: 'Gain 12 Block and draw 1 card'},
 { id: 'dusk', name: 'Dusk', cn: 'Dusk', combo: ['solar', 'solar', 'lunar'], text: 'Deal 16 damage to the enemy with the lowest HP percentage'},
 { id: 'singularity', name: 'Singularity', cn: 'Singularity', combo: ['void', 'void', 'astral'], text: 'Exhaust a Curse/Status card in your hand; if none, draw 1 card'},
 { id: 'genesis', name: 'Genesis', cn: 'Genesis', combo: ['nature', 'nature', 'solar'], text: 'Restore 4 HP and gain 8 Block'},
 { id: 'celestial_storm', name: 'Celestial Storm', cn: 'Celestial Storm', combo: ['astral', 'solar', 'astral'], text: 'Attack random enemies 5 times for 4 damage each'},
 { id: 'blood_moon', name: 'Blood Moon', cn: 'Blood Moon', combo: ['void', 'lunar', 'void'], text: 'Apply 3 stacks of Corrosion to all enemies and gain 6 Block'},
-{ id: 'wild_growth', name: 'Wild Growth', cn: 'Wild Growth', combo: ['nature', 'lunar', 'nature'], text: 'Gain 10 Block and 2 stacks of Regeneration'},
+{ id: 'wild_growth_resonance', name: 'Wild Growth', cn: 'Wild Growth', combo: ['nature', 'lunar', 'nature'], text: 'Gain 10 Block and 2 stacks of Regeneration'},
 { id: 'supernova', name: 'Supernova', cn: 'Supernova', combo: ['solar', 'astral', 'solar'], text: 'Deal 20 damage to all enemies and cleanse 1 debuff type from yourself', rare: true},
 { id: 'twilight', name: 'Twilight', cn: 'Twilight', combo: ['lunar', 'void', 'lunar'], text: 'Apply 1 stack of Weak to all enemies and draw 1 card'},
 { id: 'harmony', name: 'Harmony', cn: 'Harmony', combo: null, text: 'Gain 4 Block and deal 4 random damage'}
@@ -917,7 +935,7 @@ case 'void_trinity': all.forEach(function (e) { applyStatus(e, 'corrosion', 4);}
 case 'verdant_trinity': healPlayer(6, 'Resonance'); break;
 case 'astral_trinity': drawCards(2); b.energy += 1; break;
 case 'eclipse': all.forEach(function (e) { dealDamage('player', e, 18, { type: 'direct', color: '#a16deb'});}); break;
-case 'dawn': gainBlock('player', 12, { raw: true}); drawCards(1); break;
+case 'dawn_resonance': gainBlock('player', 12, { raw: true}); drawCards(1); break;
 case 'dusk': {
 var low = all.sort(function (x, y) { return x.hp / x.maxHp - y.hp / y.maxHp;})[0];
 if (low) dealDamage('player', low, 16, { type: 'direct', color: '#e9a847'});
@@ -934,7 +952,7 @@ case 'celestial_storm':
 for (var i = 0; i < 5; i++) { var t = pick(aliveEnemies()); if (!t) break; dealDamage('player', t, 4, { type: 'direct', color: '#e4d7ee'});}
 break;
 case 'blood_moon': all.forEach(function (e) { applyStatus(e, 'corrosion', 3);}); gainBlock('player', 6, { raw: true}); break;
-case 'wild_growth': gainBlock('player', 10, { raw: true}); applyStatus('player', 'regen', 2); break;
+case 'wild_growth_resonance': gainBlock('player', 10, { raw: true}); applyStatus('player', 'regen', 2); break;
 case 'supernova': all.forEach(function (e) { dealDamage('player', e, 20, { type: 'direct', color: '#ffd166'});}); cleanse('player', 1); break;
 case 'twilight': all.forEach(function (e) { applyStatus(e, 'weak', 1);}); drawCards(1); break;
 default: gainBlock('player', 4, { raw: true}); { var t2 = pick(aliveEnemies()); if (t2) dealDamage('player', t2, 4, { type: 'direct'});}
@@ -947,7 +965,8 @@ b.flags.lunarPassiveDone = true; drawCards(1); gainResource('echo', 1); log('pas
 if (cls === 'dawn' && combo.indexOf('solar') >= 0) gainBlock('player', 4, { raw: true});
 if (cls === 'void' && combo.indexOf('void') >= 0) gainResource('entropy', 1);
 if (cls === 'verdant' && combo.indexOf('nature') >= 0) gainResource('seed', 1);
-triggerRelics('resonance', { resonance: res});
+if (hasRelic('infinite_compass') && !b.flags.compassUsed) { b.flags.compassUsed = true; b.constellation = [combo[2]]; log('relic', 'Infinite Compass retains the final star'); }
+triggerRelics('resonance', { resonance: res, count: b.stats.resonances});
 checkAchievements(); checkBattleEnd();
 return res;
 }
@@ -1024,8 +1043,12 @@ if (r.blessingParams.battleBlock) gainBlock('player', r.blessingParams.battleBlo
 if (r.blessingParams.battleEnergy) b.energy += r.blessingParams.battleEnergy;
 }
 if (charCls() === 'verdant') { applyStatus('player', 'regen', 2); log('passive', 'Verdant Star passive: gain 2 stacks of Regeneration at the start of combat');}
+arr(r.relics).forEach(function (id) { var d = relicDefOf(id);
+if (d && d.params && d.params.loseHpOnBattleStart) { r.hp = Math.max(1, r.hp - d.params.loseHpOnBattleStart);
+log('relic', (d.cn || d.name) + ': lose ' + d.params.loseHpOnBattleStart + ' HP at combat start'); }});
 triggerRelics('battleStart', {});
 triggerRelics('chapterStart', {});
+triggerRelics('turnStart', { turn: 1 });
 enemies.forEach(function (e) { e.intent = chooseIntent(e);});
 drawCards(5 + (b.flags.extraDrawFirst || 0));
 r.stats.battles++;
@@ -1158,7 +1181,7 @@ var isDefense = cardFx(inst).some(function (f) { return f.k === 'block' || f.k =
 log('card', 'Played');
 fxq('card', targetUid || 'player', cost, def.cn || def.name, '#e5c98a'); sfx('card');
 if (def.type === 'attack') {
-if (!b.flags.firstAttackDone) { b.flags.firstAttackDone = true; triggerRelics('firstAttack', {});}
+if (!b.flags.firstAttackDone) { b.flags.firstAttackDone = true; triggerRelics('firstAttack', { targetUid: targetUid });}
 if (hasPower('battle_rhythm') &&!b.flags.rhythmUsed) { b.flags.rhythmUsed = true; b.flags.rhythmBonus = 3;}
 if (charCls() === 'dawn' && (b.resource.resolve || 0) > 0) { gainResource('resolve', -1); b.flags.resolveBonus = 4; log('resource', 'Resolve unleashed: this attack +4');}
 }
@@ -1172,7 +1195,7 @@ if (def.type === 'power' || def.type === 'ritual') { /* leaves the combat cycle 
 else if (kw.indexOf('exhaust') >= 0) { b.exhaust.push(inst); onExhaust();}
 else b.discard.push(inst);
 triggerRelics('cardPlayed', { count: b.stats.played, card: def});
-if (def.type === 'attack') triggerRelics('attackPlayed', { count: b.stats.played, card: def});
+if (def.type === 'attack') { b.flags.attacksPlayed = (b.flags.attacksPlayed || 0) + 1; triggerRelics('attackPlayed', { count: b.flags.attacksPlayed, card: def, targetUid: targetUid });}
 if (def.type === 'skill') triggerRelics('skillPlayed', { count: b.stats.played, card: def});
 // class resource rhythm: Lunar Weaver gains Echo on the third card each turn
 if (charCls() === 'lunar' && b.flags.playedThisTurn === 3) gainResource('echo', 1);
@@ -1529,7 +1552,7 @@ startOfTurnStatuses('player');
 if (checkBattleEnd()) return;
 b.energy = b.maxEnergy;
 b.flags.playedThisTurn = 0; b.flags.resonancesThisTurn = 0; b.flags.blockThisTurn = 0;
-b.flags.rhythmUsed = false; b.flags.moonRhythmUsed = false; b.flags.covenantUsed = false;
+b.flags.rhythmUsed = false; b.flags.moonRhythmUsed = false; b.flags.covenantUsed = false; b.flags.voidPassiveDone = false;
 b.flags.engineUsed = false; b.flags.retainAll = false; b.flags.focusSpentThisCard = false;
 if (hasPower('fortification')) gainBlock('player', 4, { raw: true});
 if (hasPower('living_armor')) gainBlock('player', 3, { raw: true});
@@ -1745,7 +1768,7 @@ var bonus = 0;
 arr(r.relics).forEach(function (id) { var d = relicDefOf(id); if (d && d.trigger === 'restHeal' && d.params) bonus += d.params.heal || d.params.amount || 0;});
 var amount = Math.round(r.maxHp * 0.3 * scaling().rest) + bonus;
 result.healed = healPlayer(amount, 'Rested at camp'); r.stats.rests++;
-triggerRelics('restHeal', {});
+/* restHeal relic bonus is already included in amount above; do not trigger again */
 } else if (action === 'smith') {
 var res = upgradeCard(cardUid); if (!res.ok) return res;
 } else if (action === 'meditate') {
