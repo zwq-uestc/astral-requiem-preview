@@ -540,7 +540,33 @@ function npcArt(def, state) {
   if (id === 'dying_celestial') g += crownArt(ctx, pose.hx, 42, 74, H11.gold, [H11.royal, H11.ruby, H11.emerald], true);
   if (id === 'ember_smith') g += h11Band(ctx, pose.hx - 34, 48, 68, 13, H11.brown, H11.ruby);
   s += '<g transform="rotate(' + pose.lean + ' 130 346)">' + g + '</g>';
-  return ctx.svg('-5 0 270 360', entityLayers('npc' + id, s, { cx: 130, cy: 178, feetY: 348, rx: 84, w: 260, h: 360, dir: 1 }, state, trimC), null, specAttr('npc') + ' class="ar-entity ar-npc"');
+  /* Round 23 B: interaction poses (A-175/A-177) -- greet bows, talk nods
+     with speech sparks, trade presents scales and coins, refuse shakes
+     with crossed-arm band. Static overlays only, no new SMIL. */
+  var npcPose = '', npcFx = '';
+  if (state === 'greet') {
+    npcPose = ' transform="rotate(4.5 130 348) translate(0 6)"';
+    npcFx = rays(130, 60, 52, 78, 12, H11.pale, 0.5) + sparkles(ctx, 30, 20, 200, 90, 12, [H11.pale, H11.ivory], 3.6);
+  } else if (state === 'talk') {
+    npcPose = ' transform="rotate(-1.6 130 348)"';
+    npcFx = '<g class="ar-npc-talk">' + ST(196, 66, 11, H11.pale, 0.96) + ST(222, 44, 8, H11.ivory, 0.92)
+      + ST(178, 40, 6.4, H11.gold, 0.92) + CI(206, 92, 4.4, H11.pale) + CI(188, 104, 3.4, H11.ivory) + '</g>';
+  } else if (state === 'trade') {
+    npcFx = '<g class="ar-npc-trade">' + relicObject(ctx, 'scale', 196, 236, 40, '#e8b64d', H11.gold)
+      + CI(52, 292, 15, ctx.rad('#ffe9a8', '#b8862e'), ' stroke="' + INK + '" stroke-width="2.6"') + ST(52, 292, 6.4, '#8a5a24', 0.95)
+      + CI(78, 306, 11, ctx.rad('#ffe9a8', '#b8862e'), ' stroke="' + INK + '" stroke-width="2.4"') + ST(78, 306, 4.8, '#8a5a24', 0.95)
+      + sparkles(ctx, 150, 180, 100, 110, 10, [H11.pale, '#ffffff'], 3.4) + '</g>';
+  } else if (state === 'refuse') {
+    npcPose = ' transform="rotate(-3 130 348)"';
+    npcFx = '<g class="ar-npc-refuse">'
+      + P('M62 52 Q46 84 62 116', 'none', ' stroke="' + H11.ruby + '" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"')
+      + P('M198 52 Q214 84 198 116', 'none', ' stroke="' + H11.ruby + '" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"')
+      + LN(84, 216, 176, 252, H11.deep, 17) + LN(176, 216, 84, 252, H11.deep, 17)
+      + LN(84, 216, 176, 252, H11.gold, 3) + LN(176, 216, 84, 252, H11.gold, 3) + '</g>';
+  }
+  var body = npcPose ? '<g' + npcPose + '>' + s + '</g>' : s;
+  return ctx.svg('-5 0 270 360', entityLayers('npc' + id, body, { cx: 130, cy: 178, feetY: 348, rx: 84, w: 260, h: 360, dir: 1 },
+    ART_STATES.indexOf(state) >= 0 ? state : 'idle', trimC) + npcFx, null, specAttr('npc') + ' class="ar-entity ar-npc"');
 }
 function potionBottle(ctx, x, y, w, h, color, variant) {
   var s = '<g transform="translate(' + f(x) + ' ' + f(y) + ')">';
@@ -2056,7 +2082,7 @@ function cardSubject(ctx, kind, cx, cy, s, pal, card) {
 }
 function cardKind(card) {
   var t = ((card.art || '') + ' ' + (card.id || '')).toLowerCase();
-  var rules = [['greatsword|sword|blade|slash|cleave|strike|needle|cut|whip|lash', 'sword'], ['black hole|blackhole|void gate|oblivion', 'blackhole'], ['mirror|reflection', 'mirror'], ['veil', 'veil'], ['moon|crescent|lunar', 'moon'], ['shield|aegis|bulwark|shell|armor|veil of|barrier', 'shield'], ['gauntlet|fist|hand', 'gauntlet'], ['fortress|wall|bastion|castle', 'fortress'], ['crown', 'crown'], ['compass', 'compass'], ['hourglass|clock|time|temporal', 'hourglass'], ['eye', 'eye'], ['heart|blood pact|covenant', 'heart'], ['meteor|comet', 'comet'], ['thorn|briar|root', 'thorn'], ['tree|forest|grove|orchard', 'tree'], ['seed|seedling|sprout|bloom|flower', 'seed'], ['book|scroll|pages|library|vault|knowledge|memory', 'book'], ['contract|scroll', 'scroll'], ['gate|door|prison|cage', 'gate'], ['beast|bite|spirit|deer|fox|guardian', 'beast'], ['flame|fire|burn|ember|sun descending|judgment', 'flame'], ['crystal|shard|fragment|prism|battery|rune', 'crystal'], ['orb|core|star seed|entropy', 'orb'], ['sun|solar|dawn|daybreak', 'sun'], ['knight|figure|ritual|oath|stand|charge|dance|form|phantom|dream', 'figure']];
+  var rules = [['greatsword|sword|blade|slash|cleave|strike|needle|cut|whip|lash', 'sword'], ['black hole|blackhole|void gate|oblivion', 'blackhole'], ['mirror|reflection', 'mirror'], ['veil', 'veil'], ['moon|crescent|lunar', 'moon'], ['shield|aegis|bulwark|shell|armor|veil of|barrier', 'shield'], ['gauntlet|fist|hand', 'gauntlet'], ['fortress|wall|bastion|castle', 'fortress'], ['crown', 'crown'], ['compass', 'compass'], ['hourglass|clock|time|temporal', 'hourglass'], ['eye', 'eye'], ['heart|blood pact|covenant', 'heart'], ['meteor|comet', 'comet'], ['thorn|briar|root', 'thorn'], ['tree|forest|grove|orchard', 'tree'], ['seed|seedling|sprout|bloom|flower', 'seed'], ['contract|scroll', 'scroll'], ['book|pages|library|vault|knowledge|memory', 'book'], ['gate|door|prison|cage', 'gate'], ['beast|bite|spirit|deer|fox|guardian', 'beast'], ['flame|fire|burn|ember|sun descending|judgment', 'flame'], ['crystal|shard|fragment|prism|battery|rune', 'crystal'], ['orb|core|star seed|entropy', 'orb'], ['sun|solar|dawn|daybreak', 'sun'], ['knight|figure|ritual|oath|stand|charge|dance|form|phantom|dream', 'figure']];
   for (var i = 0; i < rules.length; i++) if (new RegExp(rules[i][0]).test(t)) return rules[i][1];
   return 'sword';
 }
@@ -2227,11 +2253,136 @@ function relicIcon(relic) {
   s += sparkles(ctx, 10, 8, 80, 80, 7, [s11GOLDL, '#ffffff', s11EMERALD], 3);
   return ctx.svg('0 0 100 100', s, null, specAttr('relic'));
 }
+/* Round 23 B: one bottle silhouette, stopper and contents per potion
+   (A-302..A-307) -- never one bottle recoloured. Glass reads through a
+   bright left refraction streak, a visible liquid surface, a thick base
+   band and bubbles; the contents emblem sits inside the liquid. */
+function potionGlass(ctx, body, color, liquidY, liquidW) {
+  var s = P(body, ctx.grad(lite(color, 0.42), dark(color, 0.42), 0.75, 1),
+    ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"');
+  s += EL(40, liquidY, liquidW, 4.6, lite(color, 0.55), ' opacity=".85"');
+  var hx = 40 - liquidW * 0.92, rx2 = 40 + liquidW * 0.95;
+  s += P('M' + f(hx) + ' ' + (liquidY + 6) + ' Q' + f(hx - 3) + ' 72 ' + f(hx + 2) + ' 90', 'none',
+    ' stroke="#ffffff" stroke-width="4.4" fill="none" stroke-linecap="round" opacity=".55"');
+  s += P('M' + f(rx2) + ' ' + (liquidY + 4) + ' Q' + f(rx2 + 3) + ' 70 ' + f(rx2 - 2) + ' 88', 'none',
+    ' stroke="' + lite(color, 0.7) + '" stroke-width="2.6" fill="none" stroke-linecap="round" opacity=".6"');
+  for (var i = 0; i < 5; i++)
+    s += CI(40 + ((i % 3) - 1) * liquidW * 0.55, 84 - Math.floor(i / 3) * 13 - (i % 2) * 4, 2 + (i % 2) * 1.3, '#ffffff', ' opacity=".7"');
+  return s;
+}
+function potionCork(kind) {
+  if (kind === 'metal') return RC(29, 8, 22, 13, '#8a7a72', ' stroke="' + INK + '" stroke-width="2.2" rx="3"')
+    + LN(33, 10, 33, 19, '#f0e4cc', 2.4, 0.8) + LN(40, 10, 40, 19, '#5d4c42', 2.2, 0.8) + LN(47, 10, 47, 19, '#f0e4cc', 2.4, 0.8);
+  if (kind === 'crystal') return PG([[40, 2], [50, 14], [45, 24], [35, 24], [30, 14]], '#d6c0e5',
+    ' stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"') + LN(40, 4, 40, 22, '#ffffff', 2, 0.85);
+  if (kind === 'gold') return RC(28, 9, 24, 12, '#c69a50', ' stroke="' + INK + '" stroke-width="2.2" rx="3"')
+    + ST(40, 15, 4.6, '#fff3c4', 0.95) + LN(30, 11, 50, 11, '#f4ce83', 2, 0.9);
+  if (kind === 'darklid') return RC(24, 10, 32, 11, '#2c1a20', ' stroke="#9864bd" stroke-width="2.4" rx="3"')
+    + LN(28, 15.5, 52, 15.5, '#9864bd', 2, 0.85);
+  return RC(31, 7, 18, 15, '#c8a06a', ' stroke="' + INK + '" stroke-width="2.2" rx="3"')
+    + LN(35, 9, 35, 20, '#8a6a42', 2.2, 0.85) + LN(41, 9, 41, 20, '#8a6a42', 2.2, 0.85) + LN(46, 9, 46, 20, '#8a6a42', 2.2, 0.85);
+}
+function potionById(ctx, id, color) {
+  var s = '';
+  switch (id) {
+    case 'healing_elixir': /* round belly, wood cork, white rune heart */
+      s += potionGlass(ctx, 'M31 22 L49 22 L49 34 Q66 44 66 66 Q66 94 40 94 Q14 94 14 66 Q14 44 31 34Z', color, 46, 17);
+      s += P('M40 80 Q24 66 28 54 Q31 45 40 52 Q49 45 52 54 Q56 66 40 80Z', '#fff6da', ' stroke="' + INK + '" stroke-width="2.2"');
+      s += LN(40, 58, 40, 72, '#d94d58', 4) + LN(33, 65, 47, 65, '#d94d58', 4);
+      s += potionCork('cork') + chain(31, 30, 58, 44, 7, '#c8a86a');
+      break;
+    case 'energy_tonic': /* slender tube, metal cap, trapped lightning */
+      s += potionGlass(ctx, 'M29 20 L51 20 L51 86 Q51 95 40 95 Q29 95 29 86Z', color, 34, 10);
+      s += PG([[43, 40], [33, 62], [40, 62], [36, 84], [50, 56], [42, 56], [48, 40]], '#fff3c4',
+        ' stroke="' + INK + '" stroke-width="2" stroke-linejoin="round"');
+      s += RC(27, 8, 26, 13, '#8a7a72', ' stroke="' + INK + '" stroke-width="2.2" rx="3"')
+        + LN(32, 10, 32, 19, '#f0e4cc', 2.4, 0.85) + LN(40, 10, 40, 19, '#5d4c42', 2.2, 0.85) + LN(48, 10, 48, 19, '#f0e4cc', 2.4, 0.85);
+      s += LN(29, 30, 51, 30, '#c69a50', 3.4) + LN(29, 90, 51, 90, dark(color, 0.45), 3.4);
+      break;
+    case 'shield_potion': /* hexagonal bottle in a silver shield frame */
+      s += potionGlass(ctx, 'M40 24 L62 38 L62 72 L40 94 L18 72 L18 38Z', color, 44, 15);
+      s += P('M40 36 L56 44 L56 64 Q56 80 40 88 Q24 80 24 64 L24 44Z', 'none',
+        ' stroke="#e9dcc0" stroke-width="4.4" fill="none" stroke-linejoin="round"');
+      s += ST(40, 62, 10, '#f4ce83', 0.95) + CI(40, 62, 4, '#fff6da');
+      s += potionCork('metal') + LN(18, 38, 62, 38, '#b6a38d', 3, 0.9);
+      break;
+    case 'moonwater': /* crescent bottle, flowing moonlight waves */
+      s += P('M58 18 A42 42 0 1 0 58 94 A33 33 0 1 1 58 18Z',
+        ctx.grad(lite(color, 0.45), dark(color, 0.4), 0.7, 1),
+        ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"');
+      for (var wv = 0; wv < 3; wv++)
+        s += P('M16 ' + (58 + wv * 13) + ' Q28 ' + (48 + wv * 13) + ' 40 ' + (58 + wv * 13) + ' T64 ' + (58 + wv * 13),
+          'none', ' stroke="#fff6da" stroke-width="3.2" fill="none" stroke-linecap="round" opacity=".85"');
+      s += ST(30, 36, 7, '#ffffff', 0.95) + ST(46, 28, 5, '#f4ce83', 0.9);
+      s += P('M22 34 Q16 58 24 82', 'none', ' stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".55"');
+      s += potionCork('crystal');
+      break;
+    case 'fire_flask': /* round flask, flame dancing inside */
+      s += potionGlass(ctx, 'M32 22 L48 22 L48 36 Q64 46 64 68 Q64 94 40 94 Q16 94 16 68 Q16 46 32 36Z', color, 48, 16);
+      s += flame(40, 84, 44, '#e05a2e', '#ffe9a8') + flame(30, 86, 24, '#f08c2e', '#fff3c4') + flame(51, 86, 20, '#d94d58', '#ffe9a8');
+      s += potionCork('cork') + chain(32, 30, 60, 48, 8, '#8a7a72') + CI(61, 49, 4.6, '#f08c2e', ' stroke="' + INK + '" stroke-width="1.6"');
+      break;
+    case 'stardust_flask': /* wide-mouth round bottle, floating tiny stars */
+      s += potionGlass(ctx, 'M24 26 L56 26 Q68 44 68 66 Q68 94 40 94 Q12 94 12 66 Q12 44 24 26Z', color, 40, 19);
+      [[28, 58, 7], [46, 50, 5.4], [54, 72, 6.4], [34, 78, 5], [44, 84, 4.2]].forEach(function (p) {
+        s += ST(p[0], p[1], p[2], '#fff6da', 0.96) + CI(p[0], p[1], 1.8, '#f4ce83');
+      });
+      s += RC(22, 15, 36, 12, '#c69a50', ' stroke="' + INK + '" stroke-width="2.2" rx="4"')
+        + LN(25, 18, 55, 18, '#f4ce83', 2.2, 0.9) + ST(40, 21, 4, '#fff3c4', 0.95);
+      break;
+    case 'resolve_extract': /* angular shoulders, sun emblem, gold cap */
+      s += potionGlass(ctx, 'M30 22 L50 22 L62 40 L62 88 Q62 95 54 95 L26 95 Q18 95 18 88 L18 40Z', color, 46, 15);
+      s += rays(40, 66, 11, 20, 10, '#f4ce83', 0.95) + CI(40, 66, 11, ctx.rad('#fff6da', '#d97b26'),
+        ' stroke="' + INK + '" stroke-width="2.2"');
+      s += LN(18, 40, 62, 40, '#c69a50', 3.4) + LN(18, 90, 62, 90, dark(color, 0.45), 3.4);
+      s += potionCork('gold');
+      break;
+    case 'echo_extract': /* two connected spheres, a crescent in each */
+      s += P('M40 30 Q58 24 62 40', 'none', ' stroke="' + INK + '" stroke-width="9" fill="none" stroke-linecap="round"')
+        + P('M40 30 Q58 24 62 40', 'none', ' stroke="' + lite(color, 0.4) + '" stroke-width="5" fill="none" stroke-linecap="round"');
+      s += CI(34, 66, 27, ctx.grad(lite(color, 0.42), dark(color, 0.42), 0.75, 1), ' stroke="' + INK + '" stroke-width="2.8"')
+        + CI(60, 44, 16, ctx.grad(lite(color, 0.5), dark(color, 0.35), 0.75, 1), ' stroke="' + INK + '" stroke-width="2.6"');
+      s += P('M40 48 A19 19 0 1 0 40 84 A15 15 0 1 1 40 48Z', '#fff6da', ' opacity=".92"')
+        + P('M64 33 A12 12 0 1 0 64 55 A9.4 9.4 0 1 1 64 33Z', '#f4e3bb', ' opacity=".92"');
+      s += P('M18 52 Q14 70 22 84', 'none', ' stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".55"');
+      s += RC(27, 16, 16, 14, '#8a7a72', ' stroke="' + INK + '" stroke-width="2.2" rx="3"')
+        + LN(31, 18, 31, 28, '#f0e4cc', 2.2, 0.85) + LN(38, 18, 38, 28, '#5d4c42', 2.2, 0.85);
+      break;
+    case 'entropy_extract': /* black cylinder, spiralling void shards */
+      s += potionGlass(ctx, 'M20 22 L60 22 L60 88 Q60 95 52 95 L28 95 Q20 95 20 88Z', '#3a2438', 36, 16);
+      for (var sh = 0; sh < 6; sh++) {
+        var sa = sh / 6 * Math.PI * 2, sx = 40 + Math.cos(sa) * 13, sy = 62 + Math.sin(sa) * 20;
+        s += crystal(ctx, sx, sy, 10 - (sh % 3) * 2, sh % 2 ? '#9864bd' : '#d6c0e5', sh * 47);
+      }
+      s += CI(40, 62, 8, '#0b0306', ' stroke="#9864bd" stroke-width="2.6"')
+        + EL(40, 62, 19, 6.4, 'none', ' stroke="#b98fd4" stroke-width="2.6" transform="rotate(-18 40 62)"');
+      s += LN(24, 30, 34, 46, '#9864bd', 2.4, 0.8) + LN(56, 34, 47, 50, '#9864bd', 2.4, 0.8);
+      s += potionCork('darklid');
+      break;
+    case 'seed_extract': /* wood-and-glass container, sprout inside */
+      s += P('M22 30 Q22 14 40 14 Q58 14 58 30 L58 78 L22 78Z',
+        ctx.grad(lite(color, 0.4), dark(color, 0.35), 0.75, 1),
+        ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"');
+      s += EL(40, 62, 11, 15, ctx.rad('#ffffff', '#2e7d4f'), ' stroke="' + INK + '" stroke-width="2.4"')
+        + branch(ctx, 40, 52, 30, -26, '#3d2a18', '#62b879') + branch(ctx, 40, 52, 30, 26, '#3d2a18', '#7ed6a0')
+        + leaf(28, 30, 10, '#62b879', -40) + leaf(52, 28, 10, '#7ed6a0', 40);
+      s += P('M28 34 Q26 54 30 72', 'none', ' stroke="#ffffff" stroke-width="4" fill="none" stroke-linecap="round" opacity=".55"');
+      s += RC(17, 76, 46, 18, ctx.grad('#8a5a34', '#4c2c14', 0.7, 1), ' stroke="' + INK + '" stroke-width="2.6" rx="4"')
+        + LN(17, 82, 63, 82, '#c69a50', 3) + LN(28, 78, 28, 92, '#3d2412', 2.6, 0.8) + LN(52, 78, 52, 92, '#3d2412', 2.6, 0.8)
+        + ST(40, 88, 4.6, '#f4ce83', 0.95);
+      s += RC(30, 4, 20, 12, '#6d4c26', ' stroke="' + INK + '" stroke-width="2.2" rx="3"')
+        + LN(35, 6, 35, 14, '#c8a06a', 2.2, 0.9) + LN(44, 6, 44, 14, '#c8a06a', 2.2, 0.9);
+      break;
+    default:
+      s += potionBottle(ctx, 40, 58, 52, 76, color, hash(id) % 4);
+  }
+  return s;
+}
 function potionIcon(potion) {
   potion = potion || {}; var ctx = new Ctx('potion' + (potion.id || potion.icon));
   var color = potion.color || RELIC_COLORS[hash(potion.id || potion.icon) % RELIC_COLORS.length];
   var s = EL(40, 56, 34, 46, color, ' opacity=".18"') + shadow(40, 102, 26);
-  s += potionBottle(ctx, 40, 58, 52, 76, color, hash(potion.id || potion.icon) % 4);
+  s += potionById(ctx, potion.id || '', color);
   s += sparkles(ctx, 6, 8, 68, 84, 9, [lite(color, 0.6), '#ffffff'], 3);
   return ctx.svg('-15 0 110 110', s, null, specAttr('potion'));
 }
@@ -2243,9 +2394,11 @@ function iconPath(name, c) {
     case 'heart': return P('M50 84 Q14 56 22 30 Q30 12 50 28 Q70 12 78 30 Q86 56 50 84Z', c, ' stroke="' + INK + '" stroke-width="4"') + P('M32 32 Q40 22 47 30', 'none', ' stroke="#ffffff" stroke-width="5" fill="none" opacity=".7"');
     case 'coin': { var cn = CI(50, 50, 37, c, ' stroke="' + INK + '" stroke-width="4"') + CI(50, 50, 28, 'none', ' stroke="' + D + '" stroke-width="3.4"') + ringTicks(50, 50, 31, 24, D, 3.4, 2, 0.9) + ST(50, 54, 13, L); for (var ti = 0; ti < 7; ti++) { var ta = -Math.PI / 2 + (ti - 3) * 0.42; cn += PG([[50 + Math.cos(ta) * 21 - 3.4, 50 + Math.sin(ta) * 21 + 4], [50 + Math.cos(ta) * 21, 50 + Math.sin(ta) * 21 - 5], [50 + Math.cos(ta) * 21 + 3.4, 50 + Math.sin(ta) * 21 + 4]], D); } return cn + LN(30, 34, 42, 26, '#ffffff', 4, 0.65); }
     case 'deck': case 'card': return '<g transform="rotate(-10 50 50)">' + RC(24, 16, 52, 70, D, ' stroke="' + INK + '" stroke-width="4" rx="7"') + '</g><g transform="rotate(8 50 50)">' + RC(26, 14, 52, 70, c, ' stroke="' + INK + '" stroke-width="4" rx="7"') + ST(52, 42, 14, L) + LN(38, 64, 66, 64, L, 5) + '</g>';
-    case 'relic': case 'crown': return PG([[16, 72], [16, 34], [34, 52], [50, 24], [66, 52], [84, 34], [84, 72]], c, ' stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"') + CI(50, 60, 8, '#e05a6b', ' stroke="' + INK + '" stroke-width="3"') + CI(30, 62, 6, '#d9c49a') + CI(70, 62, 6, '#62b879');
+    case 'crown': return PG([[16, 72], [16, 34], [34, 52], [50, 24], [66, 52], [84, 34], [84, 72]], c, ' stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"') + CI(50, 60, 8, '#e05a6b', ' stroke="' + INK + '" stroke-width="3"') + CI(30, 62, 6, '#d9c49a') + CI(70, 62, 6, '#62b879');
+    case 'relic': return CI(50, 44, 30, 'none', ' stroke="' + c + '" stroke-width="6"') + PG([[50, 22], [64, 40], [56, 62], [44, 62], [36, 40]], L, ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"') + PG([[50, 22], [64, 40], [50, 46]], '#ffffff', ' opacity=".65"') + RC(26, 76, 48, 10, D, ' stroke="' + INK + '" stroke-width="3" rx="3"') + ST(50, 44, 6, '#ffffff', 0.95);
     case 'potion': case 'flask': return P('M42 14 L58 14 L58 34 Q80 52 76 72 Q72 90 50 90 Q28 90 24 72 Q20 52 42 34Z', c, ' stroke="' + INK + '" stroke-width="4"') + CI(42, 68, 6, '#ffffff', ' opacity=".8"') + CI(58, 56, 4.4, '#ffffff', ' opacity=".8"') + RC(40, 6, 20, 10, '#c8a06a', ' stroke="' + INK + '" stroke-width="3" rx="3"');
-    case 'map': case 'compass': return CI(50, 50, 38, '#e9dcc0', ' stroke="' + c + '" stroke-width="6"') + PG([[50, 20], [60, 50], [50, 80], [40, 50]], c) + PG([[20, 50], [50, 40], [80, 50], [50, 60]], D) + CI(50, 50, 7, L, ' stroke="' + INK + '" stroke-width="3"');
+    case 'map': return RC(18, 16, 64, 68, '#e9dcc0', ' stroke="' + INK + '" stroke-width="4" rx="6"') + P('M28 68 Q42 40 56 56 Q66 66 72 34', 'none', ' stroke="' + c + '" stroke-width="5" fill="none" stroke-dasharray="7 6" stroke-linecap="round"') + CI(28, 68, 6, D, ' stroke="' + INK + '" stroke-width="2.6"') + ST(72, 30, 9, c) + EL(18, 50, 7, 34, '#c8b68d', ' stroke="' + INK + '" stroke-width="3"') + EL(82, 50, 7, 34, '#c8b68d', ' stroke="' + INK + '" stroke-width="3"');
+    case 'compass': return CI(50, 50, 38, '#e9dcc0', ' stroke="' + c + '" stroke-width="6"') + ringTicks(50, 50, 30, 12, D, 5, 2.6, 0.9) + PG([[50, 20], [60, 50], [50, 80], [40, 50]], c) + PG([[20, 50], [50, 40], [80, 50], [50, 60]], D) + CI(50, 50, 7, L, ' stroke="' + INK + '" stroke-width="3"');
     case 'settings': case 'gear': { var g = ''; for (var i = 0; i < 8; i++) g += '<g transform="translate(50 50) rotate(' + i * 45 + ')">' + RC(-8, -42, 16, 22, c, ' stroke="' + INK + '" stroke-width="3"') + '</g>'; return g + CI(50, 50, 27, c, ' stroke="' + INK + '" stroke-width="4"') + CI(50, 50, 12, '#290f17', ' stroke="' + L + '" stroke-width="3"'); }
     case 'pause': return RC(28, 20, 15, 60, c, ' stroke="' + INK + '" stroke-width="4" rx="4"') + RC(57, 20, 15, 60, c, ' stroke="' + INK + '" stroke-width="4" rx="4"');
     case 'energy': case 'bolt': return PG([[56, 6], [24, 56], [44, 56], [36, 94], [78, 40], [56, 40]], c, ' stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"');
@@ -2260,6 +2413,7 @@ function iconPath(name, c) {
     case 'scroll': return RC(24, 16, 52, 68, '#e9dcc0', ' stroke="' + INK + '" stroke-width="4" rx="6"') + EL(24, 50, 9, 34, '#c8b68d', ' stroke="' + INK + '" stroke-width="3"') + EL(76, 50, 9, 34, '#c8b68d', ' stroke="' + INK + '" stroke-width="3"') + LN(38, 36, 64, 36, D, 5) + LN(38, 50, 64, 50, D, 5) + ST(50, 68, 8, c);
     case 'flame': return flame(50, 78, 66, c, L);
     case 'leaf': return leaf(50, 50, 38, c, 24);
+    case 'tree': { var tctx = new Ctx('treeicon'); return branch(tctx, 46, 88, 58, -24, '#3d2a18', c) + branch(tctx, 54, 88, 62, 22, '#33240f', L) + P('M42 90 Q46 58 40 38 L60 38 Q54 58 58 90Z', '#5a3d24', ' stroke="' + INK + '" stroke-width="3.4"') + leaf(50, 26, 20, c, 0) + leaf(28, 40, 15, L, -42) + leaf(72, 40, 15, c, 42) + EL(50, 90, 26, 6, D); }
     case 'skull': return EL(50, 42, 32, 34, '#e9e2d0', ' stroke="' + INK + '" stroke-width="4"') + RC(34, 66, 32, 20, '#ddd2b8', ' stroke="' + INK + '" stroke-width="4" rx="5"') + EL(38, 44, 9, 12, INK) + EL(62, 44, 9, 12, INK) + CI(38, 44, 3.4, c) + CI(62, 44, 3.4, c) + PG([[50, 54], [44, 68], [56, 68]], INK);
     case 'clock': return CI(50, 50, 40, '#e9dcc0', ' stroke="' + c + '" stroke-width="7"') + LN(50, 50, 50, 26, INK, 6) + LN(50, 50, 68, 60, INK, 6) + CI(50, 50, 6, c);
     case 'book': return P('M50 24 Q32 12 16 18 L16 82 Q32 76 50 88 Q68 76 84 82 L84 18 Q68 12 50 24Z', c, ' stroke="' + INK + '" stroke-width="4"') + LN(50, 24, 50, 88, D, 4) + LN(26, 36, 42, 32, L, 4) + LN(58, 32, 74, 36, L, 4);
@@ -2315,7 +2469,7 @@ var ACH_ART = {
   moonlit_victory: ['moon', '#f4e3bb'], lord_of_abyss: ['crown', '#9864bd'], eternal_bloom: ['leaf', '#7ed6a0'],
   small_but_deadly: ['sword', '#62b879'], grand_library: ['book', '#d9c49a'], overkill: ['flame', '#e05a6b'],
   unbreakable: ['shield', '#c69a50'], corrupted_world: ['drop', '#9864bd'], inferno: ['flame', '#f0642e'],
-  living_forest: ['tent', '#62b879'], echo_chamber_ach: ['deck', '#d9c49a'], frugal_hero: ['coin', '#ffd97a'],
+  living_forest: ['tree', '#62b879'], echo_chamber_ach: ['deck', '#d9c49a'], frugal_hero: ['coin', '#ffd97a'],
   explorer: ['map', '#d9a84f'], curious_mind: ['eye', '#62b879'], potion_master: ['potion', '#62b879'],
   boss_hunter: ['trophy', '#ffd97a'], completionist: ['book', '#b98fd4'], archivist: ['scroll', '#e9dcc0'],
   relic_scholar: ['key', '#c69a50'], ascendant: ['wing', '#f4e3bb'], beyond_heaven: ['gate', '#f0e4cc'],
@@ -2347,6 +2501,7 @@ function attrIcon(attr, size) {
   else if (attr === 'void') s = CI(50, 50, 24, ctx.rad('#542231', '#0b0306'), ' stroke="' + pal[0] + '" stroke-width="3.4"') + EL(50, 50, 44, 15, 'none', ' stroke="' + pal[0] + '" stroke-width="5" transform="rotate(-18 50 50)"');
   else if (attr === 'nature') s = leaf(50, 50, 40, pal[0], 22) + leaf(34, 62, 24, lite(pal[0], 0.3), -38) + CI(66, 66, 9, pal[1], ' stroke="' + INK + '" stroke-width="2.6"');
   else if (attr === 'wild') { var wc = ['#d9a84f', '#d9c49a', '#9864bd', '#62b879', '#f0e4cc']; for (var i = 0; i < 5; i++) s += crystal(ctx, 50 + Math.cos(i / 5 * Math.PI * 2 - 1.57) * 30, 50 + Math.sin(i / 5 * Math.PI * 2 - 1.57) * 30, 17, wc[i], i * 36); s += CI(50, 50, 13, '#ffffff', ' stroke="' + INK + '" stroke-width="3"'); }
+  else if (attr === 'none') s = PG([[50, 12], [66, 38], [58, 52], [70, 78], [42, 88], [28, 60], [38, 44], [30, 26]], pal[0], ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"') + P('M50 16 L44 42 L56 56 L46 84', 'none', ' stroke="#2a1810" stroke-width="4" fill="none" stroke-linecap="round"') + CI(50, 50, 7, pal[1], ' stroke="' + INK + '" stroke-width="2.4"');
   else s = ST(50, 50, 42, pal[0]) + CI(50, 50, 14, '#ffffff', ' stroke="' + INK + '" stroke-width="3"') + EL(50, 50, 44, 16, 'none', ' stroke="' + pal[1] + '" stroke-width="3.4" transform="rotate(-20 50 50)"');
   return ctx.svg('0 0 100 100', s, null, specAttr('attr') + sizeAttr(size));
 }
@@ -2496,22 +2651,39 @@ function statusIcon(id, size) {
   s = statusPlate(ctx, c, neg);
   var inner = '';
   switch (id) {
-    case 'strength': inner = P('M30 78 Q22 44 44 34 L44 20 Q58 14 64 28 L78 34 Q84 52 70 62 L66 78Z', c, ' stroke="' + INK + '" stroke-width="3.4"'); break;
+    case 'strength': inner = P('M28 66 Q20 38 40 28 L40 18 Q52 12 58 22 L72 28 Q82 44 70 56 L66 66Z', c, ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"')
+      + LN(40, 30, 40, 52, dark(c, 0.45), 3.4) + LN(52, 26, 52, 50, dark(c, 0.45), 3.4) + LN(63, 30, 62, 52, dark(c, 0.45), 3.4)
+      + P('M30 44 Q50 36 72 44', 'none', ' stroke="' + lite(c, 0.55) + '" stroke-width="4" fill="none" opacity=".85"')
+      + RC(26, 64, 44, 16, dark(c, 0.3), ' stroke="' + INK + '" stroke-width="3.2" rx="4"')
+      + CI(36, 72, 3.4, '#f4ce83') + CI(48, 72, 3.4, '#f4ce83') + CI(60, 72, 3.4, '#f4ce83')
+      + LN(34, 34, 34, 56, '#ffffff', 3.4, 0.55); break;
     case 'weak': inner = '<g transform="translate(4 4) scale(.92)">' + iconPath('broken-sword', c) + '</g>' + P('M52 76 L64 86 L76 76', 'none', ' stroke="' + c + '" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"'); break;
     case 'vulnerable': inner = breastplate(ctx, 50, 20, 56, 62, '#7d2430', c, null) + P('M50 24 L42 46 L56 58 L46 80', 'none', ' stroke="#13060a" stroke-width="5" fill="none" stroke-linecap="round"') + P('M42 46 L28 40 M56 58 L72 52', 'none', ' stroke="#13060a" stroke-width="3.6" fill="none"'); break;
     case 'frail': inner = P('M50 14 L78 26 L78 52 Q78 76 50 88 Q22 76 22 52 L22 26Z', c, ' opacity=".85" stroke="' + INK + '" stroke-width="3.4"') + LN(38, 30, 54, 50, INK, 4) + LN(54, 50, 42, 72, INK, 4) + LN(54, 50, 68, 42, INK, 3.2) + LN(47, 61, 34, 66, INK, 3.2); break;
-    case 'burn': inner = flame(50, 76, 58, c, '#fff3c4'); break;
-    case 'corrosion': inner = P('M50 12 Q76 44 76 62 Q76 86 50 86 Q24 86 24 62 Q24 44 50 12Z', c, ' stroke="' + INK + '" stroke-width="3.4"') + CI(42, 62, 6, '#ffffff', ' opacity=".8"') + CI(60, 50, 4.4, '#ffffff', ' opacity=".8"'); break;
+    case 'burn': inner = flame(50, 80, 64, dark(c, 0.25), c) + flame(50, 80, 46, c, '#f4ce83') + flame(50, 80, 28, '#f08c2e', '#fff3c4')
+      + CI(30, 34, 3.4, '#f4ce83') + CI(70, 28, 2.8, '#f08c2e') + CI(62, 44, 2.2, '#fff3c4'); break;
+    case 'corrosion': inner = PG([[28, 78], [44, 60], [58, 72], [72, 58], [76, 82], [36, 88]], '#8a7a72', ' stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"')
+      + P('M50 10 Q74 40 74 58 Q74 80 50 80 Q26 80 26 58 Q26 40 50 10Z', c, ' stroke="' + INK + '" stroke-width="3.4" opacity=".94"')
+      + CI(41, 58, 6, '#ffffff', ' opacity=".85"') + CI(59, 46, 4.4, '#ffffff', ' opacity=".8"') + CI(52, 68, 3.4, '#e4d7ee', ' opacity=".9"')
+      + P('M36 78 Q40 88 36 94 M62 76 Q66 86 62 92', 'none', ' stroke="' + c + '" stroke-width="4.4" fill="none" stroke-linecap="round"'); break;
     case 'regen': inner = P('M50 86 Q48 62 50 44', 'none', ' stroke="' + dark(c, 0.3) + '" stroke-width="6" fill="none" stroke-linecap="round"') + leaf(36, 42, 20, c, -42) + leaf(64, 34, 22, lite(c, 0.3), 42) + CI(50, 24, 8, '#f0e4cc', ' stroke="' + INK + '" stroke-width="2.6"') + EL(50, 88, 24, 6, dark(c, 0.45)); break;
     case 'thorns': inner = ''; for (var i = 0; i < 5; i++) inner += PG([[24 + i * 13, 82], [30 + i * 13, 22 + (i % 2) * 16], [38 + i * 13, 82]], c, ' stroke="' + INK + '" stroke-width="2.6"'); break;
     case 'ward': inner = haloRays(50, 50, 38, c, 12) + CI(50, 50, 15, lite(c, 0.55), ' stroke="' + INK + '" stroke-width="3"'); break;
     case 'barrier': inner = shieldArt(ctx, 24, 14, 52, 72, c, '#c69a50', 'sun') + CI(50, 50, 40, 'none', ' stroke="' + lite(c, 0.5) + '" stroke-width="4" stroke-dasharray="8 7" opacity=".85"'); break;
     case 'focus': inner = CI(50, 50, 32, 'none', ' stroke="' + c + '" stroke-width="6"') + LN(50, 8, 50, 28, c, 6) + LN(50, 72, 50, 92, c, 6) + LN(8, 50, 28, 50, c, 6) + LN(72, 50, 92, 50, c, 6) + CI(50, 50, 9, c); break;
-    case 'echo': inner = P('M66 16 A38 38 0 1 0 66 84 A30 30 0 1 1 66 16Z', c, ' stroke="' + INK + '" stroke-width="3.4"') + P('M78 30 A26 26 0 1 0 78 70', 'none', ' stroke="' + lite(c, 0.5) + '" stroke-width="5" fill="none" opacity=".85"'); break;
+    case 'echo': inner = P('M58 14 A37 37 0 1 0 58 86 A29 29 0 1 1 58 14Z', dark(c, 0.18), ' stroke="' + INK + '" stroke-width="3.4" opacity=".75"')
+      + P('M72 22 A30 30 0 1 0 72 78 A23 23 0 1 1 72 22Z', lite(c, 0.35), ' stroke="' + INK + '" stroke-width="3.2"')
+      + ST(80, 24, 6, '#ffffff', 0.95); break;
     case 'resolve': inner = rays(50, 46, 20, 40, 12, c, 0.9) + sword(ctx, 50, 62, 52, 0, '#f0e4cc', c); break;
-    case 'entropy': inner = CI(50, 50, 19, '#260b13', ' stroke="' + c + '" stroke-width="3.4"') + EL(50, 50, 40, 14, 'none', ' stroke="' + c + '" stroke-width="5" transform="rotate(-18 50 50)"'); break;
+    case 'entropy': inner = PG([[50, 18], [76, 38], [66, 74], [34, 74], [24, 38]], '#3a2438', ' stroke="' + c + '" stroke-width="3.4" stroke-linejoin="round"')
+      + PG([[50, 18], [76, 38], [50, 50]], lite(c, 0.3), ' opacity=".8"') + PG([[24, 38], [50, 50], [34, 74]], dark(c, 0.3), ' opacity=".85"')
+      + PG([[50, 50], [66, 74], [34, 74]], c, ' opacity=".55"') + CI(50, 50, 8, '#0b0306', ' stroke="' + lite(c, 0.5) + '" stroke-width="2.6"')
+      + PG([[14, 16], [26, 24], [16, 32]], c) + PG([[86, 14], [76, 26], [88, 32]], lite(c, 0.4)) + PG([[82, 84], [70, 78], [76, 68]], c); break;
     case 'seed': inner = EL(50, 56, 19, 27, ctx.rad('#ffffff', dark(c, 0.2)), ' stroke="' + INK + '" stroke-width="3"') + branch(ctx, 50, 34, 30, -22, '#3d2a18', c) + branch(ctx, 50, 34, 30, 22, '#3d2a18', c); break;
-    case 'mark': inner = CI(50, 50, 34, 'none', ' stroke="' + c + '" stroke-width="6"') + CI(50, 50, 19, 'none', ' stroke="' + lite(c, 0.45) + '" stroke-width="5"') + CI(50, 50, 7, c); break;
+    case 'mark': inner = P('M14 34 L14 14 L34 14 M66 14 L86 14 L86 34 M86 66 L86 86 L66 86 M34 86 L14 86 L14 66', 'none',
+        ' stroke="' + c + '" stroke-width="7" fill="none" stroke-linecap="round" stroke-linejoin="round"')
+      + CI(50, 50, 17, 'none', ' stroke="' + lite(c, 0.45) + '" stroke-width="5"') + CI(50, 50, 7, c)
+      + LN(50, 24, 50, 34, c, 5) + LN(50, 66, 50, 76, c, 5) + LN(24, 50, 34, 50, c, 5) + LN(66, 50, 76, 50, c, 5); break;
     case 'silence': inner = ST(50, 50, 24, c, 0.92) + CI(50, 50, 34, 'none', ' stroke="' + lite(c, 0.4) + '" stroke-width="3" stroke-dasharray="5 6"') + chain(16, 30, 84, 70, 10, '#b6a38d') + chain(16, 70, 84, 30, 10, '#8a7a72'); break;
     case 'haste': inner = wing(ctx, 30, 58, 56, 1, lite(c, 0.35), dark(c, 0.1)) + wing(ctx, 24, 76, 44, 1, c, dark(c, 0.3)) + LN(14, 34, 40, 34, lite(c, 0.5), 5) + LN(10, 48, 32, 48, lite(c, 0.4), 5); break;
     case 'retain': inner = RC(28, 14, 44, 66, c, ' stroke="' + INK + '" stroke-width="3.4" rx="7"') + ST(50, 42, 13, '#ffffff', 0.92) + PG([[28, 62], [72, 62], [72, 76], [60, 68], [50, 78], [40, 68], [28, 76]], '#7d2430', ' stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"'); break;
@@ -2691,6 +2863,7 @@ AR.Art = {
   frameOrnament: function (color) { return frameOrnament(color); },
   resonanceFx: function (id, color) { return resonanceFxArt(id, color); },
   spec: ART_SPEC,
-  states: ART_STATES.slice()
+  states: ART_STATES.slice(),
+  npcStates: ART_STATES.concat(['greet', 'talk', 'trade', 'refuse'])
 };
 })();

@@ -228,7 +228,16 @@ window.AR = window.AR || {};
     victory: function () { arp([N.C4, N.E4, N.G4, N.C5, N.E5, N.G5, N.C6], 0.13, { gain: 0.15, dur: 0.9, type: 'triangle' }); tone(N.C3, 1.8, { type: 'triangle', gain: 0.13, delay: 0.5, attack: 0.04 }); },
     defeat: function () { arp([N.A3, N.F3, N.D3, 110], 0.24, { gain: 0.14, dur: 0.9, type: 'triangle' }); tone(55, 2.0, { gain: 0.12, delay: 0.4, attack: 0.06 }); },
     coin: function () { tone(2093, 0.09, { type: 'square', gain: 0.045 }); tone(2637, 0.16, { type: 'square', gain: 0.04, delay: 0.055 }); },
-    potion: function () { noise(0.3, { freq: 600, slideTo: 1500, gain: 0.09, q: 1.2, attack: 0.04 }); arp([N.G4, N.C5], 0.12, { gain: 0.09, dur: 0.4 }); },
+    potion: function () {
+      // cork pop, rising bubbles, glass neck clink, then the effect chime
+      tone(520, 0.09, { type: 'triangle', gain: 0.16, slideTo: 190 });
+      noise(0.07, { freq: 1800, slideTo: 700, gain: 0.1, q: 1.1 });
+      [660, 880, 1175].forEach(function (fq, i) {
+        tone(fq, 0.14, { gain: 0.055, delay: 0.08 + i * 0.07, slideTo: fq * 1.35 });
+      });
+      tone(2637, 0.22, { gain: 0.045, delay: 0.05 });
+      arp([N.G4, N.C5], 0.12, { gain: 0.09, dur: 0.4, delay: 0.14 });
+    },
     turn: function () { tone(N.G4, 0.16, { type: 'triangle', gain: 0.1 }); tone(N.C5, 0.24, { gain: 0.1, delay: 0.09 }); },
     relic: function () { arp([N.E5, N.G5, N.C6], 0.09, { gain: 0.13, dur: 0.8 }); tone(N.C4, 0.9, { type: 'triangle', gain: 0.08 }); },
     chest: function () { noise(0.25, { freq: 400, slideTo: 900, gain: 0.1, filter: 'lowpass' }); arp([N.C5, N.E5, N.G5, N.C6], 0.07, { gain: 0.11, dur: 0.6, delay: 0.15 }); },
@@ -236,23 +245,45 @@ window.AR = window.AR || {};
     achievement: function () { arp([N.G5, N.C6, N.E6], 0.08, { gain: 0.12, dur: 0.7 }); },
     upgrade: function () { noise(0.18, { freq: 3400, slideTo: 1200, gain: 0.12, q: 2 }); arp([N.C5, N.G5], 0.08, { gain: 0.11, dur: 0.5, delay: 0.1 }); },
     summon: function () { arp([N.E4, N.B4, N.E5], 0.1, { gain: 0.11, dur: 0.7 }); noise(0.5, { freq: 800, slideTo: 2000, gain: 0.05, q: 1, attack: 0.08 }); },
-    map: function () { noise(0.22, { freq: 1100, slideTo: 1800, gain: 0.07, q: 0.5 }); tone(N.D5, 0.18, { gain: 0.05, delay: 0.06 }); },
+    map: function () {
+      noise(0.3, { freq: 1300, slideTo: 2400, gain: 0.09, q: 0.5, attack: 0.04 });
+      tone(1568, 0.1, { type: 'square', gain: 0.035, delay: 0.16 });
+      tone(N.D5, 0.2, { gain: 0.05, delay: 0.22 });
+    },
     // Round 6: every name the engine/UI actually calls now has a voice.
     start: function () { arp([N.C4, N.G4, N.C5, N.E5], 0.09, { gain: 0.14, dur: 0.7 }); tone(N.C3, 1.0, { type: 'triangle', gain: 0.1, attack: 0.03 }); },
     event: function () { arp([N.A4, N.C5, N.F4], 0.11, { gain: 0.1, dur: 0.55 }); noise(0.3, { freq: 1800, slideTo: 2600, gain: 0.03, q: 2 }); },
     bossPhase: function () { tone(49, 0.9, { type: 'sawtooth', gain: 0.18, slideTo: 98, filter: 'lowpass', filterFreq: 600, filterSlide: 1600 }); noise(0.7, { freq: 240, slideTo: 1200, gain: 0.12, filter: 'lowpass', attack: 0.08 }); arp([N.G3, 311, N.G4], 0.12, { gain: 0.1, dur: 0.6, type: 'sawtooth' }); },
-    buy: function () { tone(2093, 0.09, { type: 'square', gain: 0.05 }); tone(2637, 0.18, { type: 'square', gain: 0.045, delay: 0.06 }); noise(0.12, { freq: 3000, gain: 0.04, q: 1.5, delay: 0.02 }); },
+    buy: function () {
+      // wood counter thock first, then coins scatter and settle on it
+      tone(174, 0.15, { type: 'triangle', gain: 0.2, slideTo: 116 });
+      noise(0.09, { freq: 650, slideTo: 320, gain: 0.13, filter: 'lowpass' });
+      [2093, 2637, 2349, 3136].forEach(function (fq, i) {
+        tone(fq, 0.16 - i * 0.02, { type: 'square', gain: 0.045, delay: 0.03 + i * 0.055 });
+      });
+      noise(0.16, { freq: 3400, slideTo: 2000, gain: 0.035, q: 1.6, delay: 0.05 });
+    },
     denied: function () { tone(147, 0.16, { type: 'square', gain: 0.07, filter: 'lowpass', filterFreq: 800 }); tone(139, 0.2, { type: 'square', gain: 0.07, delay: 0.12, filter: 'lowpass', filterFreq: 800 }); },
     enemy: function () { tone(110, 0.3, { type: 'sawtooth', gain: 0.12, slideTo: 82, filter: 'lowpass', filterFreq: 900 }); noise(0.2, { freq: 700, slideTo: 300, gain: 0.1, filter: 'lowpass' }); },
     energy: function () { arp([N.G5, N.C6], 0.05, { gain: 0.09, dur: 0.35 }); noise(0.18, { freq: 4200, slideTo: 6000, gain: 0.03, q: 4 }); },
     power: function () { tone(N.C4, 0.7, { type: 'triangle', gain: 0.12, attack: 0.06 }); arp([N.E4, N.G4, N.C5], 0.1, { gain: 0.1, dur: 0.7, delay: 0.05 }); },
     treasure: function () { noise(0.22, { freq: 380, slideTo: 950, gain: 0.1, filter: 'lowpass' }); arp([N.C5, N.E5, N.G5, N.C6, N.E6], 0.07, { gain: 0.11, dur: 0.7, delay: 0.14 }); },
     shop: function () { arp([N.E5, N.G5, N.E5], 0.08, { gain: 0.08, dur: 0.4 }); tone(2093, 0.12, { type: 'square', gain: 0.03, delay: 0.16 }); },
-    camp: function () { noise(0.6, { freq: 500, slideTo: 300, gain: 0.05, filter: 'lowpass', attack: 0.12 }); arp([N.E4, N.G4, N.C5], 0.16, { gain: 0.08, dur: 0.8 }); },
+    camp: function () {
+      noise(0.9, { freq: 500, slideTo: 280, gain: 0.055, filter: 'lowpass', attack: 0.14 });
+      for (var i = 0; i < 6; i++)
+        noise(0.05, { freq: 800 + (i % 3) * 550, gain: 0.05, q: 1.2, delay: 0.08 + i * 0.13 });
+      tone(98, 0.3, { type: 'triangle', gain: 0.07, slideTo: 73, delay: 0.3 });
+      arp([N.E4, N.G4, N.C5], 0.16, { gain: 0.08, dur: 0.8, delay: 0.1 });
+    },
     selectCard: function () { noise(0.1, { freq: 2600, slideTo: 3400, gain: 0.11, q: 0.8 }); tone(N.E5, 0.12, { gain: 0.08, delay: 0.02 }); },
     // Round 20 material voices: parchment, stone, crystal, glass, wood,
     // chain, bell, forge, alchemy, observatory, rift + scene stingers.
-    parchment: function () { noise(0.34, { freq: 1500, slideTo: 2600, gain: 0.09, q: 0.5, attack: 0.05 }); noise(0.2, { freq: 900, slideTo: 600, gain: 0.05, q: 0.6, delay: 0.16 }); },
+    parchment: function () {
+      noise(0.3, { freq: 1400, slideTo: 2700, gain: 0.1, q: 0.5, attack: 0.04 });
+      noise(0.24, { freq: 2100, slideTo: 900, gain: 0.07, q: 0.6, delay: 0.14 });
+      tone(147, 0.16, { type: 'triangle', gain: 0.06, slideTo: 110, delay: 0.3 });
+    },
     stone: function () { noise(0.22, { freq: 420, slideTo: 110, gain: 0.24, filter: 'lowpass' }); tone(82, 0.3, { type: 'triangle', gain: 0.26, slideTo: 49 }); noise(0.12, { freq: 900, slideTo: 300, gain: 0.08, delay: 0.05 }); },
     crystal: function () { [2637, 3520, 4186, 5274].forEach(function (fq, i) { tone(fq, 0.42 - i * 0.06, { gain: 0.055, delay: i * 0.035 }); }); noise(0.16, { freq: 5600, slideTo: 7600, gain: 0.045, q: 4 }); },
     glass: function () { tone(2093, 0.3, { gain: 0.07 }); tone(3136, 0.24, { gain: 0.05, delay: 0.04 }); noise(0.1, { freq: 4800, gain: 0.035, q: 3 }); },
@@ -278,7 +309,21 @@ window.AR = window.AR || {};
     mirrorLaw: function () { arp([N.A5, N.E6, N.A5], 0.09, { gain: 0.09, dur: 0.6, type: 'sine' }); noise(0.35, { freq: 5200, slideTo: 3400, gain: 0.05, q: 4 }); },
     resistRotate: function () { arp([N.C5, N.F5 || 698.5, N.B4], 0.08, { gain: 0.09, dur: 0.5, type: 'triangle' }); },
     finalElegy: function () { arp([N.A3, N.E4, N.A4, N.C5, N.E5], 0.16, { gain: 0.13, dur: 1.1, type: 'triangle' }); tone(55, 1.8, { type: 'sawtooth', gain: 0.1, filter: 'lowpass', filterFreq: 500, attack: 0.08 }); },
-    bossDefeat: function () { arp([N.C5, N.G4, N.E4, N.C4], 0.14, { gain: 0.13, dur: 1.0 }); tone(49, 1.6, { type: 'sawtooth', gain: 0.14, slideTo: 36, filter: 'lowpass', filterFreq: 600 }); noise(0.9, { freq: 500, slideTo: 90, gain: 0.12, filter: 'lowpass' }); }
+    bossDefeat: function () { arp([N.C5, N.G4, N.E4, N.C4], 0.14, { gain: 0.13, dur: 1.0 }); tone(49, 1.6, { type: 'sawtooth', gain: 0.14, slideTo: 36, filter: 'lowpass', filterFreq: 600 }); noise(0.9, { freq: 500, slideTo: 90, gain: 0.12, filter: 'lowpass' }); },
+    // Enemy-body material hits (A-571): heavy rock vs shattering crystal.
+    stoneHit: function () {
+      noise(0.2, { freq: 380, slideTo: 100, gain: 0.26, filter: 'lowpass' });
+      tone(76, 0.32, { type: 'triangle', gain: 0.28, slideTo: 46 });
+      noise(0.14, { freq: 1100, slideTo: 350, gain: 0.09, delay: 0.04 });
+      tone(196, 0.12, { type: 'triangle', gain: 0.08, slideTo: 147, delay: 0.07 });
+    },
+    crystalHit: function () {
+      noise(0.16, { freq: 4200, slideTo: 900, gain: 0.16, q: 0.9 });
+      [2637, 3520, 4186].forEach(function (fq, i) {
+        tone(fq, 0.36 - i * 0.07, { gain: 0.06, delay: i * 0.03 });
+      });
+      tone(880, 0.2, { type: 'triangle', gain: 0.1, slideTo: 440, delay: 0.02 });
+    }
   };
   // One entrance stinger per boss: distinct root/contour/timbre per identity
   // (king brass, heretic solar flare, architect glass, chronos gears,
@@ -357,7 +402,8 @@ window.AR = window.AR || {};
     brew: 'alchemy', telescope: 'observatory', portal: 'rift', intro: 'bossIntro',
     transition: 'chapter', weaken: 'debuff', strengthen: 'buff', heartbeat: 'lowHp',
     multi: 'multiHit', rock: 'stone', gem: 'crystal', bottle: 'glass', crate: 'wood',
-    law: 'mirrorLaw', resistance: 'resistRotate', elegy: 'finalElegy', bossKill: 'bossDefeat'
+    law: 'mirrorLaw', resistance: 'resistRotate', elegy: 'finalElegy', bossKill: 'bossDefeat',
+    rockHit: 'stoneHit', gemHit: 'crystalHit', shatter: 'crystalHit'
   };
   var lastPlayed = {};   // throttle identical spam (hover/draw bursts)
   var duckTimer = null;
@@ -501,10 +547,24 @@ window.AR = window.AR || {};
     // Environment one-shots (section 105): sparse, quiet, ambient bus.
     if (!musicBoss && beat % 2 === 1) {
       var sceneKey = String(musicScene);
-      if (sceneKey === 'camp' && rand() < 0.55)
+      if (sceneKey === 'camp' && rand() < 0.6) {
+        // fire crackle, with an occasional low wood pop under it
         noise(0.07, { freq: 900 + rand() * 1400, gain: 0.05, q: 1.1, bus: 'ambient', delay: d });
-      else if (sceneKey === 'shop' && rand() < 0.16)
-        tone(2093, 0.12, { type: 'square', gain: 0.02, bus: 'ambient', delay: d });
+        if (rand() < 0.3)
+          tone(92 + rand() * 30, 0.18, { type: 'triangle', gain: 0.045, slideTo: 64, bus: 'ambient', delay: d + 0.03 });
+      }
+      else if (sceneKey === 'shop' && rand() < 0.3) {
+        var shopRoll = rand();
+        if (shopRoll < 0.4) { // glass potion clink on the shelf
+          tone(2637, 0.24, { gain: 0.028, bus: 'ambient', delay: d });
+          tone(3136, 0.18, { gain: 0.02, bus: 'ambient', delay: d + 0.05 });
+        } else if (shopRoll < 0.72) { // parchment price scroll unrolled
+          noise(0.28, { freq: 1500, slideTo: 2400, gain: 0.022, q: 0.5, bus: 'ambient', delay: d });
+        } else { // a coin tested on the wooden counter
+          tone(174, 0.13, { type: 'triangle', gain: 0.05, slideTo: 116, bus: 'ambient', delay: d });
+          tone(2093, 0.12, { type: 'square', gain: 0.02, bus: 'ambient', delay: d + 0.04 });
+        }
+      }
       else if (sceneKey === '2' && rand() < 0.3)
         tone(1568 + rand() * 700, 0.5, { gain: 0.035, bus: 'ambient', delay: d });
       else if (sceneKey === '4' && rand() < 0.3)

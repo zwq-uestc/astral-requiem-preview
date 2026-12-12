@@ -132,13 +132,23 @@ function updateGrowth(announce) {
 }
 
 /* difficulty / ascension / custom scaling (cumulative, §29) */
+function difficultyDef() {
+  var r = S.run || {}, raw = r.difficulty == null ? 'standard' : r.difficulty;
+  var list = arr(D().difficulties), def = null;
+  if (typeof raw === 'number') def = list[raw] || null;
+  else {
+    var key = String(raw).toLowerCase();
+    if (key === 'easy' || key === '0') key = 'pilgrim';
+    if (key === 'hard' || key === 'nightmare' || key === '2' || key === '3') key = 'nightmare';
+    if (key === 'normal' || key === '1') key = 'standard';
+    def = byId(list, key);
+  }
+  return def || { id: 'standard', hpMul: 1, dmgMul: 1, goldMul: 1 };
+}
 function scaling() {
   var r = S.run || {}, a = r.ascension || 0, c = r.custom || {};
-  var diff = String(r.difficulty || 'normal').toLowerCase();
-  var hp = 1, dmg = 1, price = 1, rest = 1;
-  if (diff === 'easy' || diff === '0') { hp *= 0.85; dmg *= 0.85; }
-  if (diff === 'hard' || diff === '2') { hp *= 1.15; dmg *= 1.12; }
-  if (diff === 'nightmare' || diff === '3') { hp *= 1.3; dmg *= 1.25; }
+  var dd = difficultyDef();
+  var hp = dd.hpMul || 1, dmg = dd.dmgMul || 1, price = 1, rest = 1;
   if (a >= 1) hp *= 1.05;
   if (a >= 2) dmg *= 1.05;
   if (a >= 5) price *= 1.10;
@@ -149,7 +159,7 @@ function scaling() {
     eliteDmg: dmg * (a >= 4 ? 1.10 : 1) * (c.enemyDmgMul || 1),
     bossHp: hp * (a >= 7 ? 1.12 : 1) * (c.enemyHpMul || 1),
     bossDmg: dmg * (a >= 9 ? 1.12 : 1) * (c.enemyDmgMul || 1),
-    price: price, rest: rest
+    price: price, rest: rest, goldMul: dd.goldMul || 1
   };
 }
 
@@ -162,18 +172,23 @@ function defaultMeta() {
   return { achievements: {}, history: [], stats: {}, unlocks: { ascension: 0, chars: [] },
            settings: { music: 0.7, sfx: 0.8, muted: false, speed: 1, confirmEndTurn: true, language: 'zh', shake: true, tips: true } };
 }
+function sanitizeMeta(m) {
+  var d = defaultMeta();
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return d;
+  m.achievements = (m.achievements && typeof m.achievements === 'object' && !Array.isArray(m.achievements)) ? m.achievements : {};
+  m.history = arr(m.history).filter(function (h) { return h && typeof h === 'object'; }).slice(0, 60);
+  m.stats = (m.stats && typeof m.stats === 'object' && !Array.isArray(m.stats)) ? m.stats : {};
+  m.unlocks = (m.unlocks && typeof m.unlocks === 'object') ? m.unlocks : { ascension: 0, chars: [] };
+  m.unlocks.ascension = clamp(Math.floor(m.unlocks.ascension || 0), 0, 10);
+  m.unlocks.chars = arr(m.unlocks.chars);
+  m.settings = Object.assign(d.settings, (m.settings && typeof m.settings === 'object') ? m.settings : {});
+  return m;
+}
 function init() {
   var raw = lsGet('astral_requiem_meta');
   if (raw) {
-    try {
-      var m = JSON.parse(raw), d = defaultMeta();
-      S.meta = m && typeof m === 'object' ? m : d;
-      S.meta.achievements = S.meta.achievements || {};
-      S.meta.history = arr(S.meta.history);
-      S.meta.stats = S.meta.stats || {};
-      S.meta.unlocks = S.meta.unlocks || { ascension: 0, chars: [] };
-      S.meta.settings = Object.assign(d.settings, S.meta.settings || {});
-    } catch (e) { S.meta = defaultMeta(); }
+    try { S.meta = sanitizeMeta(JSON.parse(raw)); }
+    catch (e) { S.meta = defaultMeta(); }
   }
   return S.meta;
 }
@@ -183,16 +198,67 @@ function snapshot() {
            shop: S.shop, event: S.event, reward: S.reward, pending: S.pending };
 }
 function saveRun() {
-  if (suppressSave || !S.run) return false;
+  if (suppressSave || !S.run || S.run.finished) return false; // never resurrect a finished run
   S.run.elapsed = (S.run.elapsedBase || 0) + Math.floor((Date.now() - (S.run.startedAt || Date.now())) / 1000);
   return lsSet('astral_requiem_run', JSON.stringify(snapshot()));
 }
 function restore(data) {
   if (!data || typeof data !== 'object' || !data.run || typeof data.run !== 'object') return false;
-  if (!data.run.charId || !Array.isArray(data.run.deck) || typeof data.run.hp !== 'number') return false;
-  S.run = data.run; S.battle = data.battle || null; S.shop = data.shop || null;
-  S.event = data.event || null; S.reward = data.reward || null; S.pending = data.pending || null;
-  S.screen = data.screen || 'map';
+  if (data.version != null && (typeof data.version !== 'number' || data.version > SAVE_VERSION)) return false;
+  var run = data.run;
+  if (!run.charId || !byId(D().chars, run.charId) || !Array.isArray(run.deck) ||
+      typeof run.hp !== 'number' || !isFinite(run.hp) || run.finished) return false;
+  // Deep-sanitize: a hand-edited or partially corrupted save must never
+  // inject unknown cards/relics/potions or crash the UI (M-623).
+  run.deck = run.deck.filter(function (c) { return c && cardDefOf(c.id); })
+    .map(function (c) { return { uid: c.uid || ('u' + Math.floor(Math.random() * 1e9)), id: c.id, up: !!c.up }; });
+  if (!run.deck.length) return false;
+  run.maxHp = clamp(Math.round(run.maxHp || run.hp || 75), 10, 999);
+  run.hp = clamp(Math.round(run.hp), 1, run.maxHp);
+  run.gold = clamp(Math.floor(run.gold || 0), 0, 999999);
+  run.chapter = clamp(Math.floor(run.chapter || 0), 0, 3);
+  run.floor = clamp(Math.floor(run.floor || 0), 0, 999);
+  run.ascension = clamp(Math.floor(run.ascension || 0), 0, 10);
+  run.potionSlots = clamp(Math.floor(run.potionSlots || 3), 1, 9);
+  var seenRelic = {};
+  run.relics = arr(run.relics).filter(function (id) {
+    if (!relicDefOf(id) || seenRelic[id]) return false; seenRelic[id] = 1; return true;
+  });
+  run.potions = arr(run.potions).filter(function (id) { return !!potionDefOf(id); }).slice(0, run.potionSlots);
+  run.stats = (run.stats && typeof run.stats === 'object') ? run.stats : {};
+  ['battles','wins','elites','bosses','resonances','cardsPlayed','dealt','taken','healed',
+   'goldEarned','goldSpent','potionsUsed','upgrades','removes','events','flawless','maxHit',
+   'shopVisits','rests'].forEach(function (k) {
+    if (typeof run.stats[k] !== 'number' || !isFinite(run.stats[k])) run.stats[k] = 0;
+  });
+  run.stats.rooms = (run.stats.rooms && typeof run.stats.rooms === 'object') ? run.stats.rooms : {};
+  run.stats.resonanceTypes = (run.stats.resonanceTypes && typeof run.stats.resonanceTypes === 'object') ? run.stats.resonanceTypes : {};
+  run.objectives = arr(run.objectives).filter(function (o) { return o && o.id; });
+  if (!run.objectives.length) run.objectives = defaultObjectives();
+  run.chronicle = arr(run.chronicle).slice(-160);
+  run.eventsSeen = arr(run.eventsSeen).filter(function (id) { return !!byId(D().events, id); });
+  run.bossesSeen = arr(run.bossesSeen);
+  run.removeCount = clamp(Math.floor(run.removeCount || 0), 0, 99);
+  run.rerollCount = clamp(Math.floor(run.rerollCount || 0), 0, 99);
+  run.rng = (typeof run.rng === 'number' && isFinite(run.rng)) ? (run.rng >>> 0) : hashSeed(run.seed);
+  run.uidSeq = clamp(Math.floor(run.uidSeq || 0), 0, 1e9);
+  run.custom = (run.custom && typeof run.custom === 'object') ? run.custom : {};
+  if (!run.map || !Array.isArray(run.map.nodes) || !Array.isArray(run.map.edges) || !run.map.nodes.length) {
+    S.run = run; run.map = genMap(run.chapter); // rebuild a lost map instead of crashing
+  }
+  S.run = run;
+  S.battle = (data.battle && Array.isArray(data.battle.enemies) && Array.isArray(data.battle.hand) &&
+              Array.isArray(data.battle.draw)) ? data.battle : null;
+  S.shop = (data.shop && Array.isArray(data.shop.cards)) ? data.shop : null;
+  S.event = (data.event && byId(D().events, data.event.defId)) ? data.event : null;
+  S.reward = (data.reward && data.reward.claimed) ? data.reward : null;
+  S.pending = (data.pending && data.pending.kind) ? data.pending : null;
+  var screens = ['map','battle','shop','event','camp','treasure','forge','shrine','observatory','reward'];
+  S.screen = screens.indexOf(data.screen) >= 0 ? data.screen : 'map';
+  if (S.screen === 'battle' && !S.battle) S.screen = 'map';
+  if (S.screen === 'shop' && !S.shop) S.screen = 'map';
+  if (S.screen === 'event' && !S.event) S.screen = 'map';
+  if (S.screen === 'reward' && !S.reward) S.screen = 'map';
   // Save compat (M-333): older saves may lack relicStats / relicGain.
   if (!S.run.relicStats || typeof S.run.relicStats !== 'object' || Array.isArray(S.run.relicStats)) S.run.relicStats = {};
   if (!S.run.relicGain || typeof S.run.relicGain !== 'object' || Array.isArray(S.run.relicGain)) S.run.relicGain = {};
@@ -217,10 +283,22 @@ function importSave(json) {
   try {
     var outer = typeof json === 'string' ? JSON.parse(json) : json;
     if (!outer || outer.app !== 'astral_requiem' || typeof outer.body !== 'string') return { ok: false, reason: 'Invalid save format' };
+    if (typeof outer.version === 'number' && outer.version > SAVE_VERSION)
+      return { ok: false, reason: 'Save version is newer than this game' };
     if (checksum(outer.body) !== outer.check) return { ok: false, reason: 'Save corrupted (checksum failed)' };
     var inner = JSON.parse(outer.body);
-    if (inner.meta) { S.meta = inner.meta; saveMeta(); }
-    if (inner.game && inner.game.run) { if (!restore(inner.game)) return { ok: false, reason: 'Save is missing adventure data' }; saveRun(); }
+    // Validate the adventure first so a bad import never clobbers meta.
+    if (inner.game && inner.game.run) {
+      var keep = { screen: S.screen, run: S.run, battle: S.battle, shop: S.shop,
+                   event: S.event, reward: S.reward, pending: S.pending };
+      if (!restore(inner.game)) {
+        S.screen = keep.screen; S.run = keep.run; S.battle = keep.battle; S.shop = keep.shop;
+        S.event = keep.event; S.reward = keep.reward; S.pending = keep.pending;
+        return { ok: false, reason: 'Save is missing adventure data' };
+      }
+    }
+    if (inner.meta) { S.meta = sanitizeMeta(inner.meta); saveMeta(); }
+    if (inner.game && inner.game.run) saveRun();
     return { ok: true };
   } catch (e) { return { ok: false, reason: 'Could not parse save' }; }
 }
@@ -259,8 +337,8 @@ function bumpObjective(id, delta) {
     if (o.id !== id || o.done) return;
     o.progress = Math.min(o.target, o.progress + (delta || 1));
     if (o.progress >= o.target) {
-      o.done = true; r.gold += o.reward || 0;
-      chronicle('Objective complete: ' + o.label + ' (+' + (o.reward || 0) + ' gold)');
+      o.done = true; var paid = gainGold(o.reward || 0);
+      chronicle('Objective complete: ' + o.label + ' (+' + paid + ' gold)');
       fxq('gold', 'player', o.reward || 0, 'Objective complete +' + (o.reward || 0), '#e5c98a');
     }
   });
@@ -269,7 +347,7 @@ function applyBlessing(id) {
   var r = S.run, b = byId(D().blessings, id); if (!b) return;
   var p = b.params || b.fx || {};
   if (Array.isArray(p)) { p.forEach(function (f) { applyRunFx(f, 'Blessing'); }); return; }
-  if (p.gold) r.gold += p.gold;
+  if (p.gold) gainGold(p.gold);
   if (p.maxHp) { r.maxHp += p.maxHp; r.hp += p.maxHp; }
   if (p.heal) r.hp = Math.min(r.maxHp, r.hp + p.heal);
   if (p.relic) gainRelic(p.relic === true ? randomRelicId() : p.relic);
@@ -293,7 +371,7 @@ function newRun(opts) {
     gold: custom.startGold != null ? custom.startGold : 99,
     deck: [], relics: [], potions: [], potionSlots: custom.potionSlots || 3,
     chapter: 0, map: null, floor: 0,
-    ascension: opts.ascension || 0, difficulty: opts.difficulty || 'normal',
+    ascension: opts.ascension || 0, difficulty: opts.difficulty == null ? 'standard' : opts.difficulty,
     blessing: opts.blessingId || null, blessingParams: null,
     mode: opts.mode || (opts.custom ? 'custom' : 'normal'), custom: custom,
     stats: { battles: 0, wins: 0, elites: 0, bosses: 0, resonances: 0, cardsPlayed: 0, dealt: 0, taken: 0,
@@ -304,12 +382,15 @@ function newRun(opts) {
     removeCount: 0, rerollCount: 0, startedAt: Date.now(), elapsed: 0, elapsedBase: 0, finished: false
   };
   var r = S.run;
+  r.difficulty = difficultyDef().id; // canonical id (pilgrim/standard/nightmare)
   if (custom.maxHp) { r.maxHp = custom.maxHp; r.hp = custom.maxHp; }
   if (custom.hpMul) { r.maxHp = Math.round(r.maxHp * custom.hpMul); r.hp = r.maxHp; }
   r.deck = starterDeck(c);
   if (custom.deckSize && r.deck.length > custom.deckSize) r.deck = r.deck.slice(0, custom.deckSize);
   var starterRelic = c.relicId || c.relic;
-  if (starterRelic && relicDefOf(starterRelic)) { r.relics.push(starterRelic); relicGainOf(starterRelic); }
+  if (starterRelic && relicDefOf(starterRelic)) { r.relics.push(starterRelic); relicGainOf(starterRelic);
+    S.meta.stats.relicObtained = S.meta.stats.relicObtained || {};
+    S.meta.stats.relicObtained[starterRelic] = (S.meta.stats.relicObtained[starterRelic] || 0) + 1; }
   if ((r.ascension || 0) >= 8) { var curse = arr(D().cards).filter(function (k) { return k.type === 'curse'; })[0]; if (curse) r.deck.push({ uid: uid(), id: curse.id, up: false }); }
   if (opts.blessingId) applyBlessing(opts.blessingId);
   r.deck.forEach(function (inst) { metaSet('cardsCollected', inst.id); });
@@ -358,7 +439,8 @@ function genMap(chapter) {
     for (var i = 0; i < count; i++) {
       var node = { id: 'n' + (idSeq++), row: row, col: i, type: rollType(row),
                    x: count === 1 ? 50 : 12 + (76 * i) / (count - 1) + ri(-4, 4),
-                   y: 6 + (row * 82) / rows, visited: false, available: row === 0, revealed: true };
+                   y: 6 + (row * 82) / rows, visited: false, available: row === 0,
+                   revealed: true };
       nodes.push(node); cols.push(node);
     }
     byRow.push(cols);
@@ -400,6 +482,7 @@ function genMap(chapter) {
   ensureCount('elite', 2, 3, rows - 2); ensure('treasure', 1, rows - 2);
   ensureCount('camp', 2, 4, rows - 1); ensureCount('shop', 2, 2, rows - 2);
   ensureCount('event', 2, 1, rows - 2);
+  nodes.forEach(function (n) { if (n.type === 'hidden') n.revealed = false; }); // M-368: found by scouting
   var boss = { id: 'n' + (idSeq++), row: rows, col: 0, type: 'boss', x: 50, y: 95, visited: false, available: false, revealed: true };
   nodes.push(boss); byRow.push([boss]);
   for (var rr = 0; rr < byRow.length - 1; rr++) {
@@ -415,6 +498,41 @@ function genMap(chapter) {
         edges.push([near.id, n.id]);
       }
     });
+  }
+  /* M-371: no route may be forced through 4+ consecutive non-combat rooms.
+     Repair by converting a mid-route service room to a battle, then
+     re-verify the service guarantees (bounded loop, seeded RNG only). */
+  var COMBAT_TYPES = { battle: 1, elite: 1, boss: 1, rift: 1 };
+  function forcedNonCombat() {
+    var byIdMap = {}; nodes.forEach(function (n) { byIdMap[n.id] = n; });
+    var best = {};
+    nodes.filter(function (n) { return n.row === 0; }).forEach(function (n) {
+      var c0 = COMBAT_TYPES[n.type] ? 0 : 1; best[n.id] = { mx: c0, st: c0 };
+    });
+    edges.slice().sort(function (a, b) { return byIdMap[a[0]].row - byIdMap[b[0]].row; })
+      .forEach(function (e) {
+        if (!best[e[0]]) return;
+        var st = COMBAT_TYPES[byIdMap[e[1]].type] ? 0 : best[e[0]].st + 1;
+        var mx = Math.max(best[e[0]].mx, st);
+        if (!best[e[1]] || mx < best[e[1]].mx || (mx === best[e[1]].mx && st < best[e[1]].st))
+          best[e[1]] = { mx: mx, st: st };
+      });
+    return best[boss.id] ? best[boss.id].mx : 0;
+  }
+  for (var repair = 0; repair < 12 && forcedNonCombat() >= 4; repair++) {
+    var cands = nodes.filter(function (n) {
+      return n.row >= 2 && n.row <= rows - 1 && !COMBAT_TYPES[n.type] &&
+        ['shop', 'camp'].indexOf(n.type) < 0;
+    });
+    if (!cands.length) cands = nodes.filter(function (n) {
+      return n.row >= 2 && n.row <= rows - 1 && !COMBAT_TYPES[n.type];
+    });
+    if (!cands.length) break;
+    pick(cands).type = 'battle';
+    ensureCount('shop', 2, 2, rows - 2); ensureCount('camp', 2, 4, rows - 1);
+    ensureCount('elite', 2, 3, rows - 2); ensureCount('event', 2, 1, rows - 2);
+    ensure('treasure', 1, rows - 2);
+    nodes.forEach(function (n) { n.revealed = n.type !== 'hidden'; });
   }
   return { chapter: chapter, nodes: nodes, edges: edges, current: null, rows: rows + 1 };
 }
@@ -437,9 +555,10 @@ var ROOM_NAMES = { battle: 'Battle', elite: 'Elite Battle', boss: 'Chapter Boss'
 function enterNode(nodeId) {
   var r = S.run, node = nodeById(nodeId);
   if (!r || !node) return { ok: false, reason: 'Room does not exist' };
+  if (S.screen !== 'map') return { ok: false, reason: 'Finish the current room first' };
   if (node.visited) return { ok: false, reason: 'Already visited' };
   if (!node.available) return { ok: false, reason: 'The Astral Track does not yet reach this room' };
-  node.visited = true; node.available = false;
+  node.visited = true; node.available = false; node.revealed = true;
   r.map.current = node.id; r.floor++;
   r.stats.rooms[node.type] = (r.stats.rooms[node.type] || 0) + 1;
   metaSet('roomTypes', node.type);
@@ -463,6 +582,8 @@ function enterNode(nodeId) {
   return { ok: true, type: type, node: node };
 }
 function leaveRoom() {
+  if (S.battle && !S.battle.over) return { ok: false, reason: 'Cannot leave during combat' };
+  if (S.reward) return { ok: false, reason: 'Claim or skip the reward first' };
   S.shop = null; S.event = null; S.pending = null; S.reward = null; S.battle = null;
   refreshAvailable(); S.screen = 'map'; saveRun();
   return { ok: true };
@@ -511,6 +632,18 @@ function randomRelicId(bossOnly) {
   if (!pool.length && bossOnly) pool = relicPool(false);
   var r = pick(pool); return r ? r.id : null;
 }
+/* Sample up to count DISTINCT relic ids (boss 3-choice / shop stock must not
+   shrink from duplicate rolls: M-440/M-469). */
+function randomRelicIds(count, bossOnly) {
+  var pool = shuffle(relicPool(bossOnly).slice());
+  if (pool.length < count && bossOnly) {
+    var extra = shuffle(relicPool(false).filter(function (x) {
+      return !pool.some(function (y) { return y.id === x.id; });
+    }));
+    pool = pool.concat(extra);
+  }
+  return pool.slice(0, count).map(function (x) { return x.id; });
+}
 function potionPool() {
   var cls = charCls();
   return arr(D().potions).filter(function (p) { return !p.cls || p.cls === 'any' || p.cls === 'common' || p.cls === cls; });
@@ -519,9 +652,11 @@ function randomPotionId() { var p = pick(potionPool()); return p ? p.id : null; 
 
 function gainRelic(id) {
   var r = S.run; if (!r || !id || !relicDefOf(id)) return false;
-  if (r.relics.indexOf(id) >= 0) { r.gold += 40; chronicle('Duplicate relic converted into 40 gold'); return false; }
+  if (r.relics.indexOf(id) >= 0) { gainGold(40, 'Duplicate relic converted'); return false; }
   r.relics.push(id);
   relicGainOf(id); // zeroed gain entry exists from acquisition (M-333)
+  S.meta.stats.relicObtained = S.meta.stats.relicObtained || {};
+  S.meta.stats.relicObtained[id] = (S.meta.stats.relicObtained[id] || 0) + 1;
   var rdef = relicDefOf(id);
   if (rdef.params && rdef.params.maxHp) { r.maxHp = Math.max(10, r.maxHp + rdef.params.maxHp); r.hp = Math.min(r.hp, r.maxHp); }
   metaSet('relicsFound', id);
@@ -584,10 +719,12 @@ function gainGold(n, why, opts) {
       countRelicTrigger(id); addRelicGain(id, 'gold', part); // M-333 actual bonus gold
     }
   });
-  r.gold = Math.max(0, r.gold + n + bonus); // gold never negative
-  if (n > 0) r.stats.goldEarned += n + bonus;
-  if (why) chronicle(why + ': ' + (n + bonus >= 0 ? '+' : '') + (n + bonus) + ' gold');
-  return n + bonus;
+  var total = n + bonus;
+  if (total > 0) total = Math.floor(total * scaling().goldMul); // difficulty gold reward rate
+  r.gold = Math.max(0, r.gold + total); // gold never negative
+  if (total > 0) r.stats.goldEarned += total;
+  if (why) chronicle(why + ': ' + (total >= 0 ? '+' : '') + total + ' gold');
+  return total;
 }
 
 /* ---------------- statuses (§12, all 20) ---------------- */
@@ -738,11 +875,12 @@ function dealDamage(source, target, base, opts) {
   var srcSt = source === 'player' ? b.statuses : (source && source.statuses) || {};
   var tgtSt = holderStatuses(target);
   var v = base;
-  if (type === 'attack') {
+  if (type === 'attack' && opts.regular !== false) {
     // Exact order (M-310): base + Strength/Focus/Resolve/relic bonus
     // -> Weak -> Vulnerable -> Broken Sun % -> Mark -> Block -> HP.
+    // Non-regular damage (potions) skips all of these modifiers.
     v += srcSt.strength || 0;
-    if (source === 'player' && (srcSt.focus || 0) > 0 && !b.flags.focusSpentThisCard) {
+    if (source === 'player' && opts.fromAttackCard && (srcSt.focus || 0) > 0 && !b.flags.focusSpentThisCard) {
       v += srcSt.focus; b.flags.focusSpentThisCard = true;
       delete b.statuses.focus; log('status', 'Focus Release');
     }
@@ -751,7 +889,7 @@ function dealDamage(source, target, base, opts) {
     if (source !== 'player' && source && source.guardBonus) { v += source.guardBonus; source.guardBonus = 0; }
     if ((srcSt.weak || 0) > 0) v = Math.floor(v * 0.75);
     if ((tgtSt.vulnerable || 0) > 0) v = Math.floor(v * 1.5);
-    if (source === 'player' && hasRelic('broken_sun')) { var bsBefore = v; v = Math.floor(v * 1.15); addRelicGain('broken_sun', 'dmg', v - bsBefore); }
+    if (source === 'player' && hasRelic('broken_sun')) { var bsBefore = v; v = Math.floor(v * 1.15); if (v > bsBefore) { countRelicTrigger('broken_sun'); addRelicGain('broken_sun', 'dmg', v - bsBefore); } }
     if ((tgtSt.mark || 0) > 0) { v += tgtSt.mark; delete tgtSt.mark; }
     // Eternity rotating elemental resistance: matching-attribute card and
     // resonance damage is halved (floored) while that resistance is shown.
@@ -780,17 +918,26 @@ function dealDamage(source, target, base, opts) {
   } else {
     target.hp -= hpDmg;
     if (source === 'player') {
-      b.stats.dealt += hpDmg; r.stats.dealt += hpDmg;
+      b.stats.dealt += hpDmg; r.stats.dealt += hpDmg; r.stats.damageDealt = r.stats.dealt;
+      if (b.flags.currentCardId && hpDmg > 0) {
+        S.meta.stats.cardUse = S.meta.stats.cardUse || {};
+        var cu = S.meta.stats.cardUse[b.flags.currentCardId] ||
+          (S.meta.stats.cardUse[b.flags.currentCardId] = { played: 0, damage: 0 });
+        cu.damage += hpDmg;
+      }
       b.stats.bestHit = Math.max(b.stats.bestHit, hpDmg);
       r.stats.maxHit = Math.max(r.stats.maxHit, hpDmg);
       S.meta.stats.maxHit = Math.max(S.meta.stats.maxHit || 0, hpDmg);
     }
-    if (hpDmg > 0) { fxq('damage', target.uid, hpDmg, '-' + hpDmg, opts.color || '#ffd166'); sfx('hit'); }
+    if (hpDmg > 0) { fxq('damage', target.uid, hpDmg, '-' + hpDmg, opts.color || '#ffd166');
+      var matKey = String(target.defId || target.id || '') + ' ' + String(target.name || '');
+      sfx(/crystal|gem|prism|shard|glass/i.test(matKey) ? 'crystalHit'
+        : /golem|stone|statue|armor|knight|sentinel|colossus|titan|construct/i.test(matKey) ? 'stoneHit' : 'hit'); }
     log('damage', holderName(target) + ' took ' + hpDmg + ' damage' + (blocked ? ' (Block absorbed ' + blocked + ')' : ''));
     if (target.hp > 0) checkEnemyPhase(target);
   }
   // thorns reflect direct attacks
-  if (type === 'attack' && v > 0 && (tgtSt.thorns || 0) > 0 && source && source !== target) {
+  if (type === 'attack' && opts.regular !== false && v > 0 && (tgtSt.thorns || 0) > 0 && source && source !== target) {
     var th = tgtSt.thorns;
     log('status', 'Thorns reflected ' + th);
     if (source === 'player') { r.hp -= th; b.stats.taken += th; fxq('damage', 'player', th, 'Thorns -' + th, '#5ecf9b'); }
@@ -808,6 +955,9 @@ function onEnemyDeath(e, source) {
   fxq('death', e.uid, 1, 'Defeated', '#e5c98a'); sfx('death');
   b.flags.killsThisCard = (b.flags.killsThisCard || 0) + 1;
   metaStat('kills'); metaSet('enemiesSeen', e.defId);
+  S.meta.stats.enemyStats = S.meta.stats.enemyStats || {};
+  var esd = S.meta.stats.enemyStats[e.defId] || (S.meta.stats.enemyStats[e.defId] = { seen: 0, defeated: 0 });
+  esd.defeated++;
   if (e.tier === 'elite') { r.stats.elites++; metaStat('elitesKilled'); bumpObjective('elites'); triggerRelics('eliteKill', { enemy: e }); }
   if (e.boss) { r.stats.bosses++; metaStat('bossesKilled'); metaSet('bossesKilledSet', e.defId); triggerRelics('bossKill', { enemy: e }); updateGrowth(true); }
   if (e.defId === 'mirror_twins') {
@@ -951,6 +1101,7 @@ arr(r.relics).slice().forEach(function (id) {
 var def = relicDefOf(id);
 if (!def || def.trigger!== trigger) return;
 var p = def.params || {};
+if (p.passive) return; // passive relics apply inline (e.g. Broken Sun)
 if (!b && (p.oncePerRun || p.once)) {
 r.relicRunCounters = r.relicRunCounters || {};
 if (r.relicRunCounters[id]) return;
@@ -1151,6 +1302,9 @@ var e = { uid: uid(), defId: def.id, boss:!!boss, tier: tier, hp: hp, maxHp: hp,
 statuses: {}, intent: null, phase: 1, charge: 0, dead: false, lastMove: null, moveStreak: 0,
 finalBoss:!!(def.final || def.finalBoss)};
 metaSet('enemiesSeen', def.id);
+S.meta.stats.enemyStats = S.meta.stats.enemyStats || {};
+var es = S.meta.stats.enemyStats[def.id] || (S.meta.stats.enemyStats[def.id] = { seen: 0, defeated: 0 });
+es.seen++;
 return e;
 }
 function chapterPool(tier) {
@@ -1178,8 +1332,19 @@ enemies.push(twinB);
 } else if (nodeType === 'boss') {
 var bosses = arr(D().bosses).filter(function (x) { return x.chapter === r.chapter + 1;});
 if (!bosses.length) bosses = arr(D().bosses);
-var bd = r.chapter === 3? (bosses.filter(function (x) { return x.final || x.finalBoss;})[0] || bosses[bosses.length - 1]): pick(bosses);
+var bd;
+if (r.chapter === 3) {
+  // Chapter boss first, then the final boss (M-015): both are reachable and
+  // killable in one run, so Boss Hunter (all 8) is attainable (M-520).
+  var finalBd = bosses.filter(function (x) { return x.final || x.finalBoss;})[0] || bosses[bosses.length - 1];
+  var chapterBd = bosses.filter(function (x) { return x !== finalBd;})[0] || finalBd;
+  bd = r.finalBossStage ? finalBd : chapterBd;
+} else bd = pick(bosses);
 enemies = [makeEnemy(bd, 'boss', true)];
+if (r.chapter === 3 && !r.finalBossStage) {
+  // Chapter boss is tuned as the gate to the final boss, not a second final.
+  enemies[0].hp = enemies[0].maxHp = Math.round(enemies[0].maxHp * 0.85);
+}
 r.bossesSeen.push(bd.id);
 } else if (nodeType === 'elite') {
 var ep = chapterPool('elite');
@@ -1281,7 +1446,7 @@ var move = weightedPick(pool, function (m) { return m.weight || 1;});
 if (e.finalBoss && (e.phase || 1) >= 2) {
   e.phaseTurns = (e.phaseTurns || 0) + 1;
   var meteor = moves.filter(function (m) { return /meteor/.test(m.id || ''); })[0];
-  if (meteor && e.phaseTurns % 3 === 0) move = meteor;
+  if (meteor && e.phaseTurns % ((e.phase || 1) >= 4 ? 2 : 3) === 0) move = meteor;
 }
 if (move === e.lastMove) e.moveStreak++; else { e.lastMove = move; e.moveStreak = 1;}
 var sc = scaling();
@@ -1341,7 +1506,13 @@ return { uid: e.uid, name: holderName(e), intent: e.intent, damage: dmg,
 // Summon interception is the one genuinely uncertain part: flag it, never
 // present the total as exact while summons may absorb hits (M-191).
 unknown:!e.intent || e.intent.intent === 'unknown' || (hitsPlayer && b.summons.length > 0),
-nextDamage: e.intent && e.intent.intent === 'charge'? (e.intent.dmg || 0): 0,
+nextDamage: (function () {
+  if (!e.intent || e.intent.intent !== 'charge') return 0;
+  var nv = (e.intent.dmg || 0) + (e.statuses.strength || 0) + (e.guardBonus || 0);
+  if ((e.statuses.weak || 0) > 0) nv = Math.floor(nv * 0.75);
+  if ((b.statuses.vulnerable || 0) > 0) nv = Math.floor(nv * 1.5);
+  return Math.max(0, nv);
+})(),
 phase: e.phase || 1, resistAttr: e.resistAttr || null, law: e.law || null};
 });
 var total = per.reduce(function (s, x) { return s + x.damage;}, 0);
@@ -1473,9 +1644,14 @@ if (charCls() === 'dawn' && (b.resource.resolve || 0) > 0) { gainResource('resol
 }
 if (hasPower('moonlit_rhythm') && cost === 0 &&!b.flags.moonRhythmUsed) { b.flags.moonRhythmUsed = true; drawCards(powerCount('moonlit_rhythm')); }
 opts.wildAttr = wildAttr;
+S.meta.stats.cardUse = S.meta.stats.cardUse || {};
+var cuPlay = S.meta.stats.cardUse[def.id] || (S.meta.stats.cardUse[def.id] = { played: 0, damage: 0 });
+cuPlay.played++;
+b.flags.currentCardId = def.id;
 var ctx = { def: def, inst: inst, targetUid: targetUid, cost: cost, isDefense: isDefense, opts: opts};
 if (opts.retainUid) { b.flags.retainUids = b.flags.retainUids || []; b.flags.retainUids.push(opts.retainUid); }
 cardFx(inst).forEach(function (f) { if (!b.over) applyFx(f, ctx);});
+b.flags.currentCardId = null;
 if ((def.type === 'power' || def.type === 'ritual') &&!cardFx(inst).some(function (f) { return f.k === 'power';})) addPower(def.id);
 // destination pile
 var kw = def.kw || [];
@@ -1526,7 +1702,7 @@ var def = ctx.def || {};
 function targets() { return resolveTargets(def.target? def: { target: f.t === 'all'? 'all': 'enemy'}, ctx.targetUid);}
 function hitAll(amount, hits) {
 var list = def.target === 'all'? aliveEnemies().slice(): targets();
-var dmgOpts = { type: 'attack', attr: def.attr === 'wild'? (ctx.opts && ctx.opts.wildAttr): def.attr };
+var dmgOpts = { type: 'attack', regular: def.type === 'attack', fromAttackCard: def.type === 'attack', attr: def.attr === 'wild'? (ctx.opts && ctx.opts.wildAttr): def.attr };
 if (def.target === 'random') {
 for (var i = 0; i < (hits || 1); i++) { var t = pick(aliveEnemies()); if (t) dealDamage('player', t, amount, dmgOpts);}
 return;
@@ -1556,7 +1732,7 @@ var have = b.resource[f.r] || 0;
 var spend = f.all? have: Math.min(have, f.cap || have);
 gainResource(f.r, -spend);
 var amount = Math.max(f.min || 0, spend * (f.per || 1)) + bonus;
-if (def.target === 'all') aliveEnemies().slice().forEach(function (e) { dealDamage('player', e, amount, { type: 'attack'});});
+if (def.target === 'all') aliveEnemies().slice().forEach(function (e) { dealDamage('player', e, amount, { type: 'attack', regular: def.type === 'attack', fromAttackCard: def.type === 'attack', attr: def.attr });});
 else hitAll(amount, 1);
 break;
 }
@@ -1610,7 +1786,7 @@ shuffle(b.draw); log('card', 'Found a card in your draw pile and shuffled');
 break;
 }
 case 'nextCost': b.flags.costDiscountNext = (b.flags.costDiscountNext || 0) + (f.n || 1); log('card', 'Next card costs -' + (f.n || 1)); break;
-case 'constellation': fillConstellation(f.attr); break;
+case 'constellation': fillConstellation(f.attr === 'wild' ? (ctx.opts && ctx.opts.wildAttr) : f.attr); break;
 case 'addCard': {
 var inst = { uid: uid(), id: f.id, up: false, costMod: 0};
 if (!cardDefOf(f.id)) break;
@@ -1634,23 +1810,48 @@ case 'shieldKeep': b.shieldKeepNext = f.n!= null? f.n: 0.5; log('card', 'Retain 
 default: log('card', 'Unknown effect ' + f.k);
 }
 }
-function usePotion(idx, targetUid) {
+function usePotion(idx, targetUid, wildAttr) {
 var r = S.run, b = S.battle;
-if (!r ||!b || b.over) return { ok: false, reason: 'Cannot use potions right now'};
+if (!r) return { ok: false, reason: 'Cannot use potions right now'};
 var id = r.potions[idx];
 var def = potionDefOf(id);
 if (!def) return { ok: false, reason: 'Potion does not exist'};
+var needsWild = arr(def.fx).some(function (f) { return f.k === 'constellation' && f.attr === 'wild'; });
+if (needsWild && ATTRS.indexOf(wildAttr) < 0)
+  return { ok: false, reason: 'choose_wild', needWild: true }; // never wasted, never random
+if (!b || b.over) {
+  // Out of combat only a pure healing potion is usable (e.g. at camp).
+  var healOnly = arr(def.fx).length && arr(def.fx).every(function (f) { return f.k === 'heal'; });
+  if (!healOnly) return { ok: false, reason: 'This potion can only be used in combat' };
+  if (r.hp >= r.maxHp) return { ok: false, reason: 'Already at full HP' };
+  r.potions.splice(idx, 1);
+  r.stats.potionsUsed++; metaStat('potionsUsed');
+  arr(def.fx).forEach(function (f) { healPlayer(f.n || 0, def.name); });
+  chronicle('Used potion: ' + (def.name || id));
+  checkAchievements(); saveRun();
+  return { ok: true };
+}
 r.potions.splice(idx, 1);
 r.stats.potionsUsed++; metaStat('potionsUsed');
 log('potion', 'Used potion');
 fxq('potion', targetUid || 'player', 1, def.cn || def.name, '#5ecf9b'); sfx('potion');
 arr(def.fx).forEach(function (f) {
-applyFx(f, { def: { target: def.target || (f.t === 'all'? 'all': 'enemy'), type: 'skill', attr: def.attr}, targetUid: targetUid, isDefense: f.k === 'block'});
+applyFx(f, { def: { target: def.target || (f.t === 'all'? 'all': 'enemy'), type: 'skill', attr: def.attr},
+  targetUid: targetUid, isDefense: f.k === 'block', opts: { wildAttr: wildAttr } });
 });
 if (def.attr && ATTRS.indexOf(def.attr) >= 0 &&!arr(def.fx).some(function (f) { return f.k === 'constellation';})) fillConstellation(def.attr);
 triggerRelics('potionUse', {});
 checkBattleEnd(); checkAchievements(); saveRun();
 return { ok: true};
+}
+
+function discardPotion(idx) {
+var r = S.run;
+if (!r || !r.potions[idx]) return { ok: false, reason: 'Potion does not exist' };
+var id = r.potions.splice(idx, 1)[0];
+chronicle('Discarded potion: ' + ((potionDefOf(id) || {}).name || id));
+saveRun();
+return { ok: true, id: id };
 }
 
 /* ---------------- turn flow (§11) ---------------- */
@@ -1715,6 +1916,8 @@ function toggleRetainChoice(uid) {
     return { ok: true, chosen: false, budget: info.budget, used: b.flags.retainChoices.length };
   }
   var def = cardDef(inst), kw = (def && def.kw) || [];
+  if (kw.indexOf('ethereal') >= 0)
+    return { ok: false, reason: 'Ethereal cards exhaust at end of turn and cannot be retained' };
   if (b.flags.retainAll || kw.indexOf('retain') >= 0 ||
       arr(b.flags.retainUids).indexOf(uid) >= 0)
     return { ok: false, reason: 'Already retained for free; no budget needed' };
@@ -1759,7 +1962,8 @@ var retainChoices = retainInfo().chosen; // pruned to cards still in hand
 var kept = [], rest = [];
 b.hand.forEach(function (inst, handIdx) {
 var def = cardDef(inst), kw = (def && def.kw) || [];
-if (b.flags.retainAll || kw.indexOf('retain') >= 0 || retainUids.indexOf(inst.uid) >= 0) kept.push(inst);
+if (kw.indexOf('ethereal') < 0 &&
+    (b.flags.retainAll || kw.indexOf('retain') >= 0 || retainUids.indexOf(inst.uid) >= 0)) kept.push(inst);
 else rest.push({ inst: inst, handIdx: handIdx });
 });
 // Player-designated cards are kept first, in pick order, each consuming
@@ -1774,7 +1978,9 @@ return false;
 });
 designated.forEach(function (x) {
 if (!x) return;
-if (retainBudget > 0) { retainBudget--; kept.push(x.inst); }
+var dkw = (cardDef(x.inst) && cardDef(x.inst).kw) || [];
+if (dkw.indexOf('ethereal') >= 0) rest.push(x);
+else if (retainBudget > 0) { retainBudget--; kept.push(x.inst); }
 else rest.push(x);
 });
 // Leftover budget keeps the highest-cost cards (ties: leftmost in hand).
@@ -1783,8 +1989,8 @@ return (cardCost(y.inst) - cardCost(x.inst)) || (x.handIdx - y.handIdx);
 });
 rest.forEach(function (x) {
 var inst = x.inst, def = cardDef(inst), kw = (def && def.kw) || [];
-if (retainBudget > 0) { retainBudget--; kept.push(inst);}
-else if (kw.indexOf('ethereal') >= 0) { b.exhaust.push(inst); onExhaust();}
+if (kw.indexOf('ethereal') >= 0) { b.exhaust.push(inst); onExhaust();}
+else if (retainBudget > 0) { retainBudget--; kept.push(inst);}
 else b.discard.push(inst);
 });
 b.hand = kept;
@@ -1837,7 +2043,7 @@ if (e.finalBoss) {
   // Rotating resistance is the phase-1 Cosmic Order mechanic (M-429).
   e.resistAttr = (e.phase || 1) === 1? ATTRS[(b.turn - 1) % ATTRS.length]: null;
   if (e.resistAttr) log('boss', holderName(e) + ' resistance rotates to ' + e.resistAttr);
-  if ((e.phase || 1) >= 3 && (e.finalBuff || 0) < 3) {
+  if ((e.phase || 1) >= 3 && (e.finalBuff || 0) < ((e.phase || 1) >= 4 ? 5 : 3)) {
     e.finalBuff = (e.finalBuff || 0) + 1; applyStatus(e, 'strength', 1);
     log('boss', 'The Final Elegy swells (endgame buff ' + e.finalBuff + '); Resonance weakens it');
   }
@@ -2074,7 +2280,7 @@ var cards, relicChoices = [], potion = null;
 if (nodeType === 'boss') {
 gold = ri(75, 125);
 cards = rollRewardCards(3, 6);
-for (var i = 0; i < 3; i++) { var id = randomRelicId(true); if (id && relicChoices.indexOf(id) < 0) relicChoices.push(id);}
+relicChoices = randomRelicIds(3, true);
 if (rnd() < 0.7) potion = randomPotionId();
 } else if (nodeType === 'elite') {
 gold = Math.round(gold * 1.9);
@@ -2095,12 +2301,14 @@ rw.claimed.gold = true; gainGold(rw.gold, 'Loot', { combatGold: rw.nodeType }); 
 }
 function takeRewardCard(id) {
 var rw = S.reward; if (!rw || rw.claimed.card) return { ok: false, reason: 'Selected'};
+if (id && arr(rw.cards).indexOf(id) < 0) return { ok: false, reason: 'Card is not among the rewards'};
 rw.claimed.card = true;
 if (id) addCardToDeck(id);
 saveRun(); return { ok: true};
 }
 function takeRewardRelic(id) {
 var rw = S.reward; if (!rw || rw.claimed.relic) return { ok: false, reason: 'Selected'};
+if (id && arr(rw.relicChoices).indexOf(id) < 0) return { ok: false, reason: 'Relic is not among the rewards'};
 rw.claimed.relic = true;
 if (id) gainRelic(id);
 saveRun(); return { ok: true};
@@ -2117,6 +2325,14 @@ if (rw &&!rw.claimed.gold) claimRewardGold();
 var wasBoss = rw && rw.nodeType === 'boss';
 S.reward = null; S.battle = null;
 if (wasBoss) {
+if (r.chapter >= 3 && !r.finalBossStage) {
+  r.finalBossStage = true;
+  S.reward = null; S.battle = null;
+  healPlayer(Math.round(r.maxHp * 0.5), 'Respite before the Final Requiem');
+  chronicle('The Fallen Celestial falls. The Final Requiem awaits.');
+  startBattle('boss', {});
+  return { ok: true, finalBoss: true };
+}
 if (r.chapter >= 3) { finishRun(true); return { ok: true, victory: true};}
 nextChapter();
 return { ok: true, nextChapter: true};
@@ -2142,7 +2358,7 @@ return r.chapter;
 function pricePairFor(kind, def) {
 var sc = scaling(), base;
 if (kind === 'card') base = { common: ri(35, 55), uncommon: ri(55, 85), rare: ri(90, 130), legendary: ri(140, 190)}[def.rarity] || 50;
-else if (kind === 'relic') base = (def.cat === 'boss' || def.cat === 'special')? ri(180, 250): ri(120, 170);
+else if (kind === 'relic') base = (def.cat === 'boss' || def.cat === 'special' || def.rarity === 'rare' || def.rarity === 'legendary')? ri(180, 250): ri(120, 170);
 else base = ri(25, 60);
 return { price: Math.max(5, Math.round(base * sc.price * (1 - shopDiscount()))),
          base: Math.max(5, Math.round(base * sc.price)) };
@@ -2167,11 +2383,10 @@ var pair = pricePairFor('card', cardDefOf(id));
 shop.prices['card:' + i] = pair.price; shop.basePrices['card:' + i] = pair.base;
 });
 var relicCount = kind === 'alchemy'? 1: ri(3, 4);
-for (var i = 0; i < relicCount; i++) {
-var rid = randomRelicId(false);
-if (rid && shop.relics.indexOf(rid) < 0) { shop.relics.push(rid); var rpair = pricePairFor('relic', relicDefOf(rid));
-shop.prices['relic:' + (shop.relics.length - 1)] = rpair.price; shop.basePrices['relic:' + (shop.relics.length - 1)] = rpair.base;}
-}
+randomRelicIds(relicCount, false).forEach(function (rid) {
+shop.relics.push(rid); var rpair = pricePairFor('relic', relicDefOf(rid));
+shop.prices['relic:' + (shop.relics.length - 1)] = rpair.price; shop.basePrices['relic:' + (shop.relics.length - 1)] = rpair.base;
+});
 var potionCount = kind === 'alchemy'? 4: ri(2, 4);
 for (var j = 0; j < potionCount; j++) {
 var pid = randomPotionId();
@@ -2241,13 +2456,45 @@ if (service === 'transform') {
 if (r.gold < shop.transformPrice) return { ok: false, reason: 'Not enough gold'};
 var inst = r.deck.filter(function (c) { return c.uid === cardUid;})[0];
 if (!inst) return { ok: false, reason: 'Card is not in your deck'};
-var replacement = pick(rewardPool());
+var replacement = pick(rewardPool().filter(function (k) { return k.id !== inst.id; }));
 if (!replacement) return { ok: false, reason: 'No card available to transform'};
 spendGold(shop.transformPrice, true);
 recordShopDiscountSaving(shop.transformPrice, shop.basePrices ? shop.basePrices.transform : undefined);
 inst.id = replacement.id; inst.up = false;
 chronicle('Card transformed: ' + (replacement.cn || replacement.name));
 saveRun(); return { ok: true, card: replacement.id};
+}
+if (service === 'brew' || service === 'exchange' || service === 'expandSlots') {
+if (shop.kind !== 'alchemy') return { ok: false, reason: 'Only the Alchemy Workshop offers this'};
+if (service === 'brew') {
+  if (shop.brewed) return { ok: false, reason: 'Already brewed here'};
+  if (r.potions.length >= (r.potionSlots || 3)) return { ok: false, reason: 'Potion slots full'};
+  if (!spendGold(35, true)) return { ok: false, reason: 'Not enough gold'};
+  shop.brewed = true;
+  var brewed = randomPotionId(); gainPotion(brewed);
+  chronicle('Brewed potion: ' + ((potionDefOf(brewed) || {}).name || brewed));
+  checkAchievements(); saveRun();
+  return { ok: true, price: 35, potion: brewed };
+}
+if (service === 'exchange') {
+  var idxs = Array.isArray(cardUid) ? cardUid : String(cardUid || '').split(',').map(Number);
+  if (idxs.length !== 2 || idxs[0] === idxs[1] || !r.potions[idxs[0]] || !r.potions[idxs[1]])
+    return { ok: false, reason: 'Choose two different potions to exchange' };
+  var given = idxs.map(function (i) { return r.potions[i]; });
+  idxs.slice().sort(function (a, b2) { return b2 - a; }).forEach(function (i) { r.potions.splice(i, 1); });
+  var fresh = pick(potionPool().filter(function (pp) { return given.indexOf(pp.id) < 0; })) || pick(potionPool());
+  if (fresh) gainPotion(fresh.id);
+  chronicle('Exchanged two potions for ' + ((fresh && fresh.name) || 'a new potion'));
+  saveRun();
+  return { ok: true, potion: fresh && fresh.id };
+}
+if (shop.slotExpanded) return { ok: false, reason: 'Potion belt already expanded here'};
+if ((r.potionSlots || 3) >= 5) return { ok: false, reason: 'Potion belt is at maximum size'};
+if (!spendGold(120, true)) return { ok: false, reason: 'Not enough gold'};
+shop.slotExpanded = true; r.potionSlots = (r.potionSlots || 3) + 1;
+chronicle('Potion slots expanded to ' + r.potionSlots);
+saveRun();
+return { ok: true, price: 120, potionSlots: r.potionSlots };
 }
 return { ok: false, reason: 'Unknown service'};
 }
@@ -2278,8 +2525,15 @@ var curse = r.deck.filter(function (c) { var d = cardDefOf(c.id); return d && d.
 if (!curse) return { ok: false, reason: 'No Curse cards in your deck'};
 removeCard(curse.uid); result.text = 'Cleansed a Curse card';
 } else if (action === 'study') {
-var id = rollRewardCards(1, 2)[0];
-if (id) { addCardToDeck(id); result.card = id;}
+// Optional attribute argument: study a specific element's charts (M-454).
+var studyId = null;
+if (cardUid && ATTRS.indexOf(cardUid) >= 0) {
+  var attrPool = rewardPool().filter(function (k) { return k.attr === cardUid; });
+  var attrPick = pick(attrPool); studyId = attrPick && attrPick.id;
+}
+if (!studyId) studyId = rollRewardCards(1, 2)[0];
+if (studyId) { addCardToDeck(studyId); result.card = studyId;
+  result.text = 'Studied the star-charts: gained ' + ((cardDefOf(studyId) || {}).name || studyId); }
 } else if (action === 'brew') {
 var pid = randomPotionId();
 if (!pid ||!gainPotion(pid)) return { ok: false, reason: 'Potion slots full'};
@@ -2314,33 +2568,37 @@ var r = S.run, out = [];
 if (!f ||!f.k) return out;
 switch (f.k) {
 case 'heal': out.push('Restored ' + healPlayer(f.n || 0, why) + ' HP'); break;
-case 'gold': out.push('Gold ' + (gainGold(f.n || 0) >= 0? '+': '') + (f.n || 0)); break;
+case 'gold': { var gg = gainGold(f.n || 0); out.push('Gold ' + (gg >= 0? '+': '') + gg); break; }
 case 'goldRisk': {
 var win = rnd() < (f.chance!= null? f.chance: 0.5);
 if (win) { gainGold(f.win || f.n || 80); out.push('Fortune smiles: +' + (f.win || f.n || 80) + ' gold');}
 else { var lost = Math.min(r.gold, f.lose || 40); r.gold -= lost; out.push('Fortune frowns: -' + lost + ' gold');}
 break;
 }
-case 'cardReward': { var id = f.id || rollRewardCards(1, f.bonus || 1)[0]; if (id) { addCardToDeck(id); out.push('Gained a card');} break;}
-case 'relic': { var rid = f.id || randomRelicId(!!f.boss); if (rid && gainRelic(rid)) out.push('Gained a relic'); else { gainGold(50); out.push('Relic converted into 50 gold');} break;}
+case 'cardReward': { var id = f.id || rollRewardCards(1, f.bonus || 1)[0]; if (id) { addCardToDeck(id); out.push('Gained card: ' + ((cardDefOf(id) || {}).name || id));} break;}
+case 'relic': { var rid = f.id || randomRelicId(!!f.boss); if (rid && gainRelic(rid)) out.push('Gained relic: ' + ((relicDefOf(rid) || {}).name || rid)); else { gainGold(50); out.push('Relic converted into gold');} break;}
 case 'potion': { var pn = Math.max(1, f.n || 1), pg = 0; for (var pi = 0; pi < pn; pi++) { var pid = f.id || randomPotionId(); if (pid && gainPotion(pid)) pg++; } out.push(pg ? ('Gained ' + pg + (pg > 1 ? ' potions' : ' potion')) : 'Potion slots full'); break;}
 case 'curse': { var cid = f.id || curseCardId(); if (cid) { addCardToDeck(cid); triggerRelics('curseGained', {}); out.push('Cursed: added to your deck');} break;}
 case 'upgrade': {
-var cands = r.deck.filter(function (c) { return!c.up;});
+var cands = r.deck.filter(function (c) { var d = cardDefOf(c.id); return !c.up && d && d.type !== 'curse' && d.type !== 'status';});
 var c = f.uid? r.deck.filter(function (x) { return x.uid === f.uid;})[0]: pick(cands);
-if (c && upgradeCard(c.uid).ok) out.push('Upgraded');
+if (c && upgradeCard(c.uid).ok) out.push('Upgraded ' + ((cardDefOf(c.id) || {}).name || c.id));
 break;
 }
 case 'remove': {
+// Purification removes a Curse first, then Status/Corrupted, then a starter.
 var target = f.uid? r.deck.filter(function (x) { return x.uid === f.uid;})[0]
-: pick(r.deck.filter(function (c) { var d = cardDefOf(c.id); return d && d.rarity === 'starter';})) || pick(r.deck);
-if (target && removeCard(target.uid).ok) out.push('Removed');
+: r.deck.filter(function (c) { var d = cardDefOf(c.id); return d && d.type === 'curse';})[0]
+|| r.deck.filter(function (c) { var d = cardDefOf(c.id); return d && (d.type === 'status' || d.rarity === 'corrupted');})[0]
+|| pick(r.deck.filter(function (c) { var d = cardDefOf(c.id); return d && d.rarity === 'starter';})) || pick(r.deck);
+if (target && removeCard(target.uid).ok) out.push('Removed ' + ((cardDefOf(target.id) || {}).name || target.id));
 break;
 }
 case 'maxHp': r.maxHp += f.n || 0; if ((f.n || 0) > 0) r.hp += f.n; r.hp = Math.min(r.hp, r.maxHp); out.push('Max HP ' + ((f.n || 0) >= 0? '+': '') + (f.n || 0)); break;
 case 'damage': r.hp -= f.n || 0; out.push('Lost ' + (f.n || 0) + ' HP'); if (r.hp <= 0) { r.hp = 0; finishRun(false);} break;
-case 'blessing': r.nextBattleBuff = { block: f.block || 10, strength: f.strength || 0, energy: f.energy || 0, draw: f.draw || 0}; out.push('Gained a Stellar Blessing (takes effect next battle)'); break;
+case 'blessing': r.nextBattleBuff = { block: f.block || 0, strength: f.strength || 0, energy: f.energy || 0, draw: f.draw || 0}; out.push('Gained a Stellar Blessing (takes effect next battle)'); break;
 case 'constellation': r.pendingConstellation = arr(f.attrs).slice(0, 2); out.push('Astral Track preset for next battle'); break;
+case 'reveal': if (r.map) r.map.nodes.forEach(function (nd) { nd.revealed = true; }); out.push('Hidden routes revealed on the star chart'); break;
 case 'potionSlot': r.potionSlots = (r.potionSlots || 3) + 1; out.push('Potion slots +1'); break;
 default: out.push('A mysterious power surges');
 }
@@ -2363,7 +2621,7 @@ if (choice.req) {
 }
 if (choice.costGold) spendGold(choice.costGold);
 var texts = [];
-arr(choice.fx).forEach(function (f) { texts = texts.concat(applyRunFx(f, def.cn || def.name));});
+arr(choice.fx).forEach(function (f) { if (!r.finished) texts = texts.concat(applyRunFx(f, def.cn || def.name)); });
 ev.resolved = true;
 ev.result = texts.join('; ') || choice.result || 'The stars remain silent.';
 r.eventsSeen.push(def.id); r.stats.events++;
@@ -2384,7 +2642,9 @@ var rid = randomRelicId(tier === 'legend');
 var gotRelic = rid? gainRelic(rid): false;
 var pid = rnd() < 0.6? randomPotionId(): null;
 var gotPotion = pid? gainPotion(pid): false;
-p.result = { gold: gold, relic: gotRelic? rid: null, potion: gotPotion? pid: null, tier: tier};
+var cardId = tier === 'legend' ? rollRewardCards(1, 4)[0] : null;
+if (cardId) addCardToDeck(cardId);
+p.result = { gold: gold, relic: gotRelic? rid: null, potion: gotPotion? pid: null, card: cardId, tier: tier};
 sfx('treasure'); checkAchievements(); saveRun();
 return { ok: true, result: p.result};
 }
@@ -2398,7 +2658,8 @@ if (action === 'upgrade') { var res = upgradeCard(arg); if (!res.ok) return res;
 else if (action === 'transform') {
 var inst = r.deck.filter(function (c) { return c.uid === arg;})[0];
 if (!inst) return { ok: false, reason: 'Card is not in your deck'};
-var rep = pick(rewardPool()); if (!rep) return { ok: false, reason: 'No card available to transform'};
+var rep = pick(rewardPool().filter(function (k) { return k.id !== inst.id; }));
+if (!rep) return { ok: false, reason: 'No card available to transform'};
 inst.id = rep.id; inst.up = false; out.card = rep.id;
 } else if (action === 'copy') {
 var src = r.deck.filter(function (c) { return c.uid === arg;})[0];
@@ -2446,16 +2707,18 @@ difficulty: r.difficulty, deckSize: r.deck.length, relics: r.relics.length,
 resonances: r.stats.resonances, elapsed: r.elapsed};
 S.meta.history.unshift(entry);
 S.meta.history = S.meta.history.slice(0, 60);
-metaStat(win? 'wins': 'losses');
-if (win) {
-S.meta.stats.winsByChar = S.meta.stats.winsByChar || {};
-S.meta.stats.winsByChar[charCls()] = (S.meta.stats.winsByChar[charCls()] || 0) + 1;
-S.meta.stats.maxAscensionWin = Math.max(S.meta.stats.maxAscensionWin || 0, r.ascension || 0);
-S.meta.unlocks.ascension = Math.max(S.meta.unlocks.ascension || 0, Math.min(10, (r.ascension || 0) + 1));
 if (r.mode === 'daily') S.meta.stats.dailyBest = Math.max(S.meta.stats.dailyBest || 0, score);
-if (r.deck.length <= 12) metaStat('smallDeckWins');
-if (r.deck.length >= 35) metaStat('bigDeckWins');
-if (!r.stats.shopSpent) metaStat('frugalWins');
+if (r.mode !== 'custom') { // custom scores are tracked separately (M-540)
+  metaStat(win? 'wins': 'losses');
+  if (win) {
+    S.meta.stats.winsByChar = S.meta.stats.winsByChar || {};
+    S.meta.stats.winsByChar[charCls()] = (S.meta.stats.winsByChar[charCls()] || 0) + 1;
+    S.meta.stats.maxAscensionWin = Math.max(S.meta.stats.maxAscensionWin || 0, r.ascension || 0);
+    S.meta.unlocks.ascension = Math.max(S.meta.unlocks.ascension || 0, Math.min(10, (r.ascension || 0) + 1));
+    if (r.deck.length <= 12) metaStat('smallDeckWins');
+    if (r.deck.length >= 35) metaStat('bigDeckWins');
+    if (!r.stats.shopSpent) metaStat('frugalWins');
+  }
 }
 S.screen = win? 'victory': 'gameover';
 S.pending = { kind: 'settlement', win:!!win, score: score, entry: entry};
@@ -2555,7 +2818,7 @@ return newly;
 }
 function buildStats() {
 var r = S.run;
-var out = { total: 0, types: {}, attrs: {}, rarities: {}, avgCost: 0, upgraded: 0, tags: []};
+var out = { total: 0, types: {}, attrs: {}, rarities: {}, avgCost: 0, upgraded: 0, tags: [], defense: 0, curses: 0 };
 if (!r) return out;
 var costSum = 0;
 r.deck.forEach(function (inst) {
@@ -2564,7 +2827,10 @@ out.total++;
 out.types[def.type] = (out.types[def.type] || 0) + 1;
 out.attrs[def.attr || 'none'] = (out.attrs[def.attr || 'none'] || 0) + 1;
 out.rarities[def.rarity] = (out.rarities[def.rarity] || 0) + 1;
-costSum += Math.max(0, def.cost || 0);
+var effCost = inst.up && def.up && def.up.cost != null ? def.up.cost : def.cost;
+costSum += Math.max(0, effCost || 0);
+if (arr(inst.up && def.up && def.up.fx ? def.up.fx : def.fx).some(function (f) { return f.k === 'block' || f.k === 'blockPerResource'; })) out.defense++;
+if (def.type === 'curse') out.curses++;
 if (inst.up) out.upgraded++;
 });
 out.avgCost = out.total? Math.round((costSum / out.total) * 100) / 100: 0;
@@ -2599,14 +2865,23 @@ var def = cardDef(inst);
 if (def && ATTRS.indexOf(def.attr) >= 0 &&!seen[def.attr]) {
 seen[def.attr] = true;
 var res = previewResonance(def.attr);
-if (res) hints.push('Playing a ' + def.attr + ' card can trigger it');
+if (res) hints.push('Playing a ' + def.attr + ' card triggers ' + res.name + ': ' + res.text);
 }
 });
 }
 var lowest = aliveEnemies().sort(function (x, y) { return x.hp - y.hp;})[0];
 var bestDmg = 0;
 b.hand.forEach(function (inst) {
-if (canPlay(inst).ok) cardFx(inst).forEach(function (f) { if (f.k === 'dmg') bestDmg = Math.max(bestDmg, f.n * (f.hits || 1));});
+if (!canPlay(inst).ok) return;
+var cdef = cardDef(inst);
+cardFx(inst).forEach(function (f) {
+  if (f.k !== 'dmg') return;
+  var v = f.n + (b.statuses.strength || 0) + (b.statuses.focus || 0);
+  if ((b.statuses.weak || 0) > 0) v = Math.floor(v * 0.75);
+  if (lowest && (lowest.statuses.vulnerable || 0) > 0) v = Math.floor(v * 1.5);
+  if (lowest && lowest.resistAttr && cdef && cdef.attr === lowest.resistAttr) v = Math.floor(v * 0.5);
+  bestDmg = Math.max(bestDmg, Math.max(0, v) * (f.hits || 1) + (lowest ? (lowest.statuses.mark || 0) : 0));
+});
 });
 if (lowest && bestDmg >= lowest.hp + lowest.block) hints.push('You can defeat this turn: ' + holderName(lowest));
 if (r.hp <= r.maxHp * 0.3) hints.push('HP critical; prioritize Block and healing');
@@ -2655,7 +2930,7 @@ if (i % 2 === 0) S.meta.achievements[a.id] = '2026-12-12T00:00:00.000Z';});
 S.screen = 'ach'; return S;
 }
 if (kind === 'boss') {
-r.chapter = 3; r.map = genMap(3);
+r.chapter = 3; r.map = genMap(3); r.finalBossStage = true; // screenshot: final boss
 startBattle('boss', {});
 enrichBattleForShot();
 return S;
@@ -2856,7 +3131,7 @@ exportSave: exportSave, importSave: importSave,
 newRun: newRun, customRun: customRun, dailySeed: dailySeed,
 genMap: genMap, availableNodes: availableNodes, enterNode: enterNode, leaveRoom: leaveRoom,
 startBattle: startBattle, cardDef: cardDef, cardCost: cardCost, canPlay: canPlay,
-playCard: playCard, endTurn: endTurn, usePotion: usePotion, drawCards: drawCards,
+playCard: playCard, endTurn: endTurn, usePotion: usePotion, discardPotion: discardPotion, drawCards: drawCards,
 retainInfo: retainInfo, toggleRetainChoice: toggleRetainChoice, setRetainChoices: setRetainChoices,
 resonanceFor: resonanceFor, previewResonance: previewResonance, possibleResonances: possibleResonances,
 resonances: RESONANCES,
