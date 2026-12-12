@@ -2627,3 +2627,459 @@ body.enemy-phase .intent-row{border-color:rgba(217,77,88,.85);background:linear-
 .game-sub{display:none}
 .potion-panel .shop-item{padding-bottom:16px}
 .potion-panel .shop-item .btn{position:relative;z-index:2;margin-bottom:2px}
+
+/* ===== Round 16 (v27a): reference-image palace palette =====
+   Deep burgundy-brown palace, stained-glass jewel panes, molten-gold
+   trim, red carpet with gold pattern, emerald tapestries, warm candle
+   glow, ivory-silver plates, dark brown-black panels with gold borders,
+   warm brown-gold card faces. Ratio target burg/coffee/gold/ivory/
+   accent = 50/20/15/8/7. English only; no large blue/cyan areas. */
+
+/* --- panels: dark brown-black + gold border + candle glow --- */
+.panel{background:
+ radial-gradient(120% 60% at 50% -12%,rgba(244,166,60,.16),transparent 62%),
+ linear-gradient(168deg,rgba(46,26,28,.98),rgba(33,18,24,.98) 58%,rgba(24,13,18,.98));
+ border:1.5px solid rgba(198,154,80,.78);
+ box-shadow:inset 0 0 0 1px rgba(244,206,131,.14),inset 3px 0 0 rgba(77,155,115,.30),
+  inset 0 14px 22px rgba(244,166,60,.06),inset 0 -18px 26px rgba(0,0,0,.5)}
+.ptitle,.map-wrap .ptitle,.npc-stage.shop .ptitle{
+ background:linear-gradient(90deg,rgba(87,32,42,.92),rgba(57,25,35,.72) 64%,rgba(33,18,24,.25));
+ color:#f4ce83;text-shadow:0 1px 2px #000;border-bottom:2px solid rgba(198,154,80,.8)}
+.ptitle button{color:#f4ce83}
+.topbar{background:linear-gradient(180deg,#241419,#180d12);border-bottom:2px solid rgba(198,154,80,.75)}
+.hud{background:linear-gradient(180deg,#2e1a1c,#1d1116);border-color:rgba(198,154,80,.7)}
+.stat-cell,.chron-row,.tact-row,.obj-row,.mini-row,.kv{
+ background:linear-gradient(90deg,rgba(233,217,186,.13),rgba(233,217,186,.04) 74%,transparent);
+ border-radius:6px}
+.chip{background:linear-gradient(180deg,rgba(87,32,42,.92),rgba(41,23,30,.94));
+ border:1px solid rgba(198,154,80,.65)}
+.nameplate{background:linear-gradient(180deg,rgba(240,228,204,.34),rgba(57,25,35,.96) 34%,rgba(24,13,18,.97));
+ border:1.5px solid rgba(198,154,80,.8)}
+/* backdrop: warmer, deeper burgundy; candle pools low left/right */
+.scene-bg{filter:brightness(.93) saturate(1.06) hue-rotate(-5deg)}
+.scene-bg::after{background:
+ radial-gradient(26% 30% at 14% 82%,rgba(244,166,60,.22),transparent 70%),
+ radial-gradient(26% 30% at 86% 82%,rgba(244,166,60,.22),transparent 70%),
+ radial-gradient(90% 90% at 50% 40%,transparent 40%,rgba(33,18,24,.78) 100%)}
+/* hand zone: red carpet with gold diamond pattern */
+.bbottom{background:
+ repeating-linear-gradient(45deg,rgba(244,206,131,.055) 0 2px,transparent 2px 26px),
+ repeating-linear-gradient(-45deg,rgba(244,206,131,.055) 0 2px,transparent 2px 26px),
+ radial-gradient(70% 120% at 50% 0%,rgba(244,166,60,.14),transparent 60%),
+ linear-gradient(180deg,#571f2b,#3d1620 55%,#2a1018);
+ border-top:3px solid #c69a50;box-shadow:inset 0 2px 0 rgba(244,206,131,.55)}
+/* cards: warm brown-gold faces, cream text box (reference) */
+.card{background:linear-gradient(165deg,#e9b95e,#a87c3f 36%,#6b4632 74%,#50302d);
+ border:2.5px solid #c69a50;box-shadow:0 6px 16px rgba(0,0,0,.55),inset 0 0 0 1px rgba(255,233,168,.5)}
+.card .ctext{background:linear-gradient(180deg,rgba(247,239,219,.96),rgba(233,217,186,.92))}
+
+/* --- 1. char cards: figure larger + lower, decorated lower half --- */
+.char-card{background:
+ radial-gradient(circle,rgba(77,155,115,.85) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(217,77,88,.8) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(244,206,131,.9) 0 2.5px,transparent 3.5px),
+ radial-gradient(72% 30% at 50% 88%,rgba(244,206,131,.42),rgba(244,166,60,.16) 52%,transparent 76%),
+ repeating-radial-gradient(circle at 50% 96%,transparent 0 44px,rgba(198,154,80,.20) 45px 47px,transparent 48px 92px),
+ linear-gradient(90deg,rgba(38,84,58,.62) 0 24px,rgba(198,154,80,.55) 24px 27px,transparent 64px,
+  transparent calc(100% - 64px),rgba(198,154,80,.55) calc(100% - 27px) calc(100% - 24px),rgba(38,84,58,.62) calc(100% - 24px)),
+ radial-gradient(88% 46% at 50% 16%,rgba(240,228,204,.92) 0 34%,rgba(233,217,186,.55) 52%,transparent 74%),
+ radial-gradient(120% 36% at 50% 110%,rgba(24,13,18,.97) 42%,transparent 74%),
+ linear-gradient(180deg,#8a6a4e 0%,#6b4632 34%,#50302d 62%,#391923 100%);
+ background-size:118px 96px,142px 112px,64px 54px,auto,auto,auto,auto,auto,auto;
+ background-position:12px 62%,58px 74%,0 68%,0 0,0 0,0 0,0 0,0 0,0 0}
+.char-card .fig svg,.char-card .fig img{width:150%;height:112%;max-width:none;flex:none;
+ transform:translateY(7%) scale(1.22);transform-origin:50% 42%}
+.char-card.sel .fig svg,.char-card.sel .fig img{transform:translateY(7%) scale(1.26)}
+.char-card .fig::after{left:4%;right:4%;bottom:1.5%;height:13%;
+ background:radial-gradient(50% 100% at 50% 50%,rgba(244,206,131,.5),rgba(244,166,60,.18) 46%,rgba(0,0,0,.55) 78%,transparent)}
+.char-card .cinfo{margin-top:-46px;padding:30px 12px 17px;
+ background:
+  linear-gradient(180deg,transparent 0 12px,#c69a50 12px 15px,rgba(244,206,131,.85) 15px 17px,transparent 17px),
+  linear-gradient(180deg,transparent,rgba(57,25,35,.97) 36%,rgba(24,13,18,.99) 82%),
+  linear-gradient(180deg,transparent calc(100% - 7px),#c69a50 calc(100% - 7px) calc(100% - 4px),#8a5a24 calc(100% - 4px));
+ border-top:none}
+.char-card h3{color:#f7efdb}
+
+/* --- 2. map stage: burgundy wash, rose-window rings, jewel constellation --- */
+.map-stage{background:
+ radial-gradient(circle,rgba(57,25,35,.5) 0 2.5px,transparent 3.5px),
+ radial-gradient(circle,rgba(77,155,115,.75) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(217,77,88,.65) 0 3px,transparent 4px),
+ radial-gradient(circle at 50% 46%,transparent 0 116px,rgba(198,154,80,.55) 117px 121px,transparent 122px 166px,rgba(87,32,42,.4) 167px 171px,transparent 172px),
+ repeating-radial-gradient(circle at 50% 46%,transparent 0 56px,rgba(198,154,80,.16) 57px 59px,transparent 60px 114px),
+ linear-gradient(118deg,transparent 38%,rgba(244,206,131,.14) 47%,rgba(244,206,131,.05) 54%,transparent 64%),
+ radial-gradient(58% 52% at 50% 46%,transparent 52%,rgba(87,32,42,.42) 88%,rgba(57,25,35,.66) 100%),
+ radial-gradient(76% 62% at 50% 46%,rgba(247,239,219,.82) 0%,rgba(240,228,204,.46) 48%,transparent 80%),
+ linear-gradient(175deg,#8a6a4e 0%,#5d3a2c 54%,#391923 100%);
+ background-size:92px 76px,168px 132px,196px 150px,auto,auto,auto,auto,auto,auto;
+ background-position:0 0,34px 22px,88px 58px,0 0,0 0,0 0,0 0,0 0,0 0;
+ border:3px solid #c69a50}
+.map-stage .scene-bg{opacity:.30;filter:sepia(.22) brightness(1.02) saturate(.95)}
+.map-wrap .panel,.reward-rail .panel{background:
+ radial-gradient(120% 60% at 50% -12%,rgba(244,166,60,.14),transparent 62%),
+ linear-gradient(168deg,#2e1a1c,#211218 58%,#180d12)}
+
+/* --- 3. right-rail bottom small text: breathing room, no clipping --- */
+.panel{padding-bottom:11px}
+.tactbox{padding-bottom:13px}
+.tactbox .tact-row{line-height:1.34;padding:2.5px 4px}
+.tactbox .tact-row:last-child{margin-bottom:3px}
+.chapter-panel{padding-bottom:13px}
+.chapter-panel .mini-row{padding:1px 2px}
+.chapter-panel .mini-row:last-child{margin-bottom:3px}
+.title-right .panel{padding-bottom:11px}
+.reward-rail .panel{padding-bottom:11px}
+.bcol .panel:last-child{padding-bottom:12px}
+
+/* --- 4a. shop: burgundy shelves, dark panels (burgundy share up) --- */
+.npc-stage.shop .panel{background:
+ radial-gradient(120% 60% at 50% -12%,rgba(244,166,60,.14),transparent 62%),
+ linear-gradient(168deg,#2e1a1c,#211218 58%,#180d12)}
+.shop-item{background:
+ radial-gradient(75% 55% at 50% 30%,rgba(244,166,60,.20),transparent 70%),
+ repeating-linear-gradient(92deg,rgba(240,228,204,.045) 0 9px,transparent 9px 20px),
+ linear-gradient(180deg,#50302d,#391923 62%,#29171e);
+ border:2px solid #c69a50}
+.npc-stage.shop .svc-row{background:linear-gradient(90deg,rgba(233,217,186,.13),rgba(233,217,186,.04) 72%,transparent)}
+.char-detail{background:linear-gradient(168deg,#2e1a1c,#211218 58%,#180d12);border:2px solid #b38a4d}
+
+/* --- 4b. title: ivory plaque + ivory hero plate + wider name plates --- */
+.logo-box{background:radial-gradient(48% 64% at 50% 42%,rgba(247,239,219,.96) 0 56%,rgba(240,228,204,.62) 72%,transparent 88%);
+ border-radius:14px;padding:6px 6px 4px}
+.menu-btn{background:linear-gradient(100deg,rgba(46,26,28,.96),rgba(33,18,24,.96) 62%,rgba(57,25,35,.94));
+ border:1.5px solid rgba(198,154,80,.75)}
+.menu-btn .mb-main{background:linear-gradient(90deg,rgba(240,228,204,.34),transparent 80%);border-radius:6px;padding:2px 8px}
+.menu-btn.hero{background:linear-gradient(100deg,#f7efdb,#e9d9ba 62%,#d9c49a);border:2.5px solid #c69a50}
+.menu-btn.hero b{color:#571f2b}
+.menu-btn.hero small{color:#50302d}
+.menu-btn.hero .mb-main{background:none}
+.title-heroes .th-name{background:linear-gradient(180deg,#f7efdb,#e9d9ba);color:#38241d;font-weight:700;
+ padding:7px 10px;margin:2px 2px 0;border:2px solid #c69a50;border-radius:8px;font-size:14px}
+
+/* --- 4c. reward: molten-gold trim everywhere (gold share up) --- */
+.reward-panel{background:
+ radial-gradient(66% 56% at 50% 58%,rgba(244,206,131,.52) 0%,rgba(244,166,60,.26) 48%,transparent 80%),
+ repeating-linear-gradient(45deg,rgba(244,206,131,.06) 0 2px,transparent 2px 30px),
+ linear-gradient(180deg,#50302d,#391923 58%,#29171e)!important;
+ border:4px solid #c69a50;
+ box-shadow:inset 0 0 0 3px rgba(244,206,131,.75),inset 0 0 0 7px rgba(138,90,36,.55),inset 0 0 60px rgba(0,0,0,.45)}
+.reward-panel .card.lg{border:4px solid #d9a84f;outline:2px solid rgba(244,206,131,.8);outline-offset:2px;
+ box-shadow:0 10px 26px rgba(0,0,0,.6),0 0 22px rgba(244,206,131,.45)}
+.reward-rail .panel{border:2.5px solid rgba(198,154,80,.9);
+ box-shadow:inset 0 0 0 1px rgba(244,206,131,.35),inset 3px 0 0 rgba(77,155,115,.3)}
+.next-node,.reso-offer .ro{border:2px solid rgba(198,154,80,.85);
+ background:linear-gradient(100deg,rgba(57,25,35,.94),rgba(33,18,24,.92))}
+.reward-panel .btn,.reward-layout .btn{border:2px solid #d9a84f}
+
+/* --- Round 16b tuning after v27a pixel check --- */
+/* char: figure complete again (v27a cropped at waist), jewel dots only
+   in lower rows, emerald tapestry bands thinner/softer */
+.char-card .fig svg,.char-card .fig img{width:144%;height:108%;
+ transform:translateY(6.5%) scale(1.10)}
+.char-card.sel .fig svg,.char-card.sel .fig img{transform:translateY(6.5%) scale(1.13)}
+.char-card{background:
+ radial-gradient(circle,rgba(77,155,115,.8) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(217,77,88,.75) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(244,206,131,.9) 0 2.5px,transparent 3.5px),
+ radial-gradient(72% 30% at 50% 88%,rgba(244,206,131,.42),rgba(244,166,60,.16) 52%,transparent 76%),
+ repeating-radial-gradient(circle at 50% 96%,transparent 0 44px,rgba(198,154,80,.20) 45px 47px,transparent 48px 92px),
+ linear-gradient(90deg,rgba(38,84,58,.38) 0 15px,rgba(198,154,80,.5) 15px 18px,transparent 52px,
+  transparent calc(100% - 52px),rgba(198,154,80,.5) calc(100% - 18px) calc(100% - 15px),rgba(38,84,58,.38) calc(100% - 15px)),
+ radial-gradient(88% 46% at 50% 16%,rgba(240,228,204,.92) 0 34%,rgba(233,217,186,.55) 52%,transparent 74%),
+ radial-gradient(120% 36% at 50% 110%,rgba(24,13,18,.97) 42%,transparent 74%),
+ linear-gradient(180deg,#8a6a4e 0%,#6b4632 34%,#50302d 62%,#391923 100%);
+ background-size:118px 96px,142px 112px,64px 54px,auto,auto,auto,auto,auto,auto;
+ background-position:12px 76%,58px 86%,0 94%,0 0,0 0,0 0,0 0,0 0,0 0;
+ background-repeat:repeat-x,repeat-x,repeat-x,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+/* generic panel bottom padding back to 8 (11 squeezed shop/map rows);
+   tactical-notes + chapter-progress keep the extra room */
+.panel{padding-bottom:8px}
+.tactbox{padding-bottom:13px}
+.chapter-panel{padding-bottom:13px}
+.npc-stage.shop .panel{padding-bottom:6px}
+.shop-item{padding-bottom:17px}
+/* shop shelves back to coffee wood (burgundy overshot to 65) */
+.shop-item{background:
+ radial-gradient(75% 55% at 50% 30%,rgba(244,166,60,.20),transparent 70%),
+ repeating-linear-gradient(92deg,rgba(240,228,204,.045) 0 9px,transparent 9px 20px),
+ linear-gradient(180deg,#6b4632,#50302d 58%,#391923)}
+/* map burgundy vignette softer (62 -> toward 50), centre stays parchment */
+.map-stage{background:
+ radial-gradient(circle,rgba(57,25,35,.5) 0 2.5px,transparent 3.5px),
+ radial-gradient(circle,rgba(77,155,115,.75) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(217,77,88,.65) 0 3px,transparent 4px),
+ radial-gradient(circle at 50% 46%,transparent 0 116px,rgba(198,154,80,.55) 117px 121px,transparent 122px 166px,rgba(87,32,42,.4) 167px 171px,transparent 172px),
+ repeating-radial-gradient(circle at 50% 46%,transparent 0 56px,rgba(198,154,80,.16) 57px 59px,transparent 60px 114px),
+ linear-gradient(118deg,transparent 38%,rgba(244,206,131,.14) 47%,rgba(244,206,131,.05) 54%,transparent 64%),
+ radial-gradient(58% 52% at 50% 46%,transparent 56%,rgba(87,32,42,.28) 90%,rgba(57,25,35,.48) 100%),
+ radial-gradient(76% 62% at 50% 46%,rgba(247,239,219,.86) 0%,rgba(240,228,204,.5) 48%,transparent 80%),
+ linear-gradient(175deg,#8a6a4e 0%,#6b4632 54%,#452a1e 100%);
+ background-size:92px 76px,168px 132px,196px 150px,auto,auto,auto,auto,auto,auto;
+ background-position:0 0,34px 22px,88px 58px,0 0,0 0,0 0,0 0,0 0,0 0}
+/* title: ivory plaque only behind emblem (was a blown white blob),
+   backdrop deepened toward burgundy palace */
+.logo-box{background:radial-gradient(30% 36% at 50% 24%,rgba(247,239,219,.94) 0 58%,rgba(240,228,204,.5) 76%,transparent 90%),
+ radial-gradient(80% 90% at 50% 40%,rgba(57,25,35,.88),rgba(33,18,24,.55) 72%,transparent)}
+.screen:has(.title-wrap) .scene-bg{filter:brightness(.80) saturate(1.04) hue-rotate(-8deg)}
+/* END TURN molten gold, as in the reference */
+.endturn{background:linear-gradient(180deg,#f4ce83,#d9a84f 45%,#a87c3f);color:#38241d;
+ border:2.5px solid #8a5a24;box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,246,218,.9)}
+.endturn small{color:#50302d}
+/* reward gold stronger: brighter candle-gold hall glow + gold card heads */
+.reward-panel{background:
+ radial-gradient(70% 60% at 50% 58%,rgba(244,206,131,.68) 0%,rgba(244,166,60,.34) 48%,transparent 82%),
+ repeating-linear-gradient(45deg,rgba(244,206,131,.07) 0 2px,transparent 2px 30px),
+ linear-gradient(180deg,#50302d,#391923 58%,#29171e)!important}
+.reward-panel .card.lg{background:linear-gradient(165deg,#f4ce83,#d9a84f 34%,#a87c3f 68%,#6b4632)}
+
+/* ===== Round 17: kk reference palette, zone by zone (all screens) =====
+   Blacks: ink #0A0A08 outer / forest #0D1810 left info / black-coffee
+   #1D140A card+bottom / black-cherry #1E1517 red panels / deep brown-
+   black #2F1711 scene shadow. Browns #492413 #5C2B1B #624838 #7E492C
+   #B44E2C #CC722F. Gold layers #80552C #B9823F #D09050 #F0B568
+   #F0D070 #F09030. Functional: red attack, green life, purple magic,
+   orange energy, cyan only as tiny accents. Each zone a different
+   background; highlights not all gold; mid layers terracotta/grey-
+   brown/warm-grey/parchment/olive kept. */
+body,#app{background:#0A0A08}
+/* top bar: ink black + deep-brown inner plates + antique bronze edge */
+.topbar{background:linear-gradient(180deg,#0A0A08,#120d0a);border-bottom:2px solid #80552C;
+ box-shadow:0 2px 0 rgba(240,208,112,.18)}
+.hud{background:linear-gradient(180deg,#2F1711,#1D140A);border:1px solid #80552C;color:#f0e4cc;
+ box-shadow:inset 0 1px 0 rgba(240,181,104,.22)}
+.hud b{color:#F0B568}.hud .lab{color:#B9823F}
+.footbar{background:linear-gradient(180deg,#1D140A,#0A0A08);border-top:1.5px solid #80552C;color:#d9c49a}
+/* generic panel (every screen): black-cherry, metallic gold border
+   (deep-brown shadow -> copper-gold edge -> bright highlight) */
+.panel{background:
+ radial-gradient(120% 60% at 50% -12%,rgba(240,144,48,.13),transparent 62%),
+ linear-gradient(168deg,#241a1c,#1E1517 58%,#150e10);
+ border:1.5px solid #B9823F;
+ box-shadow:inset 0 0 0 1px rgba(240,208,112,.16),inset 0 1px 0 rgba(240,181,104,.28),
+  inset 0 -16px 24px rgba(0,0,0,.55),0 4px 14px rgba(0,0,0,.5)}
+.ptitle,.map-wrap .ptitle,.npc-stage.shop .ptitle{
+ background:linear-gradient(90deg,rgba(112,16,16,.5),rgba(30,21,23,.85) 62%,transparent);
+ color:#F0B568;border-bottom:1.5px solid #80552C;text-shadow:0 1px 2px #000}
+.ptitle button{color:#F0B568;border-color:rgba(185,130,63,.7)}
+/* left info columns: deep forest black-green, dark-gold edge,
+   low-saturation panels, saturated icons/numbers stay */
+.bmid>.bcol:first-child .panel,.map-wrap>.map-side .panel,
+.reward-layout>.reward-rail:first-child .panel{
+ background:radial-gradient(120% 60% at 50% -12%,rgba(240,144,48,.08),transparent 62%),
+  linear-gradient(168deg,#122016,#0D1810 58%,#0a120c);
+ border-color:#80552C;
+ box-shadow:inset 0 0 0 1px rgba(240,208,112,.10),inset 3px 0 0 rgba(56,91,50,.55),
+  inset 0 -16px 24px rgba(0,0,0,.55)}
+.bmid>.bcol:first-child .ptitle,.map-wrap>.map-side .ptitle,
+.reward-layout>.reward-rail:first-child .ptitle{
+ background:linear-gradient(90deg,rgba(32,43,32,.9),rgba(13,24,16,.85) 62%,transparent);
+ color:#F0B568;border-bottom-color:#80552C}
+/* right columns: black-brown, functional colour rich */
+.bmid>.bcol:last-child .panel,.map-wrap>.map-side:last-child .panel,
+.title-right .panel,.reward-layout>.reward-rail:last-child .panel{
+ background:radial-gradient(120% 60% at 50% -12%,rgba(240,144,48,.12),transparent 62%),
+  linear-gradient(168deg,#2a1a14,#1E1517 58%,#17100e);
+ border-color:#B9823F}
+/* bottom zone: deep coffee (not dead black) + red-carpet gold pattern */
+.bbottom{background:
+ repeating-linear-gradient(45deg,rgba(240,208,112,.05) 0 2px,transparent 2px 26px),
+ repeating-linear-gradient(-45deg,rgba(240,208,112,.05) 0 2px,transparent 2px 26px),
+ radial-gradient(70% 120% at 50% 0%,rgba(240,144,48,.13),transparent 60%),
+ linear-gradient(180deg,#3d1620,#2F1711 42%,#1D140A);
+ border-top:3px solid #B9823F;box-shadow:inset 0 2px 0 rgba(240,208,112,.5)}
+.pile,.hand-side{background:linear-gradient(168deg,#2F1711,#1D140A);border:1.5px solid #80552C}
+/* stage frame: deep brown-black shadow, bronze-gold rim */
+.stage{border:2.5px solid #B9823F;
+ box-shadow:inset 0 0 0 2px rgba(47,23,17,.9),inset 0 0 70px rgba(47,23,17,.65),0 6px 22px rgba(0,0,0,.6)}
+.nameplate{background:linear-gradient(180deg,rgba(240,228,204,.26),rgba(30,21,23,.96) 36%,rgba(13,10,8,.97));
+ border:1.5px solid #B9823F}
+/* functional colours */
+.bar.hp>i{background:linear-gradient(90deg,#701010,#B03030 45%,#D03030 72%,#F05070)}
+.bar.sh>i{background:linear-gradient(90deg,#385B32,#507030 55%,#62B879)}
+.bar.xp>i{background:linear-gradient(90deg,#80552C,#D09050 55%,#F0D070)}
+.intent-badge,.intent-banner{background:linear-gradient(180deg,#B03030,#701010);border-color:#F05070}
+.intent-badge.safe,.intent-banner.safe{background:linear-gradient(180deg,#385B32,#202B20);border-color:#62B879}
+.intent-badge.buff,.intent-banner.buff{background:linear-gradient(180deg,#D07030,#7E492C);border-color:#F5C66D}
+.intent-badge.curse,.intent-banner.curse{background:linear-gradient(180deg,#704080,#35203D);border-color:#B070D0}
+.danger{background:linear-gradient(90deg,rgba(112,16,16,.85),rgba(60,10,16,.85));
+ border:1px solid #D03030;color:#ffd9de}
+.danger.safe{background:linear-gradient(90deg,rgba(56,91,50,.85),rgba(32,43,32,.85));
+ border-color:#62B879;color:#dcf5e2}
+.energy-orb .orb,.orb{background:radial-gradient(circle at 38% 30%,#F5C66D,#F09030 52%,#D07030 78%,#7E492C);
+ border:2px solid #F0B568;box-shadow:0 0 18px rgba(240,144,48,.55)}
+.endturn{background:linear-gradient(180deg,#F0D070,#F09030 48%,#CC722F);color:#2F1711;
+ border:2.5px solid #80552C;box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,246,218,.9),
+  inset 0 -3px 0 rgba(128,85,44,.8)}
+.endturn small{color:#492413}
+.btn{border-color:#B9823F}
+.chip{background:linear-gradient(180deg,rgba(73,36,19,.92),rgba(30,21,23,.94));
+ border:1px solid rgba(185,130,63,.7)}
+/* cards: category bases + parchment text + metallic gold border,
+   local gold glow on the edge only (never whole-card glare) */
+.card{border:2.5px solid #B9823F;
+ box-shadow:0 6px 16px rgba(0,0,0,.6),inset 0 0 0 1px rgba(240,208,112,.45),
+  inset 0 1px 0 rgba(240,208,112,.7)}
+.card .inner{border:1px solid rgba(128,85,44,.8)}
+.card .ctext{background:linear-gradient(180deg,#f7efdb,#e9d9ba);color:#38241d}
+.card .ctext b{color:#B44E2C}
+.card .cfoot{background:#1D140A;color:#B9823F}
+.card.type-attack{background:linear-gradient(165deg,#7E492C,#492413 46%,#2F1711)}
+.card.type-skill{background:linear-gradient(165deg,#CC722F,#7E492C 48%,#492413)}
+.card.type-power,.card.type-ritual{background:linear-gradient(165deg,#704080,#35203D 52%,#241428)}
+.card.type-curse,.card.type-status{background:linear-gradient(165deg,#4a3a5e,#2c2138 52%,#1a1424)}
+.card.type-summon{background:linear-gradient(165deg,#507030,#202B20 55%,#141f14)}
+.card.attr-void .ctype{background:linear-gradient(90deg,#35203D,#704080,#9860B0);color:#f0e4cc}
+.card.attr-nature .ctype{background:linear-gradient(90deg,#202B20,#385B32,#62B879);color:#f0e4cc}
+.card.attr-solar .ctype{background:linear-gradient(90deg,#7E492C,#CC722F,#F0B568);color:#2F1711}
+.card.r-legendary{border-color:#F0D070;box-shadow:0 6px 18px rgba(0,0,0,.6),
+ 0 0 16px rgba(240,208,112,.5),inset 0 0 0 1px rgba(240,208,112,.7)}
+.card.r-rare{border-color:#D09050}
+.card.sel,.hand .card:hover{box-shadow:0 14px 30px rgba(0,0,0,.65),
+ 0 0 20px rgba(240,181,104,.55),inset 0 0 0 1px rgba(240,208,112,.8)}
+.card .cost{background:radial-gradient(circle at 38% 30%,#F5C66D,#F09030 55%,#D07030);
+ border:2px solid #F0B568;color:#2F1711}
+/* title / char / shop / event / reward zone echoes */
+.menu-btn{background:linear-gradient(100deg,rgba(30,21,23,.96),rgba(20,14,16,.96) 62%,rgba(73,36,19,.94));
+ border:1.5px solid #80552C}
+.menu-btn.hero{background:linear-gradient(100deg,#f7efdb,#e9d9ba 62%,#d9c49a);border:2.5px solid #B9823F}
+.char-detail{background:linear-gradient(168deg,#122016,#0D1810 58%,#0a120c);border:2px solid #80552C}
+.shop-item{background:
+ radial-gradient(75% 55% at 50% 30%,rgba(240,144,48,.18),transparent 70%),
+ repeating-linear-gradient(92deg,rgba(240,228,204,.04) 0 9px,transparent 9px 20px),
+ linear-gradient(180deg,#5C2B1B,#492413 58%,#2F1711);
+ border:2px solid #B9823F}
+.npc-stage.shop .panel{background:linear-gradient(168deg,#241a1c,#1E1517 58%,#150e10)}
+.npc-portrait{background:linear-gradient(180deg,#5C2B1B,#492413 55%,#2F1711);border:2px solid #B9823F}
+.event-opt{border:2px solid #B9823F}
+.reward-panel{border:4px solid #B9823F;
+ box-shadow:inset 0 0 0 3px rgba(240,208,112,.7),inset 0 0 0 7px rgba(128,85,44,.55),
+  inset 0 0 60px rgba(0,0,0,.45)}
+.shell-head h2{color:#F0B568}
+.scroll,.ach-scroll{background:rgba(10,10,8,.55);border-color:#80552C}
+
+/* ===== Round 18: art-line residuals + zone check pass 2 =====
+   Overall one notch darker (stage mean toward reference 82,46,33),
+   map parchment centre pressed down, settlement icons capped. */
+.scene-bg{filter:brightness(.85) sepia(.18) saturate(1.0) hue-rotate(-6deg)}
+.screen:has(.title-wrap) .scene-bg{filter:brightness(.76) sepia(.16) saturate(1.02) hue-rotate(-8deg)}
+.map-stage .scene-bg{opacity:.26;filter:sepia(.3) brightness(.92) saturate(.92)}
+/* map: parchment centre darker, burgundy-brown vignette stronger */
+.map-stage{background:
+ radial-gradient(circle,rgba(47,23,17,.55) 0 2.5px,transparent 3.5px),
+ radial-gradient(circle,rgba(56,91,50,.8) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(176,48,48,.7) 0 3px,transparent 4px),
+ radial-gradient(circle at 50% 46%,transparent 0 116px,rgba(185,130,63,.6) 117px 121px,transparent 122px 166px,rgba(112,16,16,.45) 167px 171px,transparent 172px),
+ repeating-radial-gradient(circle at 50% 46%,transparent 0 56px,rgba(185,130,63,.18) 57px 59px,transparent 60px 114px),
+ linear-gradient(118deg,transparent 38%,rgba(240,181,104,.12) 47%,rgba(240,181,104,.04) 54%,transparent 64%),
+ radial-gradient(58% 52% at 50% 46%,transparent 50%,rgba(73,36,19,.42) 88%,rgba(47,23,17,.66) 100%),
+ radial-gradient(76% 62% at 50% 46%,rgba(233,217,186,.5) 0%,rgba(217,196,154,.3) 48%,transparent 80%),
+ linear-gradient(175deg,#624838 0%,#492413 54%,#2F1711 100%);
+ background-size:92px 76px,168px 132px,196px 150px,auto,auto,auto,auto,auto,auto;
+ background-position:0 0,34px 22px,88px 58px,0 0,0 0,0 0,0 0,0 0,0 0;
+ border:3px solid #B9823F}
+/* char arch: parchment glow pressed down to warm mid-layer */
+.char-card{background:
+ radial-gradient(circle,rgba(56,91,50,.8) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(176,48,48,.75) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(240,208,112,.9) 0 2.5px,transparent 3.5px),
+ radial-gradient(72% 30% at 50% 88%,rgba(240,181,104,.4),rgba(240,144,48,.15) 52%,transparent 76%),
+ repeating-radial-gradient(circle at 50% 96%,transparent 0 44px,rgba(185,130,63,.2) 45px 47px,transparent 48px 92px),
+ linear-gradient(90deg,rgba(32,43,32,.5) 0 15px,rgba(185,130,63,.5) 15px 18px,transparent 52px,
+  transparent calc(100% - 52px),rgba(185,130,63,.5) calc(100% - 18px) calc(100% - 15px),rgba(32,43,32,.5) calc(100% - 15px)),
+ radial-gradient(88% 46% at 50% 16%,rgba(233,217,186,.68) 0 34%,rgba(217,196,154,.38) 52%,transparent 74%),
+ radial-gradient(120% 36% at 50% 110%,rgba(10,10,8,.97) 42%,transparent 74%),
+ linear-gradient(180deg,#624838 0%,#492413 38%,#3d1620 68%,#1E1517 100%);
+ background-size:118px 96px,142px 112px,64px 54px,auto,auto,auto,auto,auto,auto;
+ background-position:12px 76%,58px 86%,0 94%,0 0,0 0,0 0,0 0,0 0,0 0;
+ background-repeat:repeat-x,repeat-x,repeat-x,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+/* title emblem: dark medallion, no white blob */
+.logo-box{background:radial-gradient(34% 40% at 50% 26%,rgba(240,208,112,.34) 0 52%,rgba(185,130,63,.18) 70%,transparent 88%),
+ radial-gradient(80% 90% at 50% 40%,rgba(30,21,23,.9),rgba(10,10,8,.6) 72%,transparent)}
+/* primary action = furnace orange-gold (specificity beats .btn.primary) */
+.btn.primary{background:linear-gradient(180deg,#F0B568,#F09030 48%,#CC722F);color:#2F1711;
+ border:2px solid #80552C;box-shadow:inset 0 1px 0 rgba(255,246,218,.85),inset 0 -3px 0 rgba(128,85,44,.8),
+  0 5px 16px rgba(0,0,0,.55)}
+.btn.primary small{color:#492413}
+.btn.primary.endturn{background:linear-gradient(180deg,#F0D070,#F09030 48%,#CC722F);color:#2F1711}
+.btn.red{background:linear-gradient(180deg,#B03030,#701010 58%,#4a0d0d);border-color:#F05070;color:#ffe9ec}
+.btn.green{background:linear-gradient(180deg,#507030,#202B20 60%,#141f14);border-color:#62B879;color:#dcf5e2}
+.btn.purple{background:linear-gradient(180deg,#704080,#35203D 60%,#241428);border-color:#B070D0;color:#f3e6fa}
+/* card head: dark coffee plate, champagne name (parchment stays in text) */
+.card .chead{background:linear-gradient(180deg,rgba(29,20,10,.92),rgba(29,20,10,.62))}
+.card .cname{color:#F0B568}
+.card .cname small{color:#d9c49a}
+/* choice / tile / achievement / modal / tooltip zones */
+.choice{background:linear-gradient(160deg,#492413,#2F1711 62%,#1D140A);border:1.5px solid #80552C}
+.choice .ic{width:38px;height:38px}
+.tile{background:linear-gradient(170deg,rgba(47,23,17,.94),rgba(29,20,10,.96));border:1px solid #80552C}
+.tile .big-ic{width:72px;height:72px}
+.ach{background:linear-gradient(160deg,rgba(47,23,17,.94),rgba(30,21,23,.96));border:1px solid #80552C}
+.ach.done{border-color:#D09050;box-shadow:0 0 14px rgba(208,144,80,.4)}
+.modal{background:linear-gradient(165deg,#2a1a14,#1E1517 60%,#150e10);border:2px solid #B9823F}
+#tooltip{background:linear-gradient(180deg,rgba(29,20,10,.97),rgba(20,14,10,.97));border:1.5px solid #B9823F}
+.toast{background:linear-gradient(100deg,rgba(73,36,19,.96),rgba(30,21,23,.96));border:1.5px solid #B9823F}
+.pick{background:linear-gradient(180deg,rgba(47,23,17,.94),rgba(29,20,10,.96));border:1px solid #80552C;color:#f0e4cc}
+.pick.on{background:linear-gradient(180deg,#F0B568,#CC722F);color:#2F1711;border-color:#80552C}
+.pick.on small{color:#492413}
+.filter-col{background:linear-gradient(168deg,#122016,#0D1810 58%,#0a120c);
+ border:1.5px solid #80552C;border-radius:9px;padding:8px}
+/* event options: parchment pressed to mid-layer, dark text kept */
+.event-opt{background:
+ radial-gradient(90% 46% at 50% 0%,rgba(233,217,186,.72) 0 34%,transparent 68%),
+ linear-gradient(180deg,#d9c49a 0%,#a87c5a 30%,#5C2B1B 68%,#2F1711 100%)!important;
+ border:2px solid #B9823F}
+/* settlement / result: capped icons, black-cherry + gold */
+.result-banner{background:linear-gradient(180deg,rgba(73,36,19,.92),rgba(30,21,23,.96));
+ border:2px solid #B9823F}
+.result-banner .ic{width:34px;height:34px}
+.result-banner svg{max-width:72px;max-height:72px}
+.result-banner .big-ic{width:64px;height:64px;margin:auto}
+.big-ic{max-width:104px;max-height:104px}
+
+/* --- Round 19: zone check pass 3 (warmth + remaining bright masses) --- */
+.scene-bg{filter:brightness(.83) sepia(.34) saturate(1.18) hue-rotate(-8deg)}
+.screen:has(.title-wrap) .scene-bg{filter:brightness(.75) sepia(.3) saturate(1.15) hue-rotate(-8deg)}
+.card .cname b{color:#F0B568;text-shadow:0 1px 2px #000}
+.map-stage{background:
+ radial-gradient(circle,rgba(47,23,17,.55) 0 2.5px,transparent 3.5px),
+ radial-gradient(circle,rgba(56,91,50,.8) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(176,48,48,.7) 0 3px,transparent 4px),
+ radial-gradient(circle at 50% 46%,transparent 0 116px,rgba(185,130,63,.6) 117px 121px,transparent 122px 166px,rgba(112,16,16,.45) 167px 171px,transparent 172px),
+ repeating-radial-gradient(circle at 50% 46%,transparent 0 56px,rgba(185,130,63,.18) 57px 59px,transparent 60px 114px),
+ linear-gradient(118deg,transparent 38%,rgba(240,181,104,.12) 47%,rgba(240,181,104,.04) 54%,transparent 64%),
+ radial-gradient(58% 52% at 50% 46%,transparent 48%,rgba(73,36,19,.48) 88%,rgba(47,23,17,.72) 100%),
+ radial-gradient(76% 62% at 50% 46%,rgba(233,217,186,.32) 0%,rgba(217,196,154,.18) 48%,transparent 80%),
+ linear-gradient(175deg,#5C2B1B 0%,#492413 54%,#2F1711 100%);
+ background-size:92px 76px,168px 132px,196px 150px,auto,auto,auto,auto,auto,auto;
+ background-position:0 0,34px 22px,88px 58px,0 0,0 0,0 0,0 0,0 0,0 0}
+.char-card{background:
+ radial-gradient(circle,rgba(56,91,50,.8) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(176,48,48,.75) 0 3px,transparent 4px),
+ radial-gradient(circle,rgba(240,208,112,.9) 0 2.5px,transparent 3.5px),
+ radial-gradient(72% 30% at 50% 88%,rgba(240,181,104,.38),rgba(240,144,48,.14) 52%,transparent 76%),
+ repeating-radial-gradient(circle at 50% 96%,transparent 0 44px,rgba(185,130,63,.2) 45px 47px,transparent 48px 92px),
+ linear-gradient(90deg,rgba(32,43,32,.55) 0 15px,rgba(185,130,63,.5) 15px 18px,transparent 52px,
+  transparent calc(100% - 52px),rgba(185,130,63,.5) calc(100% - 18px) calc(100% - 15px),rgba(32,43,32,.55) calc(100% - 15px)),
+ radial-gradient(88% 46% at 50% 16%,rgba(233,217,186,.44) 0 34%,rgba(217,196,154,.24) 52%,transparent 74%),
+ radial-gradient(120% 36% at 50% 110%,rgba(10,10,8,.97) 42%,transparent 74%),
+ linear-gradient(180deg,#5C2B1B 0%,#492413 38%,#3d1620 68%,#1E1517 100%);
+ background-size:118px 96px,142px 112px,64px 54px,auto,auto,auto,auto,auto,auto;
+ background-position:12px 76%,58px 86%,0 94%,0 0,0 0,0 0,0 0,0 0,0 0;
+ background-repeat:repeat-x,repeat-x,repeat-x,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat,no-repeat}
+.char-card .fig{filter:brightness(.95) saturate(1.06)}
+
+/* warm furnace wash over stage/title art only (panels keep spec colours):
+   pulls stage mean G/B down toward the reference without deadening UI */
+.stage::after,.title-mid::after{content:"";position:absolute;inset:0;z-index:6;
+ pointer-events:none;border-radius:inherit;
+ backdrop-filter:sepia(.38) saturate(1.25) brightness(.95) hue-rotate(-6deg);
+ background:radial-gradient(80% 70% at 50% 42%,transparent 55%,rgba(47,23,17,.28) 100%)}
+.char-card .fig{filter:brightness(.9) sepia(.15) saturate(1.08)}
+
+/* backdrop-filter did not move the headless stage mean; use a plain
+   warm multiply wash instead (verified by pixel mean below) */
+.stage::after,.title-mid::after{backdrop-filter:none;mix-blend-mode:multiply;
+ background:radial-gradient(85% 75% at 50% 42%,rgba(150,86,52,.34),rgba(92,43,27,.5) 100%)}
+
+.stage::after,.title-mid::after{
+ background:radial-gradient(85% 75% at 50% 42%,rgba(170,102,64,.22),rgba(110,58,36,.38) 100%)}
