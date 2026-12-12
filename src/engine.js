@@ -78,9 +78,11 @@ function log(cat, text) {
   var b = S.battle;
   if (b) { b.log.push({ cat: cat, text: text, turn: b.turn }); if (b.log.length > 220) b.log.splice(0, b.log.length - 220); }
 }
-function fxq(kind, target, amount, text, color) {
+function fxq(kind, target, amount, text, color, meta) {
   var b = S.battle; if (!b) return;
-  b.fxQueue.push({ kind: kind, target: target, amount: amount, text: text, color: color || '' });
+  var fx = { kind: kind, target: target, amount: amount, text: text, color: color || '' };
+  if (meta) fx.meta = meta;
+  b.fxQueue.push(fx);
   if (b.fxQueue.length > 80) b.fxQueue.splice(0, b.fxQueue.length - 80);
 }
 function chronicle(text) {
@@ -904,7 +906,8 @@ b.flags.resonancesThisTurn = (b.flags.resonancesThisTurn || 0) + 1;
 S.meta.stats.maxResonancesTurn = Math.max(S.meta.stats.maxResonancesTurn || 0, b.flags.resonancesThisTurn);
 bumpObjective('resonances');
 log('resonance', '星轨共鸣' + res.text);
-fxq('resonance', 'player', 1, res.cn, res.rare? '#ffd166': '#79c8f2');
+fxq('resonance', 'player', 1, res.cn, res.rare? '#ffd166': '#79c8f2',
+  { id: res.id, name: res.name, cn: res.cn, text: res.text, combo: combo.slice(), rare: !!res.rare });
 sfx(res.rare? 'resonanceRare': 'resonance');
 var all = aliveEnemies().slice();
 switch (res.id) {
@@ -2082,9 +2085,10 @@ return hints.slice(0, 6);
 }
 
 /* ---------------- screenshot setup + headless simulation ---------------- */
-function shotSetup(kind) {
+function shotSetup(kind, seed, opts) {
 suppressSave = true;
 try {
+opts = opts || {};
 var chars = arr(D().chars);
 var dawn = chars.filter(function (c) { return String(c.id).indexOf('dawn') >= 0;})[0] || chars[0];
 newRun({ charId: dawn && dawn.id, seed: 20261212, difficulty: 'normal', ascension: 0});
@@ -2095,6 +2099,12 @@ rollRewardCards(4, 3).forEach(function (id) { addCardToDeck(id);});
 for (var i = 0; i < 4; i++) { var rid = randomRelicId(false); if (rid) gainRelic(rid);}
 for (var j = 0; j < 3; j++) { var pid = randomPotionId(); if (pid) gainPotion(pid);}
 r.gold = 186; r.floor = 5;
+if (opts.growth) { /* screenshot-only: reach growth stage via its real conditions */
+  var gs = Math.max(1, Math.min(4, opts.growth | 0));
+  if (gs >= 3) r.stats.bosses = Math.max(r.stats.bosses || 0, 1);
+  if (gs >= 4) r.chapter = 3;
+  updateGrowth(false);
+}
 if (kind === 'title') { S.screen = 'title'; return S;}
 if (kind === 'char') { S.screen = 'char'; return S;}
 if (kind === 'map') {
@@ -2129,6 +2139,15 @@ extra.intent = chooseIntent(extra);
 S.battle.enemies.push(extra);
 }
 enrichBattleForShot();
+if (kind === 'resonance') { /* screenshot-only: freeze one resonance FX frame */
+  var rb = S.battle, eclipse = resonanceFor(['solar', 'lunar', 'void']);
+  rb.constellation = [];
+  rb.resonanceHistory.push({ id: eclipse.id, combo: ['solar', 'lunar', 'void'], turn: rb.turn });
+  rb.fxHold = true;
+  fxq('resonance', 'player', 1, eclipse.cn, '#ffd166',
+    { id: eclipse.id, name: eclipse.name, cn: eclipse.cn, text: eclipse.text,
+      combo: ['solar', 'lunar', 'void'], rare: true });
+}
 return S;
 } finally { suppressSave = false;}
 }

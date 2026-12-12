@@ -65,7 +65,10 @@ function sceneBg(ch,boss,phase){return '<div class="scene-bg">'+art('scene',
  ch||0,!!boss,phase||1)+'</div><div class="stars">'+stars(70)+'</div>'}
 function stars(n){var s='';for(var i=0;i<n;i++){var x=(i*137.5)%100,y=(i*89.3)%100,r=1+(i%3)*0.8;
  s+='<i style="left:'+x+'%;top:'+y+'%;width:'+r+'px;height:'+r+'px;animation-delay:'+(i%7*0.45)+'s"></i>'}return s}
-function heroFig(charId){return art('hero','<svg viewBox="0 0 200 260"><circle cx="100" cy="70" r="34" fill="#e5c98a"/><path d="M40 260 L70 120 L130 120 L160 260Z" fill="#33406b"/></svg>',charId)}
+function heroFig(charId,stage){var r=run();
+ if(stage==null&&r&&r.charId===charId)stage=r.growthStage;
+ stage=Math.max(1,Math.min(4,num(stage,1)));
+ return art('hero','<svg viewBox="0 0 200 260"><circle cx="100" cy="70" r="34" fill="#e5c98a"/><path d="M40 260 L70 120 L130 120 L160 260Z" fill="#33406b"/></svg>',charId,stage)}
 function enemyFig(def,boss,phase){return art('enemy','<svg viewBox="0 0 200 220"><circle cx="100" cy="90" r="55" fill="#4b2f7d"/><circle cx="82" cy="80" r="9" fill="#ea626d"/><circle cx="118" cy="80" r="9" fill="#ea626d"/></svg>',def,{boss:!!boss,phase:phase||1})}
 function npcFig(def){return art('npc','<svg viewBox="0 0 200 260"><circle cx="100" cy="66" r="32" fill="#c8d6ea"/><path d="M45 260 L75 115 L125 115 L155 260Z" fill="#274b78"/></svg>',def)}
 function snd(name){if(AR.Audio&&AR.Audio.play){try{AR.Audio.play(name)}catch(e){}}}
@@ -634,8 +637,39 @@ VIEWS.map=function(){var r=run();if(!r)return VIEWS.title();
       st==='done'?'#5ecf9b':st==='now'?'#ffd98a':'#626978')+'<span style="color:'+(st==='lock'?'#626978':'#e9e4d9')+'">'+
       esc(c.cn||c.name||'')+'<br><small style="color:var(--mut)">'+esc(c.name||'')+'</small></span>'+
       (st==='now'?'<b style="margin-left:auto">进行中</b>':st==='done'?'<b style="margin-left:auto;color:#5ecf9b">已完成</b>':'')+'</div>'}).join('')+'</div>'+
-  '</div></div></div></div>'};
-VIEWS.mapBind=function(){$all('[data-node]').forEach(function(b){b.onclick=function(){
+  '</div></div></div>'+mapTutHTML()+'</div>'};
+/* map tutorial (M-579): first map entry, 3 steps, skippable, persisted */
+var mapTutStep=0,mapTutForce=false;
+var MAP_TUT=[['map','节点：金色发光处前进',
+  '地图上的圆盘是房间节点。金色发光并标着「可进入」的节点现在就能点；绿色是已完成，灰色是尚未抵达。图标即类型：双剑战斗、骷髅精英、钱袋商店、篝火营地、皇冠 Boss。','#ffd98a'],
+ ['sword','路径：分支就是选择',
+  '粗金线连向可进入的节点，绿线是走过的路，细虚线是未抵达的分支。每一步都在选路线：想稳就走营地与商店，想滚雪球就挑战精英拿遗物。滚轮缩放、拖拽平移可看全图。','#5ecf9b'],
+ ['crown','目标：抵达章节 Boss',
+  '每章 9 层探索后是章节 Boss（底部皇冠节点），共四章。左栏看生命与牌组，右栏看构筑与章节进度；胜利三选一卡牌，牌组越精炼，星轨共鸣越稳定。','#ea626d']];
+function mapTutSeen(){try{return localStorage.getItem('ar_map_tut_done')==='1'}catch(e){return false}}
+function mapTutHTML(){if(!mapTutForce&&mapTutSeen())return'';
+ var st=MAP_TUT[Math.min(mapTutStep,MAP_TUT.length-1)];
+ var legend=[['#ffd98a','金色发光 = 可进入'],['#5ecf9b','绿色 = 已完成'],['#8b94a8','灰色 = 未抵达']]
+  .map(function(x){return '<span class="chip" style="border-color:'+x[0]+';color:'+x[0]+'">'+x[1]+'</span>'}).join('');
+ return '<div class="map-tut" role="dialog" aria-label="地图引导"><div class="map-tut-card">'+
+  '<div class="mt-ic">'+icon(st[0],st[3])+'</div>'+
+  '<h3>星图引导 '+(mapTutStep+1)+' / '+MAP_TUT.length+' · '+st[1]+'</h3><p>'+st[2]+'</p>'+
+  '<div class="map-tut-legend">'+legend+'</div>'+
+  '<div class="tut-dots">'+MAP_TUT.map(function(_,i){
+   return '<i class="'+(i===mapTutStep?'on':i<mapTutStep?'done':'')+'"></i>'}).join('')+'</div>'+
+  '<div class="map-tut-btns"><button class="btn sm" data-maptut="skip">跳过引导</button>'+
+  (mapTutStep>0?'<button class="btn sm" data-maptut="prev">上一步</button>':'')+
+  '<button class="btn sm primary" data-maptut="next">'+
+  (mapTutStep>=MAP_TUT.length-1?'开始探索':'下一步')+'</button></div></div></div>'}
+function bindMapTut(){$all('[data-maptut]').forEach(function(b){b.onclick=function(){
+ var k=b.getAttribute('data-maptut');
+ if(k==='skip'||(k==='next'&&mapTutStep>=MAP_TUT.length-1)){
+  mapTutForce=false;mapTutStep=0;
+  try{localStorage.setItem('ar_map_tut_done','1')}catch(e){}
+  snd('click');render();return}
+ mapTutStep=Math.max(0,Math.min(MAP_TUT.length-1,mapTutStep+(k==='next'?1:-1)));
+ snd('click');render()}})}
+VIEWS.mapBind=function(){bindMapTut();$all('[data-node]').forEach(function(b){b.onclick=function(){
  enterNodeUI(b.getAttribute('data-node'))}});
  var stage=document.getElementById('map-stage'),vp=document.getElementById('map-viewport');
  function applyMapView(){if(vp)vp.style.transform='translate('+mapView.x+'px,'+mapView.y+'px) scale('+mapView.z+')'}
@@ -840,8 +874,10 @@ VIEWS.battle=function(){var r=run(),b=battle();if(!r||!b)return VIEWS.title();
    art('summonArt','<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="#5ecf9b" opacity=".85"/></svg>',s.id||sd.id)+
    '<span class="chip">'+esc(sd.cn||sd.name||'星灵')+' ❤'+num(s.hp)+'</span></div>'}).join('')+
   enemies.map(function(e,i){var def=enemyDefOf(e);var ai=alive.indexOf(e);
-   var left=e.hp>0?enemyPos[Math.max(0,ai)]:68;var w=(e.boss||b.nodeType==='boss')?36:alive.length>2?22:25;
-   return '<div class="fighter enemy'+(ai%2===1?' np-up':'')+(e.hp<=0?' dead':'')+(targeting&&e.hp>0?' targetable':'')+
+   var isBoss=!!(e.boss||b.nodeType==='boss');
+   var left=e.hp>0?(isBoss&&alive.length===1?66:enemyPos[Math.max(0,ai)]):68;
+   var w=isBoss?41:alive.length>2?22:25; /* boss +15% over round4 36% */
+   return '<div class="fighter enemy'+(isBoss?' boss-fig':'')+(ai%2===1?' np-up':'')+(e.hp<=0?' dead':'')+(targeting&&e.hp>0?' targetable':'')+
     (b.selectedTarget===e.uid?' selected':'')+'" data-enemy="'+esc(e.uid)+'" '+
     'style="left:'+left+'%;width:'+w+'%;transform:translateX(-50%);z-index:'+(3+i)+'">'+
     (e.hp>0?intentBadge(e):'')+
@@ -895,6 +931,29 @@ VIEWS.battle=function(){var r=run(),b=battle();if(!r||!b)return VIEWS.title();
   '</div></div>'+tutOverlayHTML()+'</div></div>'};
 function showBanner(main,sub){bannerHTML=esc(main)+(sub?'<small>'+esc(sub)+'</small>':'');
  setTimeout(function(){bannerHTML='';var el=$('.stage-banner');if(el)el.remove()},1750/settings.speed)}
+/* 16 resonance FX identities (§98): attribute colour + glyph per resonance */
+var RESO_FX={
+ solar_trinity:['#e9a847','sun'],lunar_trinity:['#79c8f2','moon'],void_trinity:['#a16deb','void'],
+ verdant_trinity:['#5ecf9b','leaf'],astral_trinity:['#e2e6ff','star'],eclipse:['#f28bb4','moon'],
+ dawn:['#ffd98a','sun'],dusk:['#f0642e','flame'],singularity:['#a16deb','orbit'],
+ genesis:['#5ecf9b','leaf'],celestial_storm:['#79c8f2','star'],blood_moon:['#ea626d','moon'],
+ wild_growth:['#5ecf9b','leaf'],supernova:['#ffd166','sun'],twilight:['#b093e2','moon'],
+ harmony:['#e2e6ff','star']};
+function showResonanceFx(meta,hold){var stage=document.getElementById('stage');if(!stage||!meta)return;
+ var fx=RESO_FX[meta.id]||['#e2e6ff','star'];
+ var combo=arr(meta.combo).map(function(a){
+  return '<span class="ic" style="border-color:'+((ATTR[a]||{}).c||'#e5c98a')+'">'+attrIcon(a)+'</span>'}).join('');
+ var d=document.createElement('div');
+ d.className='reso-fx'+(hold?' hold':'');d.style.setProperty('--rc',fx[0]);
+ d.setAttribute('aria-hidden','true');
+ d.innerHTML='<div class="rays"></div><div class="halo"></div><div class="halo h2"></div>'+
+  '<div class="core"><div class="ric">'+icon(fx[1],fx[0])+'</div>'+
+  '<h3>'+esc(meta.cn||meta.name||'星轨共鸣')+'</h3>'+
+  '<small>'+esc((meta.name||'CONSTELLATION RESONANCE').toUpperCase())+(meta.rare?' · 稀有共鸣':'')+'</small>'+
+  (meta.text?'<span class="rdesc">'+esc(meta.text)+'</span>':'')+
+  (combo?'<div class="combo">'+combo+'</div>':'')+'</div>';
+ stage.appendChild(d);
+ if(!hold)setTimeout(function(){d.remove()},1250/settings.speed)}
 function spawnFloaters(){var b=battle();if(!b)return;var q=arr(b.fxQueue);if(!q.length)return;
  b.fxQueue=[];var host=document.getElementById('floaters');if(!host)return;
  q.forEach(function(f,i){setTimeout(function(){
@@ -906,7 +965,8 @@ function spawnFloaters(){var b=battle();if(!b)return;var q=arr(b.fxQueue);if(!q.
   var y=f.y!=null?f.y:34+((i*7)%14);
   d.style.left=x+'%';d.style.top=y+'%';host.appendChild(d);
   setTimeout(function(){d.remove()},1300/settings.speed);
-  if(kind==='resonance')showBanner(f.text||'星轨共鸣','CONSTELLATION RESONANCE');
+  if(kind==='resonance'){if(f.meta)showResonanceFx(f.meta,!!b.fxHold);
+   else showBanner(f.text||'星轨共鸣','CONSTELLATION RESONANCE')}
  },i*140/settings.speed)});
  if(settings.shake&&q.some(function(f){return (f.kind||f.type)==='dmg'||(f.kind||f.type)==='damage'})){
   var root=document.getElementById('battle-root');if(root){root.classList.add('shaking');
@@ -1034,24 +1094,88 @@ function npcStage(npc,speech,chapter,boss){return '<div class="npc-portrait">'+s
  '<div class="fig">'+npcFig(npc)+'</div><div class="npc-speech"><b>'+esc(npc.name||'')+' · '+esc(npc.cn||'')+
  '</b><br>'+speech+'</div></div>'}
 function backToMapBtn(label){return '<button class="btn primary" data-act="toMap">'+icon('map')+(label||t('continue'))+'</button>'}
+var RELIC_CAT={attack:'进攻',offense:'进攻',defense:'防御',draw:'抽牌能量',energy:'抽牌能量',status:'状态特殊',
+ special:'状态特殊',economy:'经济探索',explore:'经济探索',boss:'Boss 遗物',starter:'职业初始'};
+var RELIC_TRIG={battleStart:'战斗开始',turnStart:'回合开始',turnEnd:'回合结束',firstAttack:'首张攻击牌',
+ firstBlock:'首张防御牌',resonance:'触发共鸣',kill:'击杀敌人',bossKill:'击败 Boss',cardPlayed:'打出卡牌',
+ exhaustCard:'消耗卡牌',potionUse:'使用药剂',shopVisit:'进入商店',campRest:'营地休息',chapterStart:'章节开始',
+ hpLow:'生命危急',lowHp:'生命危急',damageTaken:'受到伤害',goldGain:'获得金币',always:'常驻生效',
+ attackPlayed:'打出攻击牌',shopDiscount:'商店折扣',restHeal:'营地休息'};
+function relicChips(d){if(!d)return'';
+ var chips=[['relic',RELIC_CAT[d.cat]||d.cat||'遗物','#ffd98a'],
+  ['clock',RELIC_TRIG[d.trigger]||d.trigger||'被动触发','#79c8f2'],
+  ['hero',(CLS[d.cls]?CLS[d.cls].cn:d.cls==='any'?'全职业可用':d.cls||'全职业可用'),'#5ecf9b']];
+ return '<span class="relic-fx-chips">'+chips.map(function(c){
+  return '<span class="chip" style="border-color:'+c[2]+'">'+icon(c[0],c[2])+esc(c[1])+'</span>'}).join('')+'</span>'}
+function rewardLeftRail(){var r=run(),ch=charDefOf(r.charId),st=buildStats();
+ return '<div class="reward-rail"><div class="panel">'+panelTitle('hero','缚星者状态','#e9a847',growthBadge(true))+
+  '<div class="reward-hero"><div class="fig">'+heroFig(r.charId)+'</div><div style="flex:1;min-width:0">'+
+  '<b style="color:#fff3d6;font-size:16px">'+esc(ch.cn||'')+'</b> <small style="color:var(--mut)">'+esc(ch.name||'')+'</small>'+
+  '<div style="margin:6px 0">'+hpBar(r.hp,r.maxHp,0)+'</div>'+
+  '<div class="kv"><span>🪙 金币</span><b>'+num(r.gold)+'</b></div>'+
+  '<div class="kv"><span>🃏 牌组</span><b>'+st.total+' 张 · 均费 '+st.avgCost+'</b></div>'+
+  '<div class="kv"><span>✦ 遗物</span><b>'+arr(r.relics).length+' 件</b></div>'+
+  '<div class="kv"><span>🧪 药剂</span><b>'+arr(r.potions).filter(Boolean).length+'/'+potionCap(r)+'</b></div>'+
+  '<div style="display:flex;gap:4px;margin-top:6px">'+arr(r.potions).map(function(p,i){return potionBtn(p,i)}).join('')+'</div>'+
+  '</div></div></div>'+buildPanel()+'</div>'}
+function rewardRightRail(cards){var r=run();
+ var offers=arr(cards).map(function(c){var d=cardDefOf(typeof c==='string'?{id:c}:c);if(!d)return'';
+  var a=ATTR[d.attr]||ATTR.none;
+  var rel=arr(D().resonances).filter(function(rs){return arr(rs.combo).indexOf(d.attr)>=0}).slice(0,2);
+  var names=rel.length?rel.map(function(rs){return rs.cn||rs.name}).join(' · '):'谐律（任意三属性）';
+  return '<div class="ro"><span class="ic" style="color:'+a.c+'">'+attrIcon(d.attr)+'</span><span>'+
+   '<b>'+esc(d.cn||d.name)+'</b> <small style="display:inline;color:'+a.c+'">'+a.cn+'属性 · '+(TYPE[d.type]||'')+'</small>'+
+   '<small>助推共鸣：'+esc(names)+'</small></span></div>'}).join('');
+ var next=[];try{next=arr(E().availableNodes&&E().availableNodes())}catch(e){}
+ if(!next.length){var nodes=arr(r.map&&r.map.nodes);
+  var cur=nodes.filter(function(n){return n.id===(r.map&&r.map.current)})[0];
+  var row=cur?(cur.row||0)+1:0;
+  next=nodes.filter(function(n){return (n.row||0)===row&&!n.visited})}
+ var nextHTML=next.slice(0,4).map(function(n){var m=NODE[n.type]||NODE.battle;
+  var hint={battle:'普通战斗 · 卡牌三选一',elite:'精英战 · 遗物奖励',event:'随机事件 · 抉择与机缘',
+   shop:'商店 · 买牌买遗物可移除',camp:'营地 · 休息或锻造升级',treasure:'宝箱 · 金币药剂遗物',
+   boss:'章节 Boss · 大遗物三选一',smith:'铁匠 · 升级卡牌',alchemy:'炼金 · 药剂交换',
+   shrine:'神殿 · 祝福与净化',observatory:'观测站 · 揭示道路',rift:'裂隙 · 高风险高回报'}[n.type]||'未知房间';
+  return '<div class="next-node" style="--nc:'+m.c+'"><span class="disc">'+
+   art('nodeIcon','<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="'+m.c+'"/></svg>',n.type)+
+   '</span><span><b style="color:'+m.c+'">'+m.cn+'</b><small>'+hint+'</small></span><span class="go">›</span></div>'}).join('');
+ return '<div class="reward-rail"><div class="panel">'+panelTitle('star','共鸣预览 · 选牌影响','#e2e6ff',
+   '<button data-act="openAtlas">星轨图鉴›</button>')+
+  '<div class="reso-offer">'+(offers||'<span style="color:var(--mut)">卡牌奖励已领取</span>')+'</div></div>'+
+  '<div class="panel">'+panelTitle('map','下一节点预告','#5ecf9b')+
+  '<div class="reward-next">'+(nextHTML||'<span style="color:var(--mut)">前方道路尚未揭示</span>')+'</div></div></div>'}
 VIEWS.reward=function(){var r=run(),rw=S().reward||{};if(!r)return VIEWS.title();
  var cards=arr(rw.cards||rw.cardChoices),relics=arr(rw.relicChoices||rw.relics);var claimed=rw.claimed||{};
  var pot=rw.potion?potionDefOf(rw.potion):null;
+ var owned=arr(r.relics).slice(-6).map(function(rel){var d=relicDefOf(rel);if(!d)return'';
+  return '<span class="ros-ic"'+tipAttr('<b>'+esc(d.name||'')+' '+esc(d.cn||'')+'</b><br>'+esc(d.desc||''))+'>'+
+   art('relicIcon','',d)+'</span>'}).join('');
+ var ownedCats={};arr(r.relics).forEach(function(rel){var d=relicDefOf(rel);
+  if(d)ownedCats[d.cat]=(ownedCats[d.cat]||0)+1});
+ var ownedCatChips=Object.keys(ownedCats).map(function(c){
+  return '<span class="chip" style="border-color:#ffd98a">'+icon('relic','#ffd98a')+
+   esc(RELIC_CAT[c]||c)+' <b>'+ownedCats[c]+'</b></span>'}).join('');
  return '<div class="screen">'+sceneBg(r.chapter||0,!!rw.boss,1)+topBar(false)+
- '<div class="shell"><div class="result-banner"><h2>'+(rw.nodeType==='boss'?'章节 Boss 已击败':rw.nodeType==='elite'?'精英已击败':'战斗胜利')+'</h2>'+
- '<div>🪙 金币 <b style="color:#ffd98a">+'+num(rw.gold)+'</b>'+
- (pot?'　·　🧪 药剂 '+esc(pot.cn||pot.name):'')+
- (rw.heal?'　·　❤ 回复 '+rw.heal:'')+'</div>'+
- '<div style="display:flex;gap:9px;justify-content:center;margin-top:8px">'+
+ '<div class="shell"><div class="result-banner" style="padding:9px 14px"><h2 style="font-size:29px">'+(rw.nodeType==='boss'?'章节 Boss 已击败':rw.nodeType==='elite'?'精英已击败':'战斗胜利')+'</h2>'+
+ '<div style="display:flex;gap:10px;justify-content:center;align-items:center;margin-top:4px;flex-wrap:wrap">'+
+ '<span>🪙 金币 <b style="color:#ffd98a">+'+num(rw.gold)+'</b></span>'+
+ (pot?'<span>🧪 药剂 '+esc(pot.cn||pot.name)+'</span>':'')+
+ (rw.heal?'<span>❤ 回复 '+rw.heal+'</span>':'')+
  '<button class="btn sm" data-act="claimGold" '+(claimed.gold?'disabled':'')+'>'+(claimed.gold?'金币已领取':'领取金币 🪙'+num(rw.gold))+'</button>'+
  (pot?'<button class="btn sm" data-act="claimPotion" '+(claimed.potion?'disabled':'')+'>'+(claimed.potion?'药剂已领取':'领取药剂 🧪')+'</button>':'')+
  '</div></div>'+
- (relics.length&&!claimed.relic?'<div class="panel">'+panelTitle('relic',(rw.nodeType==='boss'?'Boss 遗物三选一':'遗物奖励'),'#ffd98a')+
+ (relics.length&&!claimed.relic?'<div class="panel">'+panelTitle('relic',(rw.nodeType==='boss'?'Boss 遗物三选一':'遗物奖励'),'#ffd98a',
+   '<span style="color:var(--mut);font-size:11.5px">点击遗物领取 · 已拥有 '+arr(r.relics).length+' 件</span>')+
   '<div class="choice-grid">'+relics.map(function(rel,i){var d=relicDefOf(rel);
-   return '<button class="choice" data-reward-relic="'+i+'"><span class="ic" style="width:64px;height:64px">'+
-    art('relicIcon','',d)+'</span><span><h3>'+esc(d.name||'')+' '+esc(d.cn||'')+'</h3><p>'+esc(d.desc||'')+
-    '</p><p><i>'+esc(d.flavor||'')+'</i></p></span></button>'}).join('')+'</div></div>':'')+
- '<div class="panel reward-panel" style="flex:1;overflow:hidden;display:flex;flex-direction:column">'+
+   return '<button class="choice relic-choice" data-reward-relic="'+i+'"><span class="ic" style="width:72px;height:72px;flex:none">'+
+    art('relicIcon','',d)+'</span><span style="flex:1;min-width:0"><h3>'+esc(d.name||'')+' '+esc(d.cn||'')+'</h3><p>'+esc(d.desc||'')+
+    '</p><p><i>'+esc(d.flavor||'')+'</i></p>'+relicChips(d)+'</span>'+
+    (relics.length===1&&owned?'<span class="relic-owned-strip"><span style="display:flex;flex-direction:column;gap:5px;align-items:flex-end">'+
+     '<small style="color:var(--mut);letter-spacing:.14em">已拥有遗物 · 分类构成</small>'+
+     '<span style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end">'+ownedCatChips+'</span></span>'+owned+'</span>':'')+
+    '</button>'}).join('')+'</div></div>':'')+
+ '<div class="reward-layout">'+rewardLeftRail()+
+ '<div class="panel reward-panel" style="overflow:hidden;display:flex;flex-direction:column;min-height:0">'+
   panelTitle('deck','选择一张卡牌加入牌组（或跳过）','#79c8f2',
    '<button data-act="openDeck">查看牌组›</button>')+
   '<div style="display:flex;gap:16px;justify-content:center;align-items:center;flex:1;min-height:0;overflow-x:auto;padding:8px">'+
@@ -1061,6 +1185,7 @@ VIEWS.reward=function(){var r=run(),rw=S().reward||{};if(!r)return VIEWS.title()
   ((cards.length&&!claimed.card)?'':'<span style="color:var(--mut)">卡牌奖励已领取</span>')+'</div>'+
   '<div style="display:flex;gap:10px;justify-content:center;padding-top:6px">'+
   '<button class="btn" data-act="skipReward">'+t('skip')+'卡牌</button>'+backToMapBtn('领取并继续')+'</div></div>'+
+ rewardRightRail(claimed.card?[]:cards)+'</div>'+
  '</div></div>'};
 VIEWS.rewardBind=function(){
  $all('[data-reward-card]').forEach(function(el){el.onclick=function(){
@@ -1073,7 +1198,7 @@ VIEWS.rewardBind=function(){
   var res=null;try{res=E().takeRewardRelic&&E().takeRewardRelic(typeof rel==='string'?rel:rel.id)}catch(e){}
   if(res&&res.ok===false){toast(esc(res.reason||'已选择'),'relic','#ea626d');return}
   snd('relic');toast('遗物已获得','relic','#ffd98a');render()}});
- bindCardDetail(app)};
+ bindPotionButtons(app);bindCardDetail(app)};
 function finishReward(){var res=null;
  try{res=E().skipReward?E().skipReward():null}catch(e){}
  if(res&&res.victory){go('result',{win:true});return}
@@ -1835,9 +1960,13 @@ function init(){try{E().init&&E().init()}catch(e){}
  saveSettings();applyUiScale();
  var q=new URLSearchParams(location.search);var shot=q.get('shot');
  if(shot){var seed=q.get('seed')||'1';
-  try{E().shotSetup&&E().shotSetup(shot,seed)}catch(e){}
-  var map={title:'title',battle:'battle',map:'map',char:'char',shop:'shop',event:'event',boss:'battle',
-   camp:'camp',reward:'reward',codex:'cards',cards:'cards',achievements:'ach',ach:'ach'};
+  var growth=parseInt(q.get('growth')||'',10);
+  if(shot==='maptut')mapTutForce=true;
+  else try{localStorage.setItem('ar_map_tut_done','1')}catch(e){} /* shots stay clean */
+  try{E().shotSetup&&E().shotSetup(shot==='maptut'?'map':shot,seed,
+   isFinite(growth)?{growth:growth}:null)}catch(e){}
+  var map={title:'title',battle:'battle',map:'map',maptut:'map',char:'char',shop:'shop',event:'event',boss:'battle',
+   resonance:'battle',camp:'camp',reward:'reward',codex:'cards',cards:'cards',achievements:'ach',ach:'ach'};
   go(map[shot]||'title');
   if(shot==='boss'&&battle())render()
   return}
