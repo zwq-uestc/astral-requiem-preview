@@ -1903,9 +1903,10 @@ VIEWS.archive=function(){var chars=arr(D().chars),m=meta();
   panelTitle('hero','Class')+chars.map(function(c){
    return '<button class="pick'+(c.id===sel.id?' on':'')+'" data-codex-char="'+esc(c.id)+'">'+esc(c.name||c.cn)+
    '<small>'+esc(c.name||'')+'</small></button>'}).join(''),
-  '<div style="height:100%;min-height:420px;display:flex;align-items:flex-end;justify-content:center;background:radial-gradient(80% 85% at 50% 25%,'+
-   ((CLS[sel.id]||{}).c||'#6b333c')+'2e,transparent 72%)">'+
-   '<div style="height:100%;max-height:640px">'+heroFig(sel.id)+'</div></div>',
+  '<div class="arch-stage"><div class="arch-side left"></div>'+
+   '<div class="arch-hero" style="background:radial-gradient(80% 85% at 50% 25%,'+((CLS[sel.id]||{}).c||'#6b333c')+'2e,transparent 72%)">'+heroFig(sel.id)+'</div>'+
+   '<div class="arch-side right"></div>'+
+   '<div class="arch-plaque"><span>HP <b>'+sel.hp+'</b></span><span>Energy <b>'+(sel.energy||3)+'</b></span><span>'+esc(sel.resource||sel.resourceCn||'Resource')+'</span><span>'+arr(sel.builds).slice(0,2).map(esc).join(' · ')+'</span></div></div>',
   '<h3 class="serif" style="font-size:22px;color:#f0e4cc">'+esc(sel.name||'')+'</h3>'+
   '<div style="color:var(--lunar)">'+esc(sel.cn||'')+' · '+esc(sel.role||sel.title||'')+'</div>'+
   '<p style="line-height:1.65;margin:9px 0">'+esc(sel.story||sel.desc||'')+'</p>'+
