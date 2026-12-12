@@ -857,7 +857,7 @@ function enemyArt(def, opts) {
 var s11IVORY = '#f3e5c3', s11GOLD = '#d09050', s11GOLDL = '#f0d070',
   s11EMERALD = '#507030', s11VIOLET = '#9864bd', s11RUBY = '#b03030',
   s11COFFEE = '#2a1810', s11REDBROWN = '#5d3428';
-var GEM = ['#f09030', '#f0d070', '#d03030', '#cc722f', '#507030', '#9860b0', '#f5c66d', '#2e8b7a'];
+var GEM = ['#ff7a1a', '#ffd23e', '#e02030', '#ff9a2e', '#28a745', '#8a3ffc', '#ffe066', '#00b8a9'];
 function s11Gem(ctx, x, y, s, c, ang) {
   /* faceted cut gem: dark thickness offset, table facet, side facets, glint */
   var g = '<g transform="translate(' + f(x) + ' ' + f(y) + ') rotate(' + (ang || 0) + ')">';
@@ -1246,7 +1246,7 @@ function archWindow(ctx, x, y, w, h, colors, lit) {
   /* dense jewel panes (red/orange/yellow/green/violet, rare teal) in lead
      cames, molten-gold frame, warm halo spilling onto the wall */
   var pal = colors.concat(GEM), big = w >= 50;
-  var s = EL(x + w / 2, y + h * 0.52, w * 0.95, h * 0.58, '#f09030', ' opacity="' + (lit ? 0.2 : 0.1) + '"');
+  var s = EL(x + w / 2, y + h * 0.52, w * 0.95, h * 0.58, '#f09030', ' opacity="' + (lit ? 0.34 : 0.16) + '"');
   s += P('M' + (x - 10) + ' ' + (y + h + 5) + ' L' + (x - 10) + ' ' + (y + h * 0.3) + ' Q' + (x - 10) + ' ' + (y - 14) + ' ' + (x + w / 2) + ' ' + (y - 18) + ' Q' + (x + w + 10) + ' ' + (y - 14) + ' ' + (x + w + 10) + ' ' + (y + h * 0.3) + ' L' + (x + w + 10) + ' ' + (y + h + 5) + 'Z', mix(s11GOLD, '#80552c', 0.3), ' stroke="' + INK + '" stroke-width="3"');
   s += P('M' + x + ' ' + (y + h) + ' L' + x + ' ' + (y + h * 0.32) + ' Q' + x + ' ' + y + ' ' + (x + w / 2) + ' ' + y + ' Q' + (x + w) + ' ' + y + ' ' + (x + w) + ' ' + (y + h * 0.32) + ' L' + (x + w) + ' ' + (y + h) + 'Z', '#3d1410', ' stroke="' + s11GOLDL + '" stroke-width="3"');
   var cols = big ? 4 : 2, rows = big ? 8 : 4, seed = Math.abs(Math.round(x * 3 + y)) % 7;
@@ -1334,14 +1334,14 @@ function floorArt(ctx, cfg) {
   for (var i = 0; i <= 12; i++) { var x = i * 100; s += LN(600 + (x - 600) * 0.42, 470, x - 140 + i * 24, 620, dark(cfg.floor1, 0.45), 2.4, 0.75); }
   [492, 522, 560, 606].forEach(function (y, ri) { s += LN(0, y, 1200, y, dark(cfg.floor1, 0.4), 2.4, 0.7); for (var j = 0; j < 14; j++) if ((j + ri) % 3 === 0) s += RC(30 + j * 86, y + 5, 44, 9, lite(cfg.accent, 0.25), ' opacity=".18"'); });
   /* woven carpet runner with a filled medallion — pattern, not orbit lines */
-  s += PG([[448, 468], [752, 468], [890, 620], [310, 620]], mix(s11GOLD, '#80552c', 0.35), ' stroke="' + INK + '" stroke-width="3"');
-  s += PG([[470, 470], [730, 470], [860, 620], [340, 620]], ctx.grad('#901030', '#450a12', 0.5, 1), ' stroke="' + s11GOLDL + '" stroke-width="5"');
+  s += PG([[420, 468], [780, 468], [940, 620], [260, 620]], mix(s11GOLD, '#80552c', 0.35), ' stroke="' + INK + '" stroke-width="3"');
+  s += PG([[444, 470], [756, 470], [906, 620], [294, 620]], ctx.grad('#c01830', '#5c0a16', 0.5, 1), ' stroke="' + s11GOLDL + '" stroke-width="5"');
   for (var rw = 0; rw < 6; rw++) { var ry2 = 486 + rw * 23, hw = 118 + rw * 24, dh = 8 + rw * 2.2;
     for (var dm = -2; dm <= 2; dm++) { var dx2 = 600 + dm * hw * 0.42, dw2 = hw * 0.2;
       s += PG([[dx2, ry2 - dh], [dx2 + dw2, ry2], [dx2, ry2 + dh], [dx2 - dw2, ry2]], 'none', ' stroke="' + s11GOLDL + '" stroke-width="2.6" fill="none" opacity=".9"') + CI(dx2, ry2, 2.6 + rw * 0.5, GEM[(rw + dm + 5) % GEM.length]); } }
   s += PG([[512, 482], [688, 482], [792, 606], [408, 606]], 'none', ' stroke="' + lite(cfg.accent, 0.4) + '" stroke-width="2.4" fill="none" opacity=".85"');
   for (var dp = 0; dp < 7; dp++) { var dy = 492 + dp * 18, dw = 58 + dp * 17; s += PG([[600, dy - 9], [600 + dw * 0.34, dy], [600, dy + 9], [600 - dw * 0.34, dy]], [s11EMERALD, s11GOLDL, s11VIOLET, s11RUBY][dp % 4], ' opacity=".92" stroke="' + INK + '" stroke-width="1.4"'); }
-  s += EL(600, 548, 150, 30, ctx.grad('#901030', '#4a0a12', 0.6, 1), ' opacity=".8" stroke="' + s11GOLDL + '" stroke-width="2.6"');
+  s += EL(600, 548, 150, 30, ctx.grad('#c01830', '#5c0a16', 0.6, 1), ' opacity=".8" stroke="' + s11GOLDL + '" stroke-width="2.6"');
   s += ST(600, 548, 26, lite(cfg.accent, 0.55), 0.95);
   /* round6 carpet weave: edge diamonds, lattice, medallion rings, fringe */
   for (var cd = 0; cd < 9; cd++) {
@@ -1607,10 +1607,10 @@ function resonanceFxArt(id, color) {
 }
 function sceneArt(chapterIdx, bossBool, phase) {
   var CFGS = [
-    { sky1: '#492413', sky2: '#2f1711', far: '#5c2b1b', mid: '#7e492c', stone: '#624838', accent: '#d09050', glow: '#f0d070', floor1: '#33291a', floor2: '#1d140a', glass: ['#f09030', '#f0d070', '#d03030', '#507030'], banner: '#701018' },
-    { sky1: '#4a2818', sky2: '#2a1810', far: '#5c2f1e', mid: '#7e4a2c', stone: '#66503c', accent: '#f0b568', glow: '#f0d070', floor1: '#30261a', floor2: '#1d140a', glass: ['#f0d070', '#d03030', '#9860b0', '#507030'], banner: '#701030' },
-    { sky1: '#3d1e26', sky2: '#241016', far: '#52281f', mid: '#6e3a2a', stone: '#5f4638', accent: '#b070d0', glow: '#e8c8e0', floor1: '#2c2018', floor2: '#1a100c', glass: ['#9860b0', '#d03030', '#f09030', '#2e8b7a'], banner: '#5c1028' },
-    { sky1: '#4c2612', sky2: '#2c1408', far: '#5c2b1b', mid: '#b44e2c', stone: '#624838', accent: '#f09030', glow: '#f0d070', floor1: '#33241a', floor2: '#1d140a', glass: ['#f09030', '#f5c66d', '#d03030', '#507030'], banner: '#701010' }
+    { sky1: '#492413', sky2: '#2f1711', far: '#5c2b1b', mid: '#7e492c', stone: '#624838', accent: '#d09050', glow: '#f0d070', floor1: '#33291a', floor2: '#1d140a', glass: ['#ff7a1a', '#ffd23e', '#e02030', '#28a745'], banner: '#701018' },
+    { sky1: '#4a2818', sky2: '#2a1810', far: '#5c2f1e', mid: '#7e4a2c', stone: '#66503c', accent: '#f0b568', glow: '#f0d070', floor1: '#30261a', floor2: '#1d140a', glass: ['#ffd23e', '#e02030', '#8a3ffc', '#28a745'], banner: '#701030' },
+    { sky1: '#3d1e26', sky2: '#241016', far: '#52281f', mid: '#6e3a2a', stone: '#5f4638', accent: '#b070d0', glow: '#e8c8e0', floor1: '#2c2018', floor2: '#1a100c', glass: ['#8a3ffc', '#e02030', '#ff7a1a', '#00b8a9'], banner: '#5c1028' },
+    { sky1: '#4c2612', sky2: '#2c1408', far: '#5c2b1b', mid: '#b44e2c', stone: '#624838', accent: '#f09030', glow: '#f0d070', floor1: '#33241a', floor2: '#1d140a', glass: ['#ff7a1a', '#ffe066', '#e02030', '#28a745'], banner: '#701010' }
   ];
   var cfg = CFGS[Math.max(0, Math.min(3, chapterIdx || 0))];
   var ctx = new Ctx('scene' + chapterIdx + (bossBool ? 'boss' : '') + (phase || 0)), s = '';

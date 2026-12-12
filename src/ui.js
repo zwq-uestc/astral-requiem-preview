@@ -631,7 +631,7 @@ VIEWS.map=function(){var r=run();if(!r)return VIEWS.title();
  return '<div class="screen">'+topBar(false)+
  '<div class="shell" style="padding-top:6px"><div class="map-wrap">'+
   '<div class="bcol"><div class="panel" style="flex:1.2">'+panelTitle('hero','Starbinder','#d9a84f')+
-   '<div style="flex:1;min-height:170px;border:1px solid var(--bronze);border-radius:7px;overflow:hidden;background:radial-gradient(85% 90% at 50% 20%,#6b333c,#290f17)">'+heroFig(r.charId)+'</div>'+
+   '<div style="flex:1;min-height:82px;border:1px solid var(--bronze);border-radius:7px;overflow:hidden;background:radial-gradient(85% 90% at 50% 20%,#6b333c,#290f17)">'+heroFig(r.charId)+'</div>'+
    '<div style="margin-top:5px">'+hpBar(r.hp,r.maxHp,0)+'</div>'+
    '<div class="kv"><span>🪙 Gold</span><b>'+num(r.gold)+'</b></div>'+
    '<div class="kv"><span>🃏 Deck / ✦ Relics</span><b>'+arr(r.deck).length+' / '+arr(r.relics).length+'</b></div>'+
@@ -2397,7 +2397,7 @@ function init(){try{E().init&&E().init()}catch(e){}
    {growth:isFinite(growth)?growth:0,relics:isFinite(shotRelics)?shotRelics:0})}catch(e){}
   var map={title:'title',battle:'battle',map:'map',maptut:'map',char:'char',shop:'shop',event:'event',boss:'battle',
    resonance:'battle',camp:'camp',reward:'reward',codex:'cards',cards:'cards',achievements:'ach',ach:'ach',
-   daily:'daily',relics:'relics',bestiary:'bestiary',npcs:'npcs',archive:'archive',atlas:'atlas',shop2:'shop'};
+   daily:'daily',result:'result',relics:'relics',bestiary:'bestiary',npcs:'npcs',archive:'archive',atlas:'atlas',shop2:'shop'};
   /* round6 freeze frames: ?shot=resonance&reso=<id> swaps the held FX
      before first render so only one silhouette shows */
   var resoId=q.get('reso');
