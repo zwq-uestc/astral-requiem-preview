@@ -3483,3 +3483,208 @@ html.ar-reduce-motion .fighter.enemy.boss-fig.boss-enter::before{display:none}
 .event-choices:has(>button:nth-child(4)) .event-opt{flex-direction:row!important;align-items:center!important;height:auto;min-height:104px;justify-content:flex-start!important}
 .event-choices:has(>button:nth-child(4)) .eo-icon{margin:0!important}
 .event-choices:has(>button:nth-child(4)) .eo-main{text-align:left!important}
+
+/* ===== Round 22C: card anim identities / relic stats / status chips /
+   map node states / colorblind + metal sliders + card contrast ===== */
+/* --- M-315 card animation FX (fixed overlay at target) --- */
+.card-anim-fx{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%)}
+.card-anim-fx i{position:absolute;display:block}
+.card-anim-fx .core{left:50%;top:50%;width:26%;height:26%;border-radius:50%;
+ transform:translate(-50%,-50%);background:radial-gradient(circle,#fff8e6,var(--ac) 55%,transparent 72%);
+ animation:cafCore .9s ease-out both}
+.card-anim-fx .core.dark{background:radial-gradient(circle,#0a0510,#2a1230 55%,transparent 74%)}
+@keyframes cafCore{0%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
+ 35%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.5)}}
+/* slash: three arc blades sweeping across */
+.card-anim-fx .arc{left:2%;top:42%;width:96%;height:17%;border-radius:50%;
+ background:linear-gradient(90deg,transparent,#fff6dd 30%,var(--ac) 62%,transparent);
+ filter:drop-shadow(0 0 14px var(--ac)) drop-shadow(0 0 4px #fff6dd);transform-origin:50% 50%;opacity:0}
+.card-anim-fx .arc.a1{animation:cafSlash .62s cubic-bezier(.2,.8,.3,1) both}
+.card-anim-fx .arc.a2{animation:cafSlash .62s .1s cubic-bezier(.2,.8,.3,1) both;top:56%}
+.card-anim-fx .arc.a3{animation:cafSlashR .62s .2s cubic-bezier(.2,.8,.3,1) both;top:33%}
+@keyframes cafSlash{0%{opacity:0;transform:translateX(-38%) rotate(-32deg) scaleX(.4)}
+ 30%{opacity:1}100%{opacity:0;transform:translateX(34%) rotate(-32deg) scaleX(1.15)}}
+@keyframes cafSlashR{0%{opacity:0;transform:translateX(38%) rotate(26deg) scaleX(.4)}
+ 30%{opacity:1}100%{opacity:0;transform:translateX(-34%) rotate(26deg) scaleX(1.15)}}
+.card-anim-fx .spark{left:50%;top:50%;width:8%;height:8%;border-radius:50%;
+ background:#fff8e6;box-shadow:0 0 22px 10px var(--ac);transform:translate(-50%,-50%);
+ animation:cafCore .55s ease-out both}
+/* cast / ritual rings */
+.card-anim-fx .ring{left:50%;top:50%;border-radius:50%;border:3px solid var(--ac);
+ box-shadow:0 0 18px var(--ac),inset 0 0 18px var(--ac);transform:translate(-50%,-50%)}
+.card-anim-fx .ring.r1{width:78%;height:78%;border-style:dashed;animation:cafRing .95s ease-out both}
+.card-anim-fx .ring.r2{width:52%;height:52%;animation:cafRingR .95s ease-out both}
+@keyframes cafRing{0%{opacity:0;transform:translate(-50%,-50%) scale(.35) rotate(0)}
+ 30%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.18) rotate(70deg)}}
+@keyframes cafRingR{0%{opacity:0;transform:translate(-50%,-50%) scale(1.25) rotate(0)}
+ 30%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(.8) rotate(-90deg)}}
+.card-anim-fx .runes,.card-anim-fx .candles,.card-anim-fx .fogs{position:absolute;inset:0;animation:cafSpin .95s linear both}
+@keyframes cafSpin{from{transform:rotate(0)}to{transform:rotate(46deg)}}
+.card-anim-fx .rune{left:50%;top:50%;width:7%;height:7%;margin:-3.5%;
+ background:var(--ac);clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%);
+ filter:drop-shadow(0 0 6px var(--ac));
+ transform:rotate(var(--a)) translateY(-3.9em) scale(1.4);opacity:0;animation:cafRune .95s ease-out both}
+@keyframes cafRune{0%{opacity:0}30%{opacity:1}100%{opacity:0}}
+/* aura: halos rising + light pillar */
+.card-anim-fx .halo{left:50%;bottom:6%;width:74%;height:20%;border-radius:50%;
+ border:3px solid var(--ac);box-shadow:0 0 16px var(--ac);transform:translateX(-50%);opacity:0}
+.card-anim-fx .halo.h1{animation:cafHalo .95s ease-out both}
+.card-anim-fx .halo.h2{animation:cafHalo .95s .16s ease-out both;width:56%}
+.card-anim-fx .halo.h3{animation:cafHalo .95s .32s ease-out both;width:38%}
+@keyframes cafHalo{0%{opacity:0;transform:translateX(-50%) translateY(0) scale(.6)}
+ 35%{opacity:1}100%{opacity:0;transform:translateX(-50%) translateY(-3.4em) scale(1.12)}}
+.card-anim-fx .pillar{left:50%;bottom:4%;width:22%;height:96%;transform:translateX(-50%);
+ background:linear-gradient(180deg,transparent,var(--ac) 70%,transparent);opacity:.5;
+ filter:blur(3px);animation:cafCore .95s ease-out both}
+/* ritual: candle flames on the ring */
+.card-anim-fx .candle{left:50%;top:50%;width:6%;height:11%;margin:-5.5% -3%;
+ border-radius:50% 50% 50% 50%/62% 62% 38% 38%;
+ background:radial-gradient(circle at 50% 72%,#fff3cf,#f4a83c 55%,#b3541e);
+ filter:drop-shadow(0 0 8px #f4a83c);
+ transform:rotate(var(--a)) translateY(-3.85em) scale(1.3) rotate(calc(var(--a)*-1));
+ animation:cafFlame .95s ease-in-out both}
+@keyframes cafFlame{0%{opacity:0}25%{opacity:1}55%{opacity:.75}100%{opacity:0}}
+/* summon: gate doors parting over a beam */
+.card-anim-fx .gate{top:8%;width:34%;height:84%;
+ background:linear-gradient(180deg,#3a1f24,#1c0d13);border:3px solid var(--ac);
+ box-shadow:0 0 18px rgba(0,0,0,.7),inset 0 0 22px var(--ac)}
+.card-anim-fx .gate.gl{left:16%;border-radius:60px 4px 4px 4px;animation:cafGateL .95s ease-out both}
+.card-anim-fx .gate.gr{right:16%;border-radius:4px 60px 4px 4px;animation:cafGateR .95s ease-out both}
+@keyframes cafGateL{0%{transform:translateX(52%)}45%,100%{transform:translateX(0);opacity:0}}
+@keyframes cafGateR{0%{transform:translateX(-52%)}45%,100%{transform:translateX(0);opacity:0}}
+.card-anim-fx .beam{left:50%;top:6%;width:17%;height:88%;transform:translateX(-50%);
+ background:linear-gradient(180deg,#fff8e6,var(--ac),transparent);filter:blur(2px);
+ animation:cafCore .95s ease-out both}
+/* pollute: black fog blobs closing in */
+.card-anim-fx .fog{left:50%;top:50%;width:34%;height:34%;margin:-17%;border-radius:50%;
+ background:radial-gradient(circle,rgba(16,6,22,.92),rgba(42,18,48,.55) 55%,transparent 72%);
+ filter:blur(4px);transform:rotate(var(--a)) translateY(-2.1em) scale(1.15);
+ animation:cafFog .95s ease-out both}
+@keyframes cafFog{0%{opacity:0}35%{opacity:1}100%{opacity:0}}
+/* reduceMotion degradation: still sigil, opacity only */
+.card-anim-fx.still *{animation:none!important}
+.card-anim-fx.still{opacity:.9;transition:opacity .5s}
+.card-anim-fx.still .ring,.card-anim-fx.still .halo{opacity:.85}
+.card-anim-fx.still .arc{opacity:.8;transform:rotate(-24deg)}
+.card-anim-fx.still .gate{opacity:.85}
+.card-anim-fx.still .fog,.card-anim-fx.still .candle,.card-anim-fx.still .rune{opacity:.8}
+html.ar-reduce-motion .card-anim-fx *{animation:none!important}
+.card-flight{--ac:#f4ce83;filter:drop-shadow(0 0 14px var(--ac))}
+.card-flight-trail{background:radial-gradient(circle,var(--ac,#f4ce83),transparent 70%)}
+/* --- M-333 relic trigger badge + flash + gain line --- */
+.relic-cell .relic-trigs{position:absolute;right:1px;bottom:1px;z-index:3;
+ background:linear-gradient(180deg,#ffe9b0,#c69a50);color:#2c1c04;border:1px solid #f0e4cc;
+ border-radius:7px;padding:0 4px;font-size:9px;font-weight:900;line-height:1.35;
+ box-shadow:0 1px 5px rgba(0,0,0,.6)}
+.relic-cell.flash{animation:relicFlash .95s ease;z-index:5}
+@keyframes relicFlash{0%{box-shadow:0 0 0 0 rgba(244,206,131,0);border-color:var(--gold)}
+ 25%{box-shadow:0 0 22px 6px rgba(244,206,131,.95);transform:scale(1.22);border-color:#fff3cf}
+ 100%{box-shadow:0 0 0 0 rgba(244,206,131,0);transform:scale(1)}}
+html.ar-reduce-motion .relic-cell.flash{animation:none;outline:2px solid #f4ce83}
+.floater.relic{color:#f4ce83;font-size:17px;text-shadow:0 0 12px rgba(244,206,131,.8),0 2px 4px #000}
+.relic-gain{color:#a8dcb8;font-weight:700}
+/* --- A-331/A-332 status chips --- */
+.status-chip{position:relative;padding-right:17px;background:rgba(20,9,14,.82)}
+.status-chip .st-n{position:absolute;right:-3px;bottom:-5px;min-width:15px;text-align:center;
+ background:linear-gradient(180deg,#3a1f24,#1c0d13);border:1.5px solid currentColor;
+ border-radius:8px;padding:0 3px;font-size:10px;font-weight:900;line-height:1.4;color:#fff3cf;
+ box-shadow:0 1px 4px rgba(0,0,0,.65)}
+.status-chip .st-temp{font-size:10px;opacity:.9;margin-left:1px}
+.status-chip.bad{border-style:solid}
+.status-chip.good{border-radius:10px 3px 10px 3px}
+.status-chip.bad{border-radius:3px 10px 3px 10px}
+.status-chip.st-pop{animation:stPop .45s cubic-bezier(.2,1.6,.4,1)}
+@keyframes stPop{0%{transform:scale(1)}40%{transform:scale(1.32);filter:brightness(1.7)}100%{transform:scale(1)}}
+.status-chip.ghost{opacity:.55;filter:grayscale(.7);animation:stGhost 1.15s ease-out both;pointer-events:none}
+@keyframes stGhost{0%{opacity:.6;transform:translateY(0)}100%{opacity:0;transform:translateY(-7px) scale(.88)}}
+html.ar-reduce-motion .status-chip.st-pop,html.ar-reduce-motion .status-chip.ghost{animation:none}
+html.ar-reduce-motion .status-chip.ghost{opacity:.35}
+/* --- A-348~351 map node states --- */
+.map-node .node-orbit{position:absolute;left:50%;top:44%;width:86px;height:86px;
+ transform:translate(-50%,-50%);pointer-events:none;animation:nodeOrbit 7s linear infinite}
+.map-node .node-orbit i{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;
+ border-radius:50%;background:#f4ce83;box-shadow:0 0 8px 2px rgba(244,206,131,.85)}
+.map-node .node-orbit i:nth-child(1){transform:rotate(0deg) translateY(-43px)}
+.map-node .node-orbit i:nth-child(2){transform:rotate(120deg) translateY(-43px)}
+.map-node .node-orbit i:nth-child(3){transform:rotate(240deg) translateY(-43px)}
+.map-node .node-orbit::before{content:"";position:absolute;inset:0;border-radius:50%;
+ border:1.5px dashed rgba(244,206,131,.55);animation:nodeGlow 2.2s ease-in-out infinite}
+@keyframes nodeOrbit{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@keyframes nodeGlow{0%,100%{opacity:.45;box-shadow:0 0 6px rgba(244,206,131,.25)}
+ 50%{opacity:1;box-shadow:0 0 18px rgba(244,206,131,.65)}}
+.map-node.current .node-halo{position:absolute;left:50%;top:44%;width:96px;height:96px;
+ transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+ border:3px solid rgba(240,228,204,.95);
+ box-shadow:0 0 0 6px rgba(198,154,80,.35),0 0 26px rgba(244,206,131,.9),inset 0 0 18px rgba(244,206,131,.5);
+ animation:nodeGlow 2.4s ease-in-out infinite}
+.map-node.current .node-hero{position:absolute;left:50%;top:-24px;transform:translateX(-50%);
+ width:30px;height:30px;z-index:3;border-radius:50%;padding:4px;
+ background:radial-gradient(circle at 40% 30%,#fff3cf,#c69a50 75%);border:2px solid #f0e4cc;filter:drop-shadow(0 2px 5px #000) drop-shadow(0 0 7px rgba(244,206,131,.9));
+ animation:nodeBob 1.8s ease-in-out infinite}
+.map-node.current .node-hero svg{width:100%;height:100%}
+@keyframes nodeBob{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(-4px)}}
+.map-node.done .disc::after{background:radial-gradient(circle at 40% 32%,#d8ffe9,#4d9b73 72%)!important;
+ color:#0a2417!important;border:2px solid #d8ffe9;box-shadow:0 2px 8px rgba(0,0,0,.7),0 0 10px rgba(111,191,143,.8)}
+.map-node .disc{position:relative}
+.map-node.locked{opacity:.38;filter:grayscale(.92) brightness(.6)}
+.map-node.locked small{opacity:.75}
+.map-node.hidden-node .disc{border-style:dotted;border-color:#8a7460;
+ background:radial-gradient(circle at 50% 30%,rgba(90,64,74,.5),#170a10 78%)!important;
+ filter:blur(.4px) brightness(.8)}
+.map-node .node-veil{font-family:var(--serif);font-size:27px;font-weight:900;color:#cbb59a;
+ text-shadow:0 0 10px rgba(217,196,154,.55)}
+/* Boss node: markedly larger than ordinary nodes + crown glow */
+.map-node.bossnode{width:118px;height:118px;z-index:6}
+.map-node.bossnode .disc{width:98px;height:98px;border-width:4px;
+ box-shadow:0 0 26px rgba(217,77,88,.65),inset 0 0 22px rgba(217,77,88,.4)}
+.map-node.bossnode small{font-size:13px;padding:1px 11px}
+.map-node.bossnode .node-orbit{width:112px;height:112px}
+.map-node.bossnode .node-orbit i:nth-child(1){transform:rotate(0) translateY(-56px)}
+.map-node.bossnode .node-orbit i:nth-child(2){transform:rotate(120deg) translateY(-56px)}
+.map-node.bossnode .node-orbit i:nth-child(3){transform:rotate(240deg) translateY(-56px)}
+html.ar-reduce-motion .map-node .node-orbit,html.ar-reduce-motion .map-node.current .node-hero,
+html.ar-reduce-motion .map-node.current .node-halo{animation:none}
+/* --- A-567 colorblind mode: shape + pattern, never colour alone --- */
+.status-chip .cb-sym{font-size:12px;line-height:1}
+html.ar-cb .status-chip{border-width:2px;background:rgba(12,5,9,.94)}
+html.ar-cb .status-chip.good{border-style:solid}
+html.ar-cb .status-chip.bad{border-style:dashed}
+html.ar-cb .bar.hp>i{background:repeating-linear-gradient(45deg,#4d9b73 0 7px,#1f4d36 7px 14px)}
+html.ar-cb .bar.sh>i,html.ar-cb .bar.block>i{
+ background:repeating-linear-gradient(-45deg,#c69a50 0 7px,#5d431c 7px 14px)}
+html.ar-cb .bar.energy>i,html.ar-cb .bar.xp>i{
+ background:repeating-linear-gradient(90deg,#f4a83c 0 6px,#8a5a1d 6px 12px)}
+html.ar-cb .map-node.avail .disc{outline:3px solid #fff3cf;outline-offset:2px}
+html.ar-cb .map-node.done .disc{outline:3px double #d8ffe9;outline-offset:2px}
+html.ar-cb .map-node.locked .disc{border-style:dotted}
+html.ar-cb .floater.dmg{text-decoration:underline wavy rgba(255,255,255,.65) 1.5px}
+html.ar-cb .floater.heal::before{content:"+ "}
+html.ar-cb .card .ctype{text-decoration:underline dotted rgba(0,0,0,.55)}
+/* --- A-613 metal sliders with live % preview --- */
+.settings-main input[type=range]{-webkit-appearance:none;appearance:none;width:190px;height:14px;
+ border-radius:8px;cursor:pointer;outline-offset:3px;
+ background:linear-gradient(90deg,#f4ce83,#c69a50) 0/var(--fill,50%) 100% no-repeat,
+  linear-gradient(180deg,#12080d,#3a1f24 55%,#12080d);
+ border:1px solid #87673d;box-shadow:inset 0 2px 5px rgba(0,0,0,.85),0 1px 0 rgba(240,228,204,.25)}
+.settings-main input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;
+ border-radius:50%;border:2px solid #f0e4cc;cursor:grab;
+ background:radial-gradient(circle at 35% 30%,#fff3cf,#c69a50 55%,#6e4f22);
+ box-shadow:0 2px 7px rgba(0,0,0,.75),0 0 9px rgba(244,206,131,.55)}
+.settings-main input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;
+ border:2px solid #f0e4cc;cursor:grab;
+ background:radial-gradient(circle at 35% 30%,#fff3cf,#c69a50 55%,#6e4f22);
+ box-shadow:0 2px 7px rgba(0,0,0,.75)}
+.settings-main label.f b[id$="-v"]{min-width:46px;text-align:center;padding:1px 6px;border-radius:7px;
+ background:linear-gradient(180deg,#3a1f24,#1c0d13);border:1px solid #87673d;color:#f4ce83;
+ font-variant-numeric:tabular-nums;box-shadow:inset 0 1px 4px rgba(0,0,0,.7)}
+/* --- M-585/A-564 card name & effect contrast --- */
+.card .cname{color:#fff6dd;text-shadow:0 1px 2px #000,0 0 9px rgba(0,0,0,.85)}
+.card .cname small{color:#e9dcc0;text-shadow:0 1px 3px #000}
+.card .chead{background:linear-gradient(180deg,rgba(10,4,8,.88),rgba(10,4,8,.45) 75%,transparent)}
+.card .ctext{color:#f7efdb;text-shadow:0 1px 2px rgba(0,0,0,.9);
+ background:linear-gradient(180deg,rgba(18,8,13,.55),rgba(18,8,13,.78))}
+.card .ctext b{color:#ffd98a;text-shadow:0 0 7px rgba(244,168,60,.55),0 1px 2px #000}
+.card .kw{color:#cfe8d8;text-shadow:0 1px 2px #000}
+.card .cfoot{color:#d8c9a8;text-shadow:0 1px 2px #000}
+html.ar-hc .card .ctext{color:#ffffff;background:rgba(0,0,0,.88)}
+html.ar-hc .card .cname{color:#ffffff}
