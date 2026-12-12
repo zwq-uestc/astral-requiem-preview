@@ -310,6 +310,7 @@ function newRun(opts) {
   r.relics.forEach(function (id) { metaSet('relicsFound', id); });
   r.growthStage = 1; updateGrowth(false);
   r.map = genMap(0);
+  triggerRelics('chapterStart', { chapter: 1 });
   S.screen = 'map';
   chronicle('The Starbinder enters the Fallen Star Sanctuary, seed ' + seed);
   metaStat('runs');
@@ -563,14 +564,16 @@ function upgradeCard(cardUid) {
   sfx('upgrade'); checkAchievements(); saveRun();
   return { ok: true };
 }
-function gainGold(n, why) {
+function gainGold(n, why, opts) {
   var r = S.run; if (!r || !n) return 0;
   var bonus = 0;
-  if (n > 0) arr(r.relics).forEach(function (id) {
+  // Golden Coin text is exact: only normal-combat gold rewards are increased,
+  // not events, treasure, objectives or elite/boss loot.
+  if (n > 0 && opts && (opts.combatGold === 'normal' || opts.combatGold === 'battle')) arr(r.relics).forEach(function (id) {
     var def = relicDefOf(id);
     if (def && def.trigger === 'goldGain' && def.params) bonus += Math.floor(n * ((def.params.pct || 0) / 100)) + (def.params.flat || 0);
   });
-  r.gold += n + bonus;
+  r.gold = Math.max(0, r.gold + n + bonus); // gold never negative
   if (n > 0) r.stats.goldEarned += n + bonus;
   if (why) chronicle(why + ': ' + (n + bonus >= 0 ? '+' : '') + (n + bonus) + ' gold');
   return n + bonus;
@@ -595,11 +598,23 @@ function applyStatus(holder, status, n, source) {
     return 0;
   }
   if (holder !== 'player' && holder.boss && status === 'stasis') {
-    // Bosses cannot be fully controlled: stasis becomes weakness instead
+    // Bosses cannot be fully controlled (M-306/M-309): Stasis weakens the
+    // corresponding action instead - exactly 2 Weak per stack (Dream Prison text).
+    status = 'weak'; n = Math.max(1, n) * 2;
+    log('status', holderName(holder) + ' resisted Stasis; ' + n + ' Weak applied instead');
+  } else if (holder !== 'player' && holder.boss && status === 'silence') {
     status = 'weak'; n = Math.max(1, n);
-    log('status', holderName(holder) + ' resisted Stasis; Weak applied instead');
+    log('status', holderName(holder) + ' resisted Silence; ' + n + ' Weak applied instead');
   }
   st[status] = (st[status] || 0) + n;
+  // Boss control-duration cap: Weak/Vulnerable/Frail cannot be stacked into a
+  // permanent lock (M-309). Damage-over-time stacks are uncapped build paths.
+  if (holder !== 'player' && holder.boss && n > 0 &&
+      (status === 'weak' || status === 'vulnerable' || status === 'frail') && st[status] > 3) {
+    st[status] = 3;
+    log('status', holderName(holder) + ' shrugs off excess ' + status + ' (boss cap 3)');
+  }
+  if (status === 'mark' && st[status] > 12) st[status] = 12;
   if (st[status] <= 0) delete st[status];
   b.statusAge = b.statusAge || {};
   b.statusAge[holderKey(holder) + ':' + status] = b.seq || 0;
@@ -648,7 +663,7 @@ function gainBlock(holder, amount, opts) {
   if (holder === 'player') {
     if (hasRelic('broken_sun')) actual = Math.floor(actual * 0.85);
     if (opts.fromDefenseCard && charCls() === 'dawn' && !b.flags.firstDefenseDone) {
-      b.flags.firstDefenseDone = true; actual += 2; log('passive', 'Dawn passive: first defense grants +2 Block');
+      b.flags.firstDefenseDone = true; actual += 3; log('passive', 'Dawn passive: first defense grants +3 Block');
     }
     if ((opts.fromDefenseCard || opts.fromCard) && !b.flags.firstBlockDone) {
       b.flags.firstBlockDone = true;
@@ -693,9 +708,9 @@ function loseHp(amount, voluntary) {
     fxq('damage', 'player', amount, '-' + amount, '#ea626d');
     if (voluntary) {
       if (charCls() === 'void' && !b.flags.voidPassiveDone) {
-        b.flags.voidPassiveDone = true; gainBlock('player', 10, { raw: true }); gainResource('entropy', 2); log('passive', 'Abyss passive: first voluntary HP loss this turn grants +10 Block and +2 Entropy');
+        b.flags.voidPassiveDone = true; gainBlock('player', 16, { raw: true }); gainResource('entropy', 3); log('passive', 'Abyss passive: first voluntary HP loss this turn grants +16 Block and +3 Entropy');
       }
-      if (hasPower('dark_covenant') && !b.flags.covenantUsed) { b.flags.covenantUsed = true; gainResource('entropy', 2); }
+      if (hasPower('dark_covenant') && !b.flags.covenantUsed) { b.flags.covenantUsed = true; gainResource('entropy', 2 * powerCount('dark_covenant')); }
       triggerRelics('lowHp', { selfLose: true });
     }
   }
@@ -713,17 +728,29 @@ function dealDamage(source, target, base, opts) {
   var tgtSt = holderStatuses(target);
   var v = base;
   if (type === 'attack') {
+    // Exact order (M-310): base + Strength/Focus/Resolve/relic bonus
+    // -> Weak -> Vulnerable -> Broken Sun % -> Mark -> Block -> HP.
     v += srcSt.strength || 0;
     if (source === 'player' && (srcSt.focus || 0) > 0 && !b.flags.focusSpentThisCard) {
       v += srcSt.focus; b.flags.focusSpentThisCard = true;
       delete b.statuses.focus; log('status', 'Focus Release');
     }
     if (source === 'player' && b.flags.resolveBonus) { v += b.flags.resolveBonus; b.flags.resolveBonus = 0; }
+    if (source === 'player' && b.flags.relicAttackBonus) { v += b.flags.relicAttackBonus; b.flags.relicAttackBonus = 0; }
+    if (source !== 'player' && source && source.guardBonus) { v += source.guardBonus; source.guardBonus = 0; }
     if ((srcSt.weak || 0) > 0) v = Math.floor(v * 0.75);
     if ((tgtSt.vulnerable || 0) > 0) v = Math.floor(v * 1.5);
-    if ((tgtSt.mark || 0) > 0) { v += tgtSt.mark; delete tgtSt.mark; }
-    if (source === 'player' && b.flags.relicAttackBonus) { v += b.flags.relicAttackBonus; b.flags.relicAttackBonus = 0; }
     if (source === 'player' && hasRelic('broken_sun')) v = Math.floor(v * 1.15);
+    if ((tgtSt.mark || 0) > 0) { v += tgtSt.mark; delete tgtSt.mark; }
+    // Eternity rotating elemental resistance: matching-attribute card and
+    // resonance damage is halved (floored) while that resistance is shown.
+    if (target !== 'player' && target.resistAttr && opts.attr && opts.attr === target.resistAttr) {
+      v = Math.floor(v * 0.5);
+      log('boss', holderName(target) + ' resists ' + opts.attr + ' (damage halved)');
+    }
+  } else if (type === 'direct' && target !== 'player' && target.resistAttr && opts.attr && opts.attr === target.resistAttr) {
+    v = Math.floor(v * 0.5);
+    log('boss', holderName(target) + ' resists ' + opts.attr + ' (damage halved)');
   }
   v = Math.max(0, Math.floor(v));
   var blocked = 0, hpDmg = v;
@@ -749,14 +776,14 @@ function dealDamage(source, target, base, opts) {
     }
     if (hpDmg > 0) { fxq('damage', target.uid, hpDmg, '-' + hpDmg, opts.color || '#ffd166'); sfx('hit'); }
     log('damage', holderName(target) + ' took ' + hpDmg + ' damage' + (blocked ? ' (Block absorbed ' + blocked + ')' : ''));
-    if (target.hp > 0) checkBossPhase(target);
+    if (target.hp > 0) checkEnemyPhase(target);
   }
   // thorns reflect direct attacks
   if (type === 'attack' && v > 0 && (tgtSt.thorns || 0) > 0 && source && source !== target) {
     var th = tgtSt.thorns;
     log('status', 'Thorns reflected ' + th);
     if (source === 'player') { r.hp -= th; b.stats.taken += th; fxq('damage', 'player', th, 'Thorns -' + th, '#5ecf9b'); }
-    else if (source.hp > 0) { source.hp -= th; fxq('damage', source.uid, th, 'Thorns -' + th, '#5ecf9b'); if (source.hp > 0) checkBossPhase(source); }
+    else if (source.hp > 0) { source.hp -= th; fxq('damage', source.uid, th, 'Thorns -' + th, '#5ecf9b'); if (source.hp > 0) checkEnemyPhase(source); }
   }
   if (target !== 'player' && target.hp <= 0 && !target.dead) onEnemyDeath(target, source);
   if (source && source !== 'player' && source.hp <= 0 && !source.dead) onEnemyDeath(source, 'player');
@@ -772,26 +799,49 @@ function onEnemyDeath(e, source) {
   metaStat('kills'); metaSet('enemiesSeen', e.defId);
   if (e.tier === 'elite') { r.stats.elites++; metaStat('elitesKilled'); bumpObjective('elites'); triggerRelics('eliteKill', { enemy: e }); }
   if (e.boss) { r.stats.bosses++; metaStat('bossesKilled'); metaSet('bossesKilledSet', e.defId); triggerRelics('bossKill', { enemy: e }); updateGrowth(true); }
+  if (e.defId === 'mirror_twins') {
+    aliveEnemies().forEach(function (t) {
+      if (t.defId === 'mirror_twins') {
+        applyStatus(t, 'strength', 3); t.hp = Math.min(t.maxHp, t.hp + 10);
+        log('enemy', 'The surviving Mirror Twin absorbs the shards: +3 Strength, +10 HP');
+        fxq('buff', t.uid, 3, 'Twin Absorbed +3 Strength', '#f0e4cc');
+      }
+    });
+  }
   triggerRelics('kill', { enemy: e });
 }
-function checkBossPhase(e) {
-  if (!e.boss || e.hp <= 0) return;
+function checkEnemyPhase(e) {
+  if (!e || e.hp <= 0) return;
+  // Starved Pilgrim: at low HP its charm ignites (once).
+  if (e.defId === 'starved_pilgrim' && !e.enraged && e.hp <= e.maxHp * 0.5) {
+    e.enraged = true; applyStatus(e, 'strength', 2);
+    log('enemy', holderName(e) + ' ignites its charm: +2 Strength');
+    fxq('buff', e.uid, 2, 'Enraged +2 Strength', '#f2b04a');
+  }
   var def = enemyDefOf(e.defId) || {};
-  var thresholds = arr(def.phaseAt).length ? def.phaseAt : [0.66, 0.33];
+  if (!arr(def.phaseAt).length) return; // only authored phase enemies/bosses
   var want = 1;
-  thresholds.forEach(function (t) { if (e.hp <= e.maxHp * t) want++; });
+  def.phaseAt.forEach(function (t) { if (e.hp <= e.maxHp * t) want++; });
   if ((S.run.ascension || 0) >= 10 && e.finalBoss && e.hp <= e.maxHp * 0.2) want = Math.max(want, 4);
   if (want > (e.phase || 1)) {
     e.phase = want;
-    log('boss', holderName(e) + ' enters Phase ' + want + '!');
-    fxq('phase', e.uid, want, 'Phase ' + want, '#a16deb'); sfx('bossPhase');
-    applyStatus(e, 'strength', 2);
-    gainBlock(e, 10 + S.run.chapter * 4, { raw: true });
+    var phaseName = arr(def.phaseNames)[want - 1] || ('Phase ' + want);
+    log('boss', holderName(e) + ' enters Phase ' + want + ': ' + phaseName + '!');
+    fxq('phase', e.uid, want, phaseName, '#a16deb'); sfx('bossPhase');
+    // Authored phase effects only (no generic strength/block on top of the
+    // stronger phase move table).
+    if (e.defId === 'cathedral_colossus') { applyStatus(e, 'vulnerable', 2); log('enemy', 'Its armor breaks: the stellar core is exposed (2 Vulnerable)'); }
+    if (e.defId === 'crownless_king') { e.block = 0; log('boss', 'The crown shatters: its Block is gone, its attacks grow fiercer'); }
     e.intent = chooseIntent(e);
   }
 }
+function checkBossPhase(e) { checkEnemyPhase(e); }
 function hasRelic(id) { return !!(S.run && arr(S.run.relics).indexOf(id) >= 0); }
-function hasPower(id) { return !!(S.battle && S.battle.powers.map(normId).indexOf(normId(id)) >= 0); }
+function hasPower(id) { return powerCount(id) > 0; }
+function powerCount(id) {
+  if (!S.battle) return 0;
+  return S.battle.powers.filter(function (x) { return normId(x) === normId(id); }).length;
+}
 
 /* ---------------- relics ---------------- */
 function triggerRelics(trigger, ctx) {
@@ -801,6 +851,11 @@ arr(r.relics).slice().forEach(function (id) {
 var def = relicDefOf(id);
 if (!def || def.trigger!== trigger) return;
 var p = def.params || {};
+if (!b && (p.oncePerRun || p.once)) {
+r.relicRunCounters = r.relicRunCounters || {};
+if (r.relicRunCounters[id]) return;
+r.relicRunCounters[id] = 1;
+}
 if (b) {
 b.relicCounters = b.relicCounters || {};
 var used = b.relicCounters[id] || 0;
@@ -826,7 +881,11 @@ if (p.energy) { b.energy += p.energy; fxq('energy', 'player', p.energy, '+' + p.
 if (p.heal) healPlayer(p.heal, 'Relic');
 if (p.gold) gainGold(p.gold);
 if (p.strength) applyStatus('player', 'strength', p.strength);
-if (p.status) applyStatus(p.status.t === 'all'? 'player': 'player', p.status.s, p.status.n || 1);
+if (p.status) {
+if (p.status.t === 'all') aliveEnemies().forEach(function (e) { applyStatus(e, p.status.s, p.status.n || 1);});
+else if (p.status.t === 'enemy') { var st2 = enemyByUid(ctx.targetUid) || aliveEnemies()[0]; if (st2) applyStatus(st2, p.status.s, p.status.n || 1);}
+else applyStatus('player', p.status.s, p.status.n || 1);
+}
 if (p.enemyStatus) aliveEnemies().forEach(function (e) { applyStatus(e, p.enemyStatus.s, p.enemyStatus.n || 1);});
 if (p.dmgAll) aliveEnemies().slice().forEach(function (e) { dealDamage('player', e, p.dmgAll, { type: 'direct'});});
 if (p.dmgRandom) { var t = pick(aliveEnemies()); if (t) dealDamage('player', t, p.dmgRandom, { type: 'direct'});}
@@ -899,7 +958,10 @@ function possibleResonances() {
 var b = S.battle; if (!b) return [];
 return ATTRS.map(function (a) {
 var combo = b.constellation.concat([a]);
-return { attr: a, resonance: combo.length === 3? resonanceFor(combo): null, combo: combo};
+var reachable = RESONANCES.filter(function (res) {
+return res.combo && combo.every(function (x, i) { return res.combo[i] === x;});
+}).map(function (res) { return res.id;});
+return { attr: a, resonance: combo.length === 3? resonanceFor(combo): null, combo: combo, reachable: reachable};
 });
 }
 function fillConstellation(attr) {
@@ -929,33 +991,34 @@ fxq('resonance', 'player', 1, res.cn, res.rare? '#ffd166': '#f4ce83',
 sfx('resonance:' + res.id);
 var all = aliveEnemies().slice();
 switch (res.id) {
-case 'solar_trinity': all.forEach(function (e) { dealDamage('player', e, 14, { type: 'direct', color: '#e9a847'});}); break;
+case 'solar_trinity': all.forEach(function (e) { dealDamage('player', e, 14, { type: 'direct', attr: 'solar', color: '#e9a847'});}); break;
 case 'lunar_trinity': gainBlock('player', 16, { raw: true}); break;
 case 'void_trinity': all.forEach(function (e) { applyStatus(e, 'corrosion', 4);}); break;
 case 'verdant_trinity': healPlayer(6, 'Resonance'); break;
 case 'astral_trinity': drawCards(2); b.energy += 1; break;
-case 'eclipse': all.forEach(function (e) { dealDamage('player', e, 18, { type: 'direct', color: '#a16deb'});}); break;
+case 'eclipse': all.forEach(function (e) { dealDamage('player', e, 18, { type: 'direct', attr: 'solar', color: '#a16deb'});}); break;
 case 'dawn_resonance': gainBlock('player', 12, { raw: true}); drawCards(1); break;
 case 'dusk': {
 var low = all.sort(function (x, y) { return x.hp / x.maxHp - y.hp / y.maxHp;})[0];
-if (low) dealDamage('player', low, 16, { type: 'direct', color: '#e9a847'});
+if (low) dealDamage('player', low, 16, { type: 'direct', attr: 'solar', color: '#e9a847'});
 break;
 }
 case 'singularity': {
-var idx = b.hand.findIndex(function (c) { var d = cardDefOf(c.id); return d && (d.type === 'curse' || d.type === 'status');});
-if (idx >= 0) { var gone = b.hand.splice(idx, 1)[0]; b.exhaust.push(gone); log('resonance', 'The Singularity devoured a polluted card in your hand'); triggerRelics('exhaustCard', {}); if (hasPower('unholy_engine') &&!b.flags.engineUsed) { b.flags.engineUsed = true; gainResource('entropy', 1);}}
+var polluted = b.hand.map(function (c, i) { return i;}).filter(function (i) { var d = cardDefOf(b.hand[i].id); return d && (d.type === 'curse' || d.type === 'status');});
+var idx = polluted.length? polluted[Math.floor(rnd() * polluted.length)]: -1;
+if (idx >= 0) { var gone = b.hand.splice(idx, 1)[0]; b.exhaust.push(gone); log('resonance', 'The Singularity devoured a polluted card in your hand'); triggerRelics('exhaustCard', {}); if (hasPower('unholy_engine') &&!b.flags.engineUsed) { b.flags.engineUsed = true; gainResource('entropy', powerCount('unholy_engine')); }}
 else drawCards(1);
 break;
 }
 case 'genesis': healPlayer(4, 'Resonance'); gainBlock('player', 8, { raw: true}); break;
 case 'celestial_storm':
-for (var i = 0; i < 5; i++) { var t = pick(aliveEnemies()); if (!t) break; dealDamage('player', t, 4, { type: 'direct', color: '#e4d7ee'});}
+for (var i = 0; i < 5; i++) { var t = pick(aliveEnemies()); if (!t) break; dealDamage('player', t, 4, { type: 'direct', attr: 'astral', color: '#e4d7ee'});}
 break;
 case 'blood_moon': all.forEach(function (e) { applyStatus(e, 'corrosion', 3);}); gainBlock('player', 6, { raw: true}); break;
 case 'wild_growth_resonance': gainBlock('player', 10, { raw: true}); applyStatus('player', 'regen', 2); break;
-case 'supernova': all.forEach(function (e) { dealDamage('player', e, 20, { type: 'direct', color: '#ffd166'});}); cleanse('player', 1); break;
+case 'supernova': all.forEach(function (e) { dealDamage('player', e, 20, { type: 'direct', attr: 'solar', color: '#ffd166'});}); cleanse('player', 1); break;
 case 'twilight': all.forEach(function (e) { applyStatus(e, 'weak', 1);}); drawCards(1); break;
-default: gainBlock('player', 4, { raw: true}); { var t2 = pick(aliveEnemies()); if (t2) dealDamage('player', t2, 4, { type: 'direct'});}
+default: gainBlock('player', 4, { raw: true}); { var t2 = pick(aliveEnemies()); if (t2) dealDamage('player', t2, 4, { type: 'direct', attr: combo[0]});}
 }
 // class affinity with the constellation
 var cls = charCls();
@@ -966,6 +1029,14 @@ if (cls === 'dawn' && combo.indexOf('solar') >= 0) gainBlock('player', 4, { raw:
 if (cls === 'void' && combo.indexOf('void') >= 0) gainResource('entropy', 1);
 if (cls === 'verdant' && combo.indexOf('nature') >= 0) gainResource('seed', 1);
 if (hasRelic('infinite_compass') && !b.flags.compassUsed) { b.flags.compassUsed = true; b.constellation = [combo[2]]; log('relic', 'Infinite Compass retains the final star'); }
+// Final Requiem phase 3: each Resonance weakens its endgame buff (M-431).
+aliveEnemies().forEach(function (e) {
+if (e.finalBoss && (e.phase || 1) >= 3 && (e.finalBuff || 0) > 0) {
+e.finalBuff--; applyStatus(e, 'strength', -1);
+log('boss', 'Resonance weakens the Final Elegy (endgame buff ' + e.finalBuff + ')');
+fxq('phase', e.uid, e.finalBuff, 'Elegy Weakened', '#f4ce83');
+}
+});
 triggerRelics('resonance', { resonance: res, count: b.stats.resonances});
 checkAchievements(); checkBattleEnd();
 return res;
@@ -984,7 +1055,7 @@ metaSet('enemiesSeen', def.id);
 return e;
 }
 function chapterPool(tier) {
-var ch = S.run.chapter;
+var ch = S.run.chapter + 1; // run.chapter is 0-based, enemy data chapter is 1-based
 var pool = arr(D().enemies).filter(function (e) { return e.chapter === ch && (e.tier || 'normal') === tier;});
 if (!pool.length) pool = arr(D().enemies).filter(function (e) { return (e.tier || 'normal') === tier;});
 if (!pool.length) pool = arr(D().enemies);
@@ -999,8 +1070,14 @@ enemies = opts.enemyIds.map(function (id) {
 var def = enemyDefOf(id); var isBoss =!!byId(D().bosses, id);
 return makeEnemy(def, isBoss? 'boss': (def.tier || 'normal'), isBoss);
 });
+if (enemies.length === 1 && enemies[0].defId === 'mirror_twins') {
+enemies[0].hp = enemies[0].maxHp = Math.round(enemies[0].maxHp * 0.55);
+var twinB = makeEnemy(enemyDefOf('mirror_twins'), 'elite', false);
+twinB.hp = twinB.maxHp = Math.round(twinB.maxHp * 0.55);
+enemies.push(twinB);
+}
 } else if (nodeType === 'boss') {
-var bosses = arr(D().bosses).filter(function (x) { return x.chapter === r.chapter;});
+var bosses = arr(D().bosses).filter(function (x) { return x.chapter === r.chapter + 1;});
 if (!bosses.length) bosses = arr(D().bosses);
 var bd = r.chapter === 3? (bosses.filter(function (x) { return x.final || x.finalBoss;})[0] || bosses[bosses.length - 1]): pick(bosses);
 enemies = [makeEnemy(bd, 'boss', true)];
@@ -1009,7 +1086,13 @@ r.bossesSeen.push(bd.id);
 var ep = chapterPool('elite');
 var first = pick(ep);
 enemies = [makeEnemy(first, 'elite', false)];
-if (normId(first.id).indexOf('twin') >= 0 || rnd() < 0.3) enemies.push(makeEnemy(pick(ep), 'elite', false));
+if (first.id === 'mirror_twins') {
+// A true pair: two twins, each at 55% of the listed pair HP.
+enemies[0].hp = enemies[0].maxHp = Math.round(enemies[0].maxHp * 0.55);
+var twin2 = makeEnemy(first, 'elite', false);
+twin2.hp = twin2.maxHp = Math.round(twin2.maxHp * 0.55);
+enemies.push(twin2);
+} else if (rnd() < 0.3) enemies.push(makeEnemy(pick(ep), 'elite', false));
 } else {
 var np = chapterPool('normal');
 var count = r.chapter === 0? weightedPick([1, 2, 3], function (n) { return n === 1? 5: n === 2? 4: 1;})
@@ -1042,14 +1125,16 @@ if (r.blessingParams) {
 if (r.blessingParams.battleBlock) gainBlock('player', r.blessingParams.battleBlock, { raw: true});
 if (r.blessingParams.battleEnergy) b.energy += r.blessingParams.battleEnergy;
 }
-if (charCls() === 'verdant') { applyStatus('player', 'regen', 2); log('passive', 'Verdant Star passive: gain 2 stacks of Regeneration at the start of combat');}
+if (charCls() === 'verdant') { applyStatus('player', 'regen', 1); log('passive', 'Verdant Star passive: gain 1 stack of Regeneration at the start of combat');}
 arr(r.relics).forEach(function (id) { var d = relicDefOf(id);
 if (d && d.params && d.params.loseHpOnBattleStart) { r.hp = Math.max(1, r.hp - d.params.loseHpOnBattleStart);
 log('relic', (d.cn || d.name) + ': lose ' + d.params.loseHpOnBattleStart + ' HP at combat start'); }});
 triggerRelics('battleStart', {});
-triggerRelics('chapterStart', {});
 triggerRelics('turnStart', { turn: 1 });
-enemies.forEach(function (e) { e.intent = chooseIntent(e);});
+enemies.forEach(function (e) {
+if (e.finalBoss) { e.resistAttr = ATTRS[0]; log('boss', holderName(e) + ' resistance: ' + e.resistAttr + ' (rotates each turn)'); }
+e.intent = chooseIntent(e);
+});
 drawCards(5 + (b.flags.extraDrawFirst || 0));
 r.stats.battles++;
 S.screen = 'battle';
@@ -1076,8 +1161,16 @@ return drawn;
 }
 function chooseIntent(e) {
 var def = enemyDefOf(e.defId) || {};
-var moves = (e.phase > 1 && arr(def.phaseMoves).length)? def.phaseMoves: arr(def.moves);
+var moves = arr(def.moves);
+if ((e.phase || 1) > 1 && arr(def.phaseMoves).length) {
+  // phaseMoves is authored per phase: phase 2 -> [0], phase 3 -> [1] (clamped).
+  var pm = def.phaseMoves[Math.min(e.phase - 2, def.phaseMoves.length - 1)];
+  if (arr(pm).length) moves = pm;
+}
 if (!moves.length) moves = [{ intent: 'attack', dmg: 6 + S.run.chapter * 2, weight: 1}];
+if (e.charge > 0 && (e.chargeDelay || 0) > 0) {
+return { intent: 'charge', name: 'Charging (strikes in ' + (e.chargeDelay + 1) + ' turns)', dmg: e.charge, hits: 1, charged: true, delay: e.chargeDelay };
+}
 if (e.charge > 0) {
 return { intent: 'attack', name: 'Charged Strike', dmg: e.charge, hits: 1, charged: true};
 }
@@ -1089,6 +1182,21 @@ var sc = scaling();
 var mul = e.boss? sc.bossDmg: e.tier === 'elite'? sc.eliteDmg: sc.enemyDmg;
 var intent = clone(move);
 if (intent.dmg) intent.dmg = Math.max(1, Math.round(intent.dmg * mul));
+// Echo Phantom / Eternity Shade copy the player's last attack card.
+var lastAtk = S.battle && S.battle.flags.lastAttack;
+if ((e.defId === 'echo_phantom' && intent.id === 'mimic') ||
+    (e.defId === 'eternity_shade' && intent.id === 'copy_strike')) {
+  if (lastAtk) {
+    intent.name = 'Copy: ' + lastAtk.name;
+    intent.dmg = Math.max(4, Math.min(16, Math.round((lastAtk.dmg || 6) * mul)));
+    intent.hits = Math.min(3, lastAtk.hits || 1);
+    intent.intent = intent.hits > 1? 'multi': 'attack';
+    intent.copiedAttr = lastAtk.attr;
+  }
+}
+if (e.law) intent.law = e.law;
+if (e.resistAttr) intent.resistAttr = e.resistAttr;
+if (e.phase) intent.phase = e.phase;
 intent.name = intent.name || intentLabel(intent);
 return intent;
 }
@@ -1096,23 +1204,39 @@ function intentLabel(m) {
 return { attack: 'Attack', multi: 'Multi-Attack', block: 'Defend', buff: 'Buff', debuff: 'Debuff', curse: 'Curse',
 summon: 'Summon', charge: 'Charge', heal: 'Heal'}[m.intent] || 'Action';
 }
-function intentDamage(e) {
+function intentDamage(e, markAvailable) {
 var m = e.intent; if (!m) return 0;
-if (m.intent!== 'attack' && m.intent!== 'multi') return 0;
-var st = e.statuses, v = (m.dmg || 0) + (st.strength || 0);
+if ((e.statuses.stasis || 0) > 0 && !e.boss) return 0; // will skip its action
+if (m.intent!== 'attack' && m.intent!== 'multi' && !(m.intent === 'debuff' && m.dmg)) return 0;
+var st = e.statuses, v = (m.dmg || 0) + (st.strength || 0) + (e.guardBonus || 0);
 if ((st.weak || 0) > 0) v = Math.floor(v * 0.75);
 if ((S.battle.statuses.vulnerable || 0) > 0) v = Math.floor(v * 1.5);
-return Math.max(0, v) * (m.hits || 1);
+var total = Math.max(0, v) * (m.hits || 1);
+// Mark is consumed by the first regular attack hit that lands on the player.
+if (markAvailable !== false && (S.battle.statuses.mark || 0) > 0 && total >= 0 && (m.hits || 1) >= 1) {
+  total += S.battle.statuses.mark;
+}
+return total;
 }
 function intentSummary() {
 var b = S.battle;
 if (!b) return { total: 0, afterBlock: 0, perEnemy: []};
+var markLeft = (b.statuses.mark || 0) > 0;
 var per = aliveEnemies().map(function (e) {
-return { uid: e.uid, name: holderName(e), intent: e.intent, damage: intentDamage(e),
-unknown:!e.intent || e.intent.intent === 'unknown'};
+var dmg = intentDamage(e, markLeft);
+var hitsPlayer = e.intent && (e.intent.intent === 'attack' || e.intent.intent === 'multi' || (e.intent.intent === 'debuff' && e.intent.dmg)) &&
+  !((e.statuses.stasis || 0) > 0 && !e.boss);
+if (hitsPlayer) markLeft = false;
+return { uid: e.uid, name: holderName(e), intent: e.intent, damage: dmg,
+// Summon interception is the one genuinely uncertain part: flag it, never
+// present the total as exact while summons may absorb hits (M-191).
+unknown:!e.intent || e.intent.intent === 'unknown' || (hitsPlayer && b.summons.length > 0),
+nextDamage: e.intent && e.intent.intent === 'charge'? (e.intent.dmg || 0): 0,
+phase: e.phase || 1, resistAttr: e.resistAttr || null, law: e.law || null};
 });
 var total = per.reduce(function (s, x) { return s + x.damage;}, 0);
-return { total: total, afterBlock: Math.max(0, total - b.block), block: b.block, perEnemy: per};
+return { total: total, afterBlock: Math.max(0, total - b.block), block: b.block, perEnemy: per,
+uncertain: per.some(function (x) { return x.unknown; })};
 }
 
 /* ---------------- cards ---------------- */
@@ -1154,7 +1278,8 @@ return alive.length? [alive[0]]: [];
 }
 return [];
 }
-function playCard(handIdx, targetUid, wildAttr) {
+function playCard(handIdx, targetUid, wildAttr, opts) {
+opts = opts || {};
 var b = S.battle, r = S.run;
 if (!b || b.over) return { ok: false, reason: 'Combat has ended'};
 var inst = b.hand[handIdx];
@@ -1164,6 +1289,19 @@ var check = canPlay(inst);
 if (!check.ok) { sfx('denied'); return check;}
 if (def.attr === 'wild' && ATTRS.indexOf(wildAttr) < 0) {
 return { ok: false, reason: 'choose_wild', needWild: true}; // never pick randomly for the player (§05)
+}
+// Summon cap: the player chooses which summon is replaced (M-327); the card
+// is not consumed until a choice is supplied.
+if (cardFx(inst).some(function (f) { return f.k === 'summon'; }) && b.summons.length >= 2 &&
+    !(opts.replaceSummon >= 0 && opts.replaceSummon < b.summons.length)) {
+return { ok: false, reason: 'choose_summon_replace', needSummonReplace: true,
+summons: b.summons.map(function (sm, i) { return { index: i, id: sm.id, name: sm.name, hp: sm.hp, maxHp: sm.maxHp }; }) };
+}
+// Retrieve: the player chooses the discard card (card text says "chosen").
+if (cardFx(inst).some(function (f) { return f.k === 'retrieve'; }) && b.discard.length &&
+    !b.discard.some(function (c) { return c.uid === opts.retrieveUid; })) {
+return { ok: false, reason: 'choose_retrieve', needRetrieve: true,
+candidates: b.discard.map(function (c) { var d = cardDefOf(c.id); return { uid: c.uid, id: c.id, name: d && d.name, up: !!c.up }; }) };
 }
 if (def.target === 'enemy' &&!targetUid && aliveEnemies().length > 1 && def.type === 'attack') {
 // UI normally supplies a target; defaulting to the first enemy keeps keyboard play fluid
@@ -1181,12 +1319,16 @@ var isDefense = cardFx(inst).some(function (f) { return f.k === 'block' || f.k =
 log('card', 'Played');
 fxq('card', targetUid || 'player', cost, def.cn || def.name, '#e5c98a'); sfx('card');
 if (def.type === 'attack') {
+var atkFx = cardFx(inst).filter(function (f) { return f.k === 'dmg'; })[0];
+b.flags.lastAttack = { name: def.name, attr: def.attr, dmg: atkFx? atkFx.n: 6, hits: atkFx? (atkFx.hits || 1): 1 };
 if (!b.flags.firstAttackDone) { b.flags.firstAttackDone = true; triggerRelics('firstAttack', { targetUid: targetUid });}
-if (hasPower('battle_rhythm') &&!b.flags.rhythmUsed) { b.flags.rhythmUsed = true; b.flags.rhythmBonus = 3;}
+if (hasPower('battle_rhythm') &&!b.flags.rhythmUsed) { b.flags.rhythmUsed = true; b.flags.rhythmBonus = 3 * powerCount('battle_rhythm'); }
 if (charCls() === 'dawn' && (b.resource.resolve || 0) > 0) { gainResource('resolve', -1); b.flags.resolveBonus = 4; log('resource', 'Resolve unleashed: this attack +4');}
 }
-if (hasPower('moonlit_rhythm') && cost === 0 &&!b.flags.moonRhythmUsed) { b.flags.moonRhythmUsed = true; drawCards(1);}
-var ctx = { def: def, inst: inst, targetUid: targetUid, cost: cost, isDefense: isDefense};
+if (hasPower('moonlit_rhythm') && cost === 0 &&!b.flags.moonRhythmUsed) { b.flags.moonRhythmUsed = true; drawCards(powerCount('moonlit_rhythm')); }
+opts.wildAttr = wildAttr;
+var ctx = { def: def, inst: inst, targetUid: targetUid, cost: cost, isDefense: isDefense, opts: opts};
+if (opts.retainUid) { b.flags.retainUids = b.flags.retainUids || []; b.flags.retainUids.push(opts.retainUid); }
 cardFx(inst).forEach(function (f) { if (!b.over) applyFx(f, ctx);});
 if ((def.type === 'power' || def.type === 'ritual') &&!cardFx(inst).some(function (f) { return f.k === 'power';})) addPower(def.id);
 // destination pile
@@ -1208,7 +1350,7 @@ return { ok: true, cost: cost};
 function onExhaust() {
 var b = S.battle;
 triggerRelics('exhaustCard', {});
-if (hasPower('unholy_engine') &&!b.flags.engineUsed) { b.flags.engineUsed = true; gainResource('entropy', 1);}
+if (hasPower('unholy_engine') &&!b.flags.engineUsed) { b.flags.engineUsed = true; gainResource('entropy', powerCount('unholy_engine')); }
 }
 function addPower(id) {
 var b = S.battle;
@@ -1216,15 +1358,17 @@ b.powers.push(id);
 log('power', 'Power activated');
 fxq('power', 'player', 1, 'Power', '#b093e2'); sfx('power');
 }
-function summonSpirit(id) {
+function summonSpirit(id, replaceIdx) {
 var b = S.battle;
-var defs = { forest: { id: 'forest', name: 'Forest Starspirit', hp: 12, atk: 5}, guardian: { id: 'guardian', name: 'Guardian Starspirit', hp: 18, block: 5}};
+var defs = { forest: { id: 'forest', name: 'Forest Starspirit', hp: 12, atk: 5, desc: 'Deals 5 damage to the lowest-HP enemy at end of turn' },
+guardian: { id: 'guardian', name: 'Guardian Starspirit', hp: 18, block: 5, desc: 'Grants 5 Block at end of turn; may intercept enemy attacks' }};
 var d = defs[id] || defs.forest;
 if (b.summons.length >= 2) {
-var old = b.summons.shift();
-log('summon', old.name + ' makes way for a new summon');
+var idx = (replaceIdx >= 0 && replaceIdx < b.summons.length)? replaceIdx: 0;
+var old = b.summons.splice(idx, 1)[0];
+log('summon', old.name + ' is replaced by the new summon (chosen slot ' + (idx + 1) + ')');
 }
-b.summons.push({ id: d.id, name: d.name, hp: d.hp, maxHp: d.hp, atk: d.atk || 0, block: d.block || 0});
+b.summons.push({ id: d.id, name: d.name, hp: d.hp, maxHp: d.hp, atk: d.atk || 0, block: d.block || 0, desc: d.desc, statuses: {} });
 log('summon', 'Summoned ' + d.name);
 fxq('summon', 'player', 1, d.name, '#5ecf9b'); sfx('summon');
 S.meta.stats.maxSummons = Math.max(S.meta.stats.maxSummons || 0, b.summons.length);
@@ -1236,12 +1380,13 @@ var def = ctx.def || {};
 function targets() { return resolveTargets(def.target? def: { target: f.t === 'all'? 'all': 'enemy'}, ctx.targetUid);}
 function hitAll(amount, hits) {
 var list = def.target === 'all'? aliveEnemies().slice(): targets();
+var dmgOpts = { type: 'attack', attr: def.attr === 'wild'? (ctx.opts && ctx.opts.wildAttr): def.attr };
 if (def.target === 'random') {
-for (var i = 0; i < (hits || 1); i++) { var t = pick(aliveEnemies()); if (t) dealDamage('player', t, amount, { type: 'attack'});}
+for (var i = 0; i < (hits || 1); i++) { var t = pick(aliveEnemies()); if (t) dealDamage('player', t, amount, dmgOpts);}
 return;
 }
 list.forEach(function (e) {
-for (var h = 0; h < (hits || 1); h++) if (e.hp > 0) dealDamage('player', e, amount, { type: 'attack'});
+for (var h = 0; h < (hits || 1); h++) if (e.hp > 0) dealDamage('player', e, amount, dmgOpts);
 });
 }
 var bonus = 0;
@@ -1282,7 +1427,7 @@ else targets().forEach(function (e) { applyStatus(e, f.s, f.n || 1);});
 break;
 }
 case 'resource': gainResource(f.r, f.n || 0); break;
-case 'summon': summonSpirit(f.id); break;
+case 'summon': summonSpirit(f.id, ctx.opts && ctx.opts.replaceSummon); break;
 case 'cleanse': cleanse('player', f.n || 1); break;
 case 'discard': {
 for (var i = 0; i < (f.n || 1) && b.hand.length; i++) {
@@ -1303,10 +1448,8 @@ if (f.draw) drawCards(f.draw);
 break;
 }
 case 'retrieve': {
-var skills = b.discard.filter(function (c) { var d = cardDefOf(c.id); return d && d.type === 'skill';});
-var pool = skills.length? skills: b.discard;
-if (pool.length && b.hand.length < 10) {
-var chosen = pick(pool);
+if (b.discard.length && b.hand.length < 10) {
+var chosen = b.discard.filter(function (c) { return c.uid === (ctx.opts && ctx.opts.retrieveUid); })[0] || b.discard[b.discard.length - 1];
 b.discard.splice(b.discard.indexOf(chosen), 1);
 b.hand.push(chosen); log('card', 'Retrieved a card from your discard pile');
 }
@@ -1379,7 +1522,7 @@ var st = holderStatuses(holder);
 if ((st.burn || 0) > 0) {
 log('status', (holder === 'player'? 'You': holderName(holder)) + ' burned for ' + st.burn + ' points');
 if (holder === 'player') loseHp(st.burn, false);
-else { holder.hp -= st.burn; fxq('damage', holder.uid, st.burn, 'Burn -' + st.burn, '#e9a847'); if (holder.hp <= 0 &&!holder.dead) onEnemyDeath(holder, 'player'); else checkBossPhase(holder);}
+else { holder.hp -= st.burn; fxq('damage', holder.uid, st.burn, 'Burn -' + st.burn, '#e9a847'); if (holder.hp <= 0 &&!holder.dead) onEnemyDeath(holder, 'player'); else checkEnemyPhase(holder);}
 st.burn--; if (st.burn <= 0) delete st.burn;
 }
 if ((st.regen || 0) > 0) {
@@ -1393,7 +1536,7 @@ var st = holderStatuses(holder);
 if ((st.corrosion || 0) > 0) {
 log('status', (holder === 'player'? 'You': holderName(holder)) + ' corrosion pierced Block for ' + st.corrosion + ' points');
 if (holder === 'player') loseHp(st.corrosion, false);
-else { holder.hp -= st.corrosion; fxq('damage', holder.uid, st.corrosion, 'Corrosion -' + st.corrosion, '#a16deb'); if (holder.hp <= 0 &&!holder.dead) onEnemyDeath(holder, 'player'); else checkBossPhase(holder);}
+else { holder.hp -= st.corrosion; fxq('damage', holder.uid, st.corrosion, 'Corrosion -' + st.corrosion, '#a16deb'); if (holder.hp <= 0 &&!holder.dead) onEnemyDeath(holder, 'player'); else checkEnemyPhase(holder);}
 st.corrosion--; if (st.corrosion <= 0) delete st.corrosion;
 }
 if ((st.barrier || 0) > 0) {
@@ -1405,24 +1548,34 @@ function endTurn() {
 var b = S.battle, r = S.run;
 if (!b || b.over) return { ok: false, reason: 'Combat has ended'};
 b.seq++; b.phaseStartSeq = b.seq;
+b.flags.pollutedAtEndTurn = b.hand.filter(function (c) { var d = cardDefOf(c.id); return d && (d.type === 'curse' || d.type === 'status'); }).length;
 log('turn', '—— End of Turn ' + b.turn + ' ——');
 endOfTurnStatuses('player');
 if (checkBattleEnd()) return { ok: true};
 // discard hand (retain / ethereal rules)
 var retainBudget = b.statuses.retain || 0;
-var kept = [];
+var retainUids = b.flags.retainUids || [];
+var kept = [], rest = [];
 b.hand.forEach(function (inst) {
 var def = cardDef(inst), kw = (def && def.kw) || [];
-if (b.flags.retainAll || kw.indexOf('retain') >= 0) kept.push(inst);
-else if (retainBudget > 0) { retainBudget--; kept.push(inst);}
+if (b.flags.retainAll || kw.indexOf('retain') >= 0 || retainUids.indexOf(inst.uid) >= 0) kept.push(inst);
+else rest.push(inst);
+});
+// Unspecified Retain budget keeps the highest-cost cards (deterministic,
+// never a silent random choice); chosen cards above are kept first.
+rest.sort(function (x, y) { return cardCost(y) - cardCost(x); });
+rest.forEach(function (inst) {
+var def = cardDef(inst), kw = (def && def.kw) || [];
+if (retainBudget > 0) { retainBudget--; kept.push(inst);}
 else if (kw.indexOf('ethereal') >= 0) { b.exhaust.push(inst); onExhaust();}
 else b.discard.push(inst);
 });
 b.hand = kept;
+b.flags.retainUids = [];
 if (b.statuses.retain) delete b.statuses.retain;
 // summons act before enemies so guardian block protects this enemy phase
 b.summons.slice().forEach(function (sm) {
-if (sm.atk) { var t = pick(aliveEnemies()); if (t) { log('summon', sm.name + ' attacks ' + holderName(t)); dealDamage('player', t, sm.atk, { type: 'direct', color: '#5ecf9b'});}}
+if (sm.atk) { var t = aliveEnemies().sort(function (x, y) { return x.hp - y.hp; })[0]; if (t) { log('summon', sm.name + ' attacks ' + holderName(t)); dealDamage('player', t, sm.atk, { type: 'direct', attr: 'nature', color: '#5ecf9b'});}}
 if (sm.block) gainBlock('player', sm.block, { raw: true});
 triggerRelics('summonTurn', { summon: sm});
 });
@@ -1447,8 +1600,33 @@ return { ok: true};
 }
 function enemyAct(e) {
 var b = S.battle, r = S.run;
+// Block lasts until the owner's next turn starts (M-284): enemy Block gained
+// last enemy phase protected it through the whole player turn, expires now.
+e.block = 0;
 startOfTurnStatuses(e);
 if (e.hp <= 0 || b.over) return;
+if (e.defId === 'entropy_golem') { applyStatus(e, 'strength', 1); log('enemy', 'Entropy rises: +1 Strength'); }
+if (e.defId === 'moonlit_architect' && b.turn % 3 === 1) {
+  var laws = ['guard', 'attack', 'dim'];
+  e.law = laws[Math.floor((b.turn - 1) / 3) % 3];
+  log('boss', 'Mirror Law changes: ' + e.law);
+  fxq('phase', e.uid, 1, 'Mirror Law: ' + e.law, '#f0e4cc');
+  if (e.law === 'guard') gainBlock(e, 12, { raw: true });
+  else if (e.law === 'attack') applyStatus(e, 'strength', 1);
+  else applyStatus('player', 'weak', 1);
+}
+if (e.finalBoss) {
+  // Rotating resistance is the phase-1 Cosmic Order mechanic (M-429).
+  e.resistAttr = (e.phase || 1) === 1? ATTRS[(b.turn - 1) % ATTRS.length]: null;
+  if (e.resistAttr) log('boss', holderName(e) + ' resistance rotates to ' + e.resistAttr);
+  if ((e.phase || 1) >= 3 && (e.finalBuff || 0) < 3) {
+    e.finalBuff = (e.finalBuff || 0) + 1; applyStatus(e, 'strength', 1);
+    log('boss', 'The Final Elegy swells (endgame buff ' + e.finalBuff + '); Resonance weakens it');
+  }
+}
+if (e.defId === 'fallen_celestial' && (e.phase || 1) >= 3) {
+  applyStatus(e, 'strength', 1); log('boss', 'The firmament collapses further: +1 Strength');
+}
 var m = e.intent || chooseIntent(e);
 if ((e.statuses.stasis || 0) > 0 &&!e.boss) {
 log('enemy', holderName(e) + ' is in Stasis and skips its action');
@@ -1466,55 +1644,121 @@ fxq('enemyAct', e.uid, 1, m.name || intentLabel(m), '#ea626d'); sfx('enemy');
 switch (m.intent) {
 case 'attack': case 'multi': {
 var hits = m.hits || 1;
+var hpBefore = r.hp;
 for (var i = 0; i < hits; i++) {
 if (b.over) break;
 if (b.summons.length && rnd() < 0.25) {
 var sm = pick(b.summons);
-sm.hp -= m.dmg || 0;
-fxq('damage', 'player', m.dmg || 0, sm.name + ' -' + (m.dmg || 0), '#ea626d');
+var sv = (m.dmg || 0) + (e.statuses.strength || 0) + (i === 0? (e.guardBonus || 0): 0);
+if (i === 0) e.guardBonus = 0;
+if ((e.statuses.weak || 0) > 0) sv = Math.floor(sv * 0.75);
+sv = Math.max(0, sv);
+sm.hp -= sv;
+fxq('damage', 'player', sv, sm.name + ' -' + sv, '#ea626d');
+log('summon', sm.name + ' intercepted the attack (-' + sv + ' HP)');
 if (sm.hp <= 0) { b.summons.splice(b.summons.indexOf(sm), 1); log('summon', sm.name + ' faded away');}
 } else {
 dealDamage(e, 'player', m.dmg || 0, { type: 'attack'});
 }
 }
-if (m.status) applyStatus('player', m.status.s || m.status, m.status.n || 1);
+if (m.lifesteal && r.hp < hpBefore && e.hp > 0) {
+  var drained = Math.min(10, hpBefore - r.hp);
+  e.hp = Math.min(e.maxHp, e.hp + drained);
+  log('enemy', holderName(e) + ' devours and restores ' + drained + ' HP');
+  fxq('heal', e.uid, drained, '+' + drained, '#5ecf9b');
+}
+if (m.selfDmg && e.hp > 0) {
+  e.hp -= m.selfDmg;
+  log('enemy', holderName(e) + ' wounds itself for ' + m.selfDmg + ' HP');
+  fxq('damage', e.uid, m.selfDmg, '-' + m.selfDmg, '#a16deb');
+  if (e.hp <= 0 && !e.dead) onEnemyDeath(e, 'player'); else checkEnemyPhase(e);
+}
+if (m.status && e.hp > 0) applyStatus('player', m.status.s || m.status, m.status.n || 1);
 if (m.addCard) addBattleCard(m.addCard, m.addTo || 'discard');
-e.charge = 0;
+e.charge = 0; e.chargeDelay = 0;
 break;
 }
-case 'block': gainBlock(e, m.block || 10, { raw: true}); break;
-case 'buff':
-if (m.status) applyStatus(e, m.status.s || m.status, m.status.n || 1);
+case 'block': {
+gainBlock(e, m.block || 10, { raw: true});
+if (e.defId === 'fallen_knight') { e.guardBonus = 3; log('enemy', 'Guarded stance: its next attack deals +3'); }
+if (e.defId === 'mirror_twins') aliveEnemies().forEach(function (t) {
+  if (t !== e && t.defId === 'mirror_twins') gainBlock(t, m.block || 10, { raw: true });
+});
+break;
+}
+case 'buff': {
+if (m.id === 'devour_young') {
+  var young = aliveEnemies().filter(function (t) { return t !== e && !t.boss; })
+    .sort(function (x, y) { return x.hp - y.hp; })[0];
+  if (young) {
+    young.hp = 0; onEnemyDeath(young, e);
+    e.hp = Math.min(e.maxHp, e.hp + 15); applyStatus(e, 'strength', 2);
+    log('boss', holderName(e) + ' devours its young: +15 HP, +2 Strength');
+  } else { applyStatus(e, 'strength', 1); log('boss', holderName(e) + ' finds no young to devour: +1 Strength'); }
+} else if (m.id === 'curse_gain') {
+  var curseCount = b.flags.pollutedAtEndTurn != null? b.flags.pollutedAtEndTurn: b.hand.filter(function (c) { var d = cardDefOf(c.id); return d && (d.type === 'curse' || d.type === 'status'); }).length;
+  var gain = Math.max(1, Math.min(3, curseCount));
+  applyStatus(e, 'strength', gain);
+  log('boss', 'Curse Resonance: ' + curseCount + ' polluted card(s) in hand, +' + gain + ' Strength (cap 3)');
+} else if (e.defId === 'silver_harpist') {
+  var allies = aliveEnemies().filter(function (t) { return t !== e; });
+  (allies.length? allies: [e]).forEach(function (t) { applyStatus(t, 'strength', 1); });
+  log('enemy', 'Empowering soundwave: allies gain +1 Strength');
+} else if (m.status) applyStatus(e, m.status.s || m.status, m.status.n || 1);
 else applyStatus(e, 'strength', m.amount || 2);
 if (m.block) gainBlock(e, m.block, { raw: true});
 break;
-case 'debuff':
-if (m.status) applyStatus('player', m.status.s || m.status, m.status.n || 1);
+}
+case 'debuff': {
+if (m.id === 'inquisition') {
+  var polluted2 = b.flags.pollutedAtEndTurn != null? b.flags.pollutedAtEndTurn: b.hand.filter(function (c) { var d = cardDefOf(c.id); return d && (d.type === 'curse' || d.type === 'status'); }).length;
+  var weakN = 1 + Math.min(2, polluted2);
+  applyStatus('player', 'weak', weakN);
+  log('enemy', 'Hand Judgment: ' + polluted2 + ' polluted card(s), ' + weakN + ' Weak');
+} else if (m.status) applyStatus('player', m.status.s || m.status, m.status.n || 1);
+if (m.drawDown) { b.flags.drawDownNext = (b.flags.drawDownNext || 0) + m.drawDown; log('enemy', 'Telegraphed: draw ' + m.drawDown + ' fewer card(s) next turn'); }
+if (m.energyDown) { b.flags.energyDownNext = (b.flags.energyDownNext || 0) + m.energyDown; log('enemy', 'Telegraphed: ' + m.energyDown + ' less Energy next turn'); }
 if (m.dmg) dealDamage(e, 'player', m.dmg, { type: 'attack'});
 break;
+}
 case 'curse':
 addBattleCard(m.addCard || curseCardId(), m.addTo || 'discard');
 if (m.status) applyStatus('player', m.status.s || m.status, m.status.n || 1);
 triggerRelics('curseGained', {});
 break;
 case 'summon': {
-if (aliveEnemies().length < 4) {
 var pool = chapterPool('normal');
 var def = m.summon && enemyDefOf(m.summon)? enemyDefOf(m.summon): pick(pool);
 var minion = makeEnemy(def, 'normal', false);
 minion.hp = minion.maxHp = Math.max(10, Math.round(minion.maxHp * 0.55));
 minion.intent = chooseIntent(minion);
+if (aliveEnemies().length >= 4) {
+// Field cap 4: the weakest non-boss minion is replaced, never a silent no-op.
+var weakest = aliveEnemies().filter(function (t) { return t !== e && !t.boss; })
+  .sort(function (x, y) { return x.hp - y.hp; })[0];
+if (weakest) {
+  b.enemies.splice(b.enemies.indexOf(weakest), 1);
+  log('enemy', holderName(weakest) + ' is replaced at the summon cap');
+}
+}
 b.enemies.push(minion);
 log('enemy', holderName(e) + ' summoned ' + holderName(minion));
 fxq('summon', minion.uid, 1, holderName(minion), '#a16deb');
+break;
+}
+case 'charge': {
+if (m.charged && (e.chargeDelay || 0) > 0) {
+  e.chargeDelay--;
+  log('enemy', holderName(e) + ' keeps charging (' + e.charge + ' damage in ' + (e.chargeDelay + 1) + ' turn(s))');
+  fxq('charge', e.uid, e.charge, 'Charging ' + e.charge, '#ffd166');
+} else {
+  e.charge = m.dmg || (16 + r.chapter * 5);
+  e.chargeDelay = Math.max(0, (m.delay || 1) - 1);
+  log('enemy', holderName(e) + ' is charging (' + e.charge + '-damage heavy strike in ' + (e.chargeDelay + 1) + ' turn(s))');
+  fxq('charge', e.uid, e.charge, 'Charging ' + e.charge, '#ffd166');
 }
 break;
 }
-case 'charge':
-e.charge = m.dmg || (16 + r.chapter * 5);
-log('enemy', holderName(e) + ' is charging (next turn: ' + e.charge + '-damage heavy strike)');
-fxq('charge', e.uid, e.charge, 'Charging ' + e.charge, '#ffd166');
-break;
 case 'heal': {
 var allies = aliveEnemies().sort(function (x, y) { return x.hp / x.maxHp - y.hp / y.maxHp;});
 var t = allies[0] || e;
@@ -1547,23 +1791,23 @@ b.lastTurnDamage = b.flags.enemyPhaseDamage || 0;
 // shield expires at owner's next turn start, except the kept fraction
 var kept = b.shieldKeepNext? Math.floor(b.block * b.shieldKeepNext): 0;
 b.block = kept; b.shieldKeepNext = 0;
-aliveEnemies().forEach(function (e) { e.block = 0;});
+// Enemy Block is NOT cleared here: it expires at each enemy's own turn start.
 startOfTurnStatuses('player');
 if (checkBattleEnd()) return;
-b.energy = b.maxEnergy;
+b.energy = Math.max(0, b.maxEnergy - (b.flags.energyDownNext || 0));
+if (b.flags.energyDownNext) log('turn', 'Gravity disruption: -' + b.flags.energyDownNext + ' Energy this turn');
+b.flags.energyDownNext = 0;
 b.flags.playedThisTurn = 0; b.flags.resonancesThisTurn = 0; b.flags.blockThisTurn = 0;
 b.flags.rhythmUsed = false; b.flags.moonRhythmUsed = false; b.flags.covenantUsed = false; b.flags.voidPassiveDone = false;
 b.flags.engineUsed = false; b.flags.retainAll = false; b.flags.focusSpentThisCard = false;
-if (hasPower('fortification')) gainBlock('player', 4, { raw: true});
-if (hasPower('living_armor')) gainBlock('player', 3, { raw: true});
-if (hasPower('eternal_grove')) gainResource('seed', 1);
-b.powers.forEach(function (id) {
-var known = ['battle_rhythm', 'fortification', 'sunforged_blade', 'moonlit_rhythm', 'midnight_oath',
-'dark_covenant', 'unholy_engine', 'living_armor', 'eternal_grove', 'ancient_blessing'];
-if (known.indexOf(normId(id)) < 0) gainBlock('player', 2, { raw: true});
-});
+if (hasPower('fortification')) gainBlock('player', 4 * powerCount('fortification'), { raw: true});
+if (hasPower('living_armor')) gainBlock('player', 3 * powerCount('living_armor'), { raw: true});
+if (hasPower('eternal_grove')) gainResource('seed', powerCount('eternal_grove'));
 triggerRelics('turnStart', { turn: b.turn});
-var drawN = 5 + (hasPower('midnight_oath')? 1: 0) + (b.statuses.haste || 0);
+var drawN = 5 + powerCount('midnight_oath') + (b.statuses.haste || 0) - (b.flags.drawDownNext || 0);
+if (b.flags.drawDownNext) log('turn', 'Frozen draw: ' + b.flags.drawDownNext + ' fewer card(s) this turn');
+b.flags.drawDownNext = 0;
+drawN = Math.max(0, drawN);
 if (b.statuses.haste) delete b.statuses.haste;
 drawCards(drawN);
 log('turn', '—— Turn ' + b.turn + ' ——');
@@ -1620,7 +1864,7 @@ claimed: { gold: false, card: false, relic: false, potion: false}, chapter: ch};
 }
 function claimRewardGold() {
 var rw = S.reward; if (!rw || rw.claimed.gold) return { ok: false, reason: 'Claimed'};
-rw.claimed.gold = true; gainGold(rw.gold, 'Loot'); saveRun(); return { ok: true};
+rw.claimed.gold = true; gainGold(rw.gold, 'Loot', { combatGold: rw.nodeType }); saveRun(); return { ok: true};
 }
 function takeRewardCard(id) {
 var rw = S.reward; if (!rw || rw.claimed.card) return { ok: false, reason: 'Selected'};
@@ -1661,7 +1905,7 @@ r.map = genMap(r.chapter);
 S.screen = 'map';
 updateGrowth(true);
 chronicle('Reached Chapter ' + (r.chapter + 1) + ' ');
-triggerRelics('chapterStart', {});
+triggerRelics('chapterStart', { chapter: r.chapter + 1 });
 fxq('chapter', 'player', r.chapter + 1, 'Turn ' + (r.chapter + 1) + ' ', '#e5c98a');
 checkAchievements(); saveRun();
 return r.chapter;
@@ -1803,7 +2047,7 @@ var r = S.run;
 var pool = arr(D().events).filter(function (e) {
 if (r.eventsSeen.indexOf(e.id) >= 0) return false; // never repeat in one run
 var ch = e.chapter;
-return ch == null || ch === 0 || ch === r.chapter + 1 || ch === r.chapter;
+return ch == null || ch === 0 || ch === r.chapter + 1; // chapter events only in their chapter, neutral anywhere
 });
 if (!pool.length) pool = arr(D().events).filter(function (e) { return r.eventsSeen.indexOf(e.id) < 0;});
 if (!pool.length) pool = arr(D().events);
@@ -2207,7 +2451,10 @@ if (score > bestScore) { bestScore = score; bestIdx = i; }
 if (bestIdx >= 0) {
 var def2 = cardDef(b.hand[bestIdx]);
 var target = aliveEnemies().sort(function (x, y) { return x.hp - y.hp; })[0];
-var res = playCard(bestIdx, target && target.uid, def2.attr === 'wild' ? 'solar' : undefined);
+var weakSummon = 0;
+b.summons.forEach(function (sm, si) { if (sm.hp < b.summons[weakSummon].hp) weakSummon = si; });
+var res = playCard(bestIdx, target && target.uid, def2.attr === 'wild' ? 'solar' : undefined,
+{ replaceSummon: weakSummon, retrieveUid: b.discard.length? b.discard[b.discard.length - 1].uid: undefined });
 acted = res.ok;
 }
 }

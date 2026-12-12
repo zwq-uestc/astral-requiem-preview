@@ -118,9 +118,11 @@ window.AR = window.AR || {};
   }
 
   // ---- synthesis primitives -------------------------------------------------
+  var sfxJitter = 0; // per-play detune set by play() for repeat-prone SFX
   function tone(freq, dur, opts) {
     if (!ctx) return;
     opts = opts || {};
+    if (sfxJitter && opts.bus !== 'music' && opts.bus !== 'ambient') freq = freq * (1 + sfxJitter);
     var t0 = ctx.currentTime + (opts.delay || 0);
     var osc = ctx.createOscillator();
     var g = ctx.createGain();
@@ -247,7 +249,28 @@ window.AR = window.AR || {};
     treasure: function () { noise(0.22, { freq: 380, slideTo: 950, gain: 0.1, filter: 'lowpass' }); arp([N.C5, N.E5, N.G5, N.C6, N.E6], 0.07, { gain: 0.11, dur: 0.7, delay: 0.14 }); },
     shop: function () { arp([N.E5, N.G5, N.E5], 0.08, { gain: 0.08, dur: 0.4 }); tone(2093, 0.12, { type: 'square', gain: 0.03, delay: 0.16 }); },
     camp: function () { noise(0.6, { freq: 500, slideTo: 300, gain: 0.05, filter: 'lowpass', attack: 0.12 }); arp([N.E4, N.G4, N.C5], 0.16, { gain: 0.08, dur: 0.8 }); },
-    selectCard: function () { noise(0.1, { freq: 2600, slideTo: 3400, gain: 0.11, q: 0.8 }); tone(N.E5, 0.12, { gain: 0.08, delay: 0.02 }); }
+    selectCard: function () { noise(0.1, { freq: 2600, slideTo: 3400, gain: 0.11, q: 0.8 }); tone(N.E5, 0.12, { gain: 0.08, delay: 0.02 }); },
+    // Round 20 material voices: parchment, stone, crystal, glass, wood,
+    // chain, bell, forge, alchemy, observatory, rift + scene stingers.
+    parchment: function () { noise(0.34, { freq: 1500, slideTo: 2600, gain: 0.09, q: 0.5, attack: 0.05 }); noise(0.2, { freq: 900, slideTo: 600, gain: 0.05, q: 0.6, delay: 0.16 }); },
+    stone: function () { noise(0.22, { freq: 420, slideTo: 110, gain: 0.24, filter: 'lowpass' }); tone(82, 0.3, { type: 'triangle', gain: 0.26, slideTo: 49 }); noise(0.12, { freq: 900, slideTo: 300, gain: 0.08, delay: 0.05 }); },
+    crystal: function () { [2637, 3520, 4186, 5274].forEach(function (fq, i) { tone(fq, 0.42 - i * 0.06, { gain: 0.055, delay: i * 0.035 }); }); noise(0.16, { freq: 5600, slideTo: 7600, gain: 0.045, q: 4 }); },
+    glass: function () { tone(2093, 0.3, { gain: 0.07 }); tone(3136, 0.24, { gain: 0.05, delay: 0.04 }); noise(0.1, { freq: 4800, gain: 0.035, q: 3 }); },
+    wood: function () { tone(196, 0.14, { type: 'triangle', gain: 0.18, slideTo: 130 }); noise(0.09, { freq: 700, slideTo: 350, gain: 0.12, filter: 'lowpass' }); },
+    chain: function () { for (var i = 0; i < 5; i++) tone(1500 + (i % 3) * 420, 0.07, { type: 'square', gain: 0.035, delay: i * 0.055, filter: 'highpass', filterFreq: 900 }); noise(0.3, { freq: 3200, slideTo: 1800, gain: 0.04, q: 2 }); },
+    bell: function () { tone(659, 1.5, { gain: 0.13, attack: 0.004 }); tone(988, 1.1, { gain: 0.06 }); tone(1318, 0.7, { gain: 0.04 }); tone(330, 1.8, { type: 'triangle', gain: 0.07, attack: 0.01 }); },
+    forge: function () { tone(1568, 0.5, { gain: 0.1 }); tone(2349, 0.34, { gain: 0.06, delay: 0.01 }); noise(0.14, { freq: 3600, slideTo: 1200, gain: 0.14, q: 1.2 }); tone(120, 0.2, { type: 'triangle', gain: 0.16, slideTo: 70 }); },
+    alchemy: function () { [392, 523, 659, 784].forEach(function (fq, i) { tone(fq, 0.22, { gain: 0.07, delay: i * 0.09, slideTo: fq * 1.18 }); }); noise(0.55, { freq: 500, slideTo: 1400, gain: 0.05, q: 1.6, attack: 0.08 }); },
+    observatory: function () { arp([N.A4, N.E5, N.A5, N.E6], 0.14, { gain: 0.09, dur: 0.9, type: 'sine' }); noise(0.7, { freq: 4200, slideTo: 6400, gain: 0.025, q: 4, attack: 0.1 }); },
+    rift: function () { tone(110, 0.8, { type: 'sawtooth', gain: 0.13, slideTo: 440, filter: 'lowpass', filterFreq: 300, filterSlide: 2400 }); tone(466, 0.7, { type: 'sawtooth', gain: 0.06, delay: 0.1, slideTo: 58, filter: 'lowpass', filterFreq: 1600 }); noise(0.75, { freq: 2400, slideTo: 160, gain: 0.11, q: 1.6 }); },
+    bossIntro: function () { tone(49, 1.6, { type: 'sawtooth', gain: 0.18, filter: 'lowpass', filterFreq: 420, attack: 0.04 }); tone(73.4, 1.5, { type: 'sawtooth', gain: 0.11, delay: 0.16, filter: 'lowpass', filterFreq: 600 }); tone(58, 0.3, { gain: 0.28, slideTo: 36, delay: 0.42 }); tone(58, 0.36, { gain: 0.3, slideTo: 34, delay: 0.86 }); arp([N.A3, 311, N.E4], 0.16, { gain: 0.1, dur: 0.9, type: 'sawtooth', delay: 0.5 }); noise(1.1, { freq: 260, slideTo: 80, gain: 0.11, filter: 'lowpass', attack: 0.08 }); },
+    chapter: function () { noise(0.9, { freq: 600, slideTo: 2200, gain: 0.05, q: 0.7, attack: 0.22 }); arp([N.D4, N.A4, N.D5, N.F5 || 698.5], 0.17, { gain: 0.11, dur: 1.0, delay: 0.12 }); tone(N.D3, 1.4, { type: 'triangle', gain: 0.1, attack: 0.06 }); },
+    curse: function () { tone(233, 0.65, { type: 'sawtooth', gain: 0.1, slideTo: 116, filter: 'lowpass', filterFreq: 900 }); tone(247, 0.6, { type: 'sawtooth', gain: 0.07, delay: 0.07, slideTo: 123, filter: 'lowpass', filterFreq: 800 }); noise(0.5, { freq: 1100, slideTo: 300, gain: 0.07, q: 1.4 }); },
+    buff: function () { arp([N.G4, N.C5, N.E5], 0.07, { gain: 0.11, dur: 0.5 }); noise(0.3, { freq: 2400, slideTo: 4200, gain: 0.04, q: 2 }); },
+    debuff: function () { arp([N.E5, N.C5, N.G4], 0.09, { gain: 0.1, dur: 0.55, type: 'sine' }); tone(196, 0.5, { type: 'triangle', gain: 0.08, slideTo: 147 }); },
+    shieldGain: function () { tone(392, 0.4, { type: 'triangle', gain: 0.12, attack: 0.03 }); tone(587, 0.45, { gain: 0.09, delay: 0.06 }); noise(0.3, { freq: 3000, slideTo: 4600, gain: 0.035, q: 2.4 }); },
+    multiHit: function () { for (var i = 0; i < 3; i++) { noise(0.1, { freq: 3400 - i * 500, slideTo: 700, gain: 0.17, q: 0.7, delay: i * 0.11 }); tone(180 - i * 24, 0.12, { type: 'triangle', gain: 0.18, slideTo: 80, delay: i * 0.11 }); } },
+    lowHp: function () { tone(58, 0.22, { gain: 0.3, slideTo: 40 }); tone(58, 0.26, { gain: 0.24, slideTo: 38, delay: 0.34 }); }
   };
 
   // 16 constellation resonances, one short motif each: distinct root,
@@ -291,9 +314,24 @@ window.AR = window.AR || {};
     shield: 'block', guard: 'block', buff: 'status', debuff: 'status',
     star: 'constellation', fill: 'constellation', rare: 'resonanceRare',
     kill: 'death', win: 'victory', lose: 'defeat', gold: 'coin',
-    endTurn: 'turn', newTurn: 'turn', button: 'click', ui: 'click'
+    endTurn: 'turn', newTurn: 'turn', button: 'click', ui: 'click',
+    scroll: 'parchment', shrine: 'bell', temple: 'bell', smith: 'forge', anvil: 'forge',
+    brew: 'alchemy', telescope: 'observatory', portal: 'rift', intro: 'bossIntro',
+    transition: 'chapter', weaken: 'debuff', strengthen: 'buff', heartbeat: 'lowHp',
+    multi: 'multiHit', rock: 'stone', gem: 'crystal', bottle: 'glass', crate: 'wood'
   };
   var lastPlayed = {};   // throttle identical spam (hover/draw bursts)
+  var duckTimer = null;
+  function duckMusic() {
+    // Brief score dip under a big beat, then restore (never offline).
+    if (!ctx || isOffline() || !musicGain) return;
+    var t = ctx.currentTime;
+    musicGain.gain.setTargetAtTime(volumes.music * 0.85 * 0.42, t, 0.045);
+    if (duckTimer) clearTimeout(duckTimer);
+    duckTimer = setTimeout(function () {
+      if (ctx && musicGain) musicGain.gain.setTargetAtTime(volumes.music * 0.85, ctx.currentTime, 0.35);
+    }, 620);
+  }
   function play(name) {
     try {
       if (!name) return;
@@ -305,7 +343,12 @@ window.AR = window.AR || {};
       var minGap = key === 'hover' ? 70 : 28;
       if (lastPlayed[key] && now - lastPlayed[key] < minGap) return;
       lastPlayed[key] = now;
+      sfxJitter = ['hit', 'sword', 'heavy', 'coin', 'draw', 'card', 'multiHit', 'stone'].indexOf(key) >= 0
+        ? (Math.random() - 0.5) * 0.055 : 0;
       SFX[key]();
+      sfxJitter = 0;
+      if (['resonance', 'resonanceRare', 'bossPhase', 'bossIntro', 'victory', 'defeat'].indexOf(key) >= 0
+          || key.indexOf('resonance:') === 0) duckMusic();
     } catch (e) { /* audio must never break gameplay */ }
   }
 
@@ -337,7 +380,9 @@ window.AR = window.AR || {};
     1:     { root: 146.83, scale: [0, 2, 3, 7, 9],  tempo: 72,  wave: 'triangle', bright: 2000, density: 0.5,  chords: [0, -4, 3, -2], bass: [0, 7, 12, 7],      arpWave: 'triangle', amb: { type: 'lowpass', freq: 720,  q: 0.4, level: 0.19, lfo: 0.08, depth: 0.4 } },
     2:     { root: 220.0,  scale: [0, 2, 3, 7, 8],  tempo: 78,  wave: 'sine',     bright: 2800, density: 0.55, chords: [0, -2, -4, 3], bass: [0, null, 3, null], arpWave: 'sine', amb: { type: 'lowpass', freq: 1700, q: 0.4, level: 0.10, lfo: 0.05, depth: 0.35 } },
     3:     { root: 130.81, scale: [0, 1, 3, 7, 8],  tempo: 66,  wave: 'sawtooth', bright: 900,  density: 0.5,  chords: [0, 1, 0, -4],  bass: [0, 0, 1, 0],       arpWave: 'triangle', amb: { type: 'lowpass', freq: 210,  q: 0.7, level: 0.26, lfo: 0.04, depth: 0.3 } },
-    4:     { root: 196.0,  scale: [0, 2, 4, 6, 11], tempo: 84,  wave: 'triangle', bright: 3400, density: 0.6,  chords: [0, 2, 7, 11],  bass: [0, 4, 7, 11],      arpWave: 'square', amb: { type: 'lowpass', freq: 950,  q: 0.4, level: 0.18, lfo: 0.13, depth: 0.5 } }
+    4:     { root: 196.0,  scale: [0, 2, 4, 6, 11], tempo: 84,  wave: 'triangle', bright: 3400, density: 0.6,  chords: [0, 2, 7, 11],  bass: [0, 4, 7, 11],      arpWave: 'square', amb: { type: 'lowpass', freq: 950,  q: 0.4, level: 0.18, lfo: 0.13, depth: 0.5 } },
+    victory: { root: 261.63, scale: [0, 2, 4, 7, 9], tempo: 66, wave: 'triangle', bright: 2600, density: 0.42, chords: [0, 7, 5, 7], bass: [0, null, 7, null], arpWave: 'triangle', amb: { type: 'lowpass', freq: 800, q: 0.4, level: 0.14, lfo: 0.07, depth: 0.3 } },
+    defeat:  { root: 110.0,  scale: [0, 2, 3, 7, 8], tempo: 50, wave: 'sine',     bright: 900,  density: 0.22, chords: [0, -2, -4, -5], bass: [0, null, null, null], arpWave: 'sine', amb: { type: 'lowpass', freq: 300, q: 0.5, level: 0.2, lfo: 0.04, depth: 0.35 } }
   };
   var musicWanted = false;
   var musicScene = 'menu';
@@ -413,6 +458,22 @@ window.AR = window.AR || {};
         tone(semi(chordRoot, 6 + 12), 0.3, { type: 'square', gain: 0.02, filter: 'lowpass', filterFreq: 1600, bus: 'music', delay: d });
       }
     }
+    // Environment one-shots (section 105): sparse, quiet, ambient bus.
+    if (!musicBoss && beat % 2 === 1) {
+      var sceneKey = String(musicScene);
+      if (sceneKey === 'camp' && rand() < 0.55)
+        noise(0.07, { freq: 900 + rand() * 1400, gain: 0.05, q: 1.1, bus: 'ambient', delay: d });
+      else if (sceneKey === 'shop' && rand() < 0.16)
+        tone(2093, 0.12, { type: 'square', gain: 0.02, bus: 'ambient', delay: d });
+      else if (sceneKey === '2' && rand() < 0.3)
+        tone(1568 + rand() * 700, 0.5, { gain: 0.035, bus: 'ambient', delay: d });
+      else if (sceneKey === '4' && rand() < 0.3)
+        tone(1175 + rand() * 600, 0.7, { gain: 0.03, bus: 'ambient', delay: d });
+      else if (sceneKey === '3' && rand() < 0.4)
+        tone(55, 0.6, { gain: 0.07, slideTo: 41, bus: 'ambient', delay: d });
+    }
+    if (!musicBoss && String(musicScene) === 'menu' && beat === 0 && bar === 0)
+      tone(659, 2.2, { gain: 0.045, bus: 'ambient', delay: d });
     step++;
   }
   function startSequencer() {
@@ -533,10 +594,17 @@ window.AR = window.AR || {};
     play: play,
     // music(chapter, boss): chapter 0-3 or 1-4, or 'menu'|'camp'|'shop'.
     music: function (chapter, boss) {
-      musicScene = normalizeScene(chapter);
-      musicBoss = !!boss;
+      var nextScene = normalizeScene(chapter), nextBoss = !!boss;
+      var prevKey = musicWanted ? String(musicScene) + (musicBoss ? ':boss' : '') : '';
+      var nextKey = String(nextScene) + (nextBoss ? ':boss' : '');
+      musicScene = nextScene;
+      musicBoss = nextBoss;
       musicWanted = true;
       step = 0;
+      if (prevKey && prevKey !== nextKey) {
+        if (nextBoss) play('bossIntro');
+        else if (typeof nextScene === 'number' && typeof chapter !== 'string') play('chapter');
+      }
       try {
         armGesture();
         if (!ctx && hasActivation()) createContext();
@@ -581,6 +649,8 @@ window.AR = window.AR || {};
     // Introspection for settings/acceptance checks.
     sfxNames: Object.keys(SFX),
     resonanceMotifs: Object.keys(RESO_MOTIFS),
+    tracks: Object.keys(SCENES),
+    aliases: Object.keys(ALIAS),
     isReady: function () { return !!ctx; },
     // Test hook (offline render verification): inject a factory returning
     // an OfflineAudioContext before the context is first created; the

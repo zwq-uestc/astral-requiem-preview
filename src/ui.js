@@ -19,13 +19,27 @@ function $all(sel,root){return Array.prototype.slice.call((root||document).query
 function byId(list,id){return arr(list).filter(function(x){return x&&(x.id===id)})[0]||null}
 function num(v,d){return (typeof v==='number'&&isFinite(v))?v:(d||0)}
 /* ---------- settings / language ---------- */
-var settings={lang:'en',master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1};
+var settings={lang:'en',master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1,textSize:1,highContrast:false,particles:'high',reduceMotion:false};
 try{var saved=JSON.parse(localStorage.getItem('ar_settings')||'null');if(saved)for(var k in saved)settings[k]=saved[k];}catch(e){}
 settings.lang='en';if(settings.master==null)settings.master=100;if(settings.ambient==null)settings.ambient=60;
+if([1,1.12,1.25].indexOf(settings.textSize)<0)settings.textSize=1;
+if(['off','low','high'].indexOf(settings.particles)<0)settings.particles='high';
+settings.highContrast=!!settings.highContrast;
+if(settings.reduceMotion==null){try{settings.reduceMotion=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches)}catch(e){settings.reduceMotion=false}}
+settings.reduceMotion=!!settings.reduceMotion;
+function particleCount(n){return settings.particles==='off'?0:settings.particles==='low'?Math.ceil(n/3):n}
 function applyUiScale(){try{var z=settings.uiScale||1;
  /* zoom=1 clears the inline value so the small-screen auto-fit zoom in
     style.css can apply; an explicit user scale still wins */
- app.style.zoom=(z===1?'':z);document.documentElement.style.setProperty('--uiscale',z)}catch(e){}}
+ app.style.zoom=(z===1?'':z);document.documentElement.style.setProperty('--uiscale',z);
+ var h=document.documentElement;
+ h.style.setProperty('--textscale',settings.textSize||1);
+ h.classList.toggle('ar-text-112',settings.textSize===1.12);
+ h.classList.toggle('ar-text-125',settings.textSize===1.25);
+ h.classList.toggle('ar-hc',!!settings.highContrast);
+ h.classList.toggle('ar-reduce-motion',!!settings.reduceMotion);
+ h.classList.toggle('ar-particles-off',settings.particles==='off');
+ h.classList.toggle('ar-particles-low',settings.particles==='low')}catch(e){}}
 function saveSettings(){applyUiScale();try{localStorage.setItem('ar_settings',JSON.stringify(settings))}catch(e){}
  if(AR.Audio){try{AR.Audio.setVolume&&AR.Audio.setVolume({master:(settings.master==null?100:settings.master)/100,music:settings.music/100,sfx:settings.sfx/100,ambient:(settings.ambient==null?60:settings.ambient)/100});AR.Audio.mute&&AR.Audio.mute(settings.mute)}catch(e){}}}
 var L={
@@ -108,7 +122,7 @@ function attrIcon(a){var m=ATTR[a]||ATTR.none;return '<span class="ic" style="co
 function sceneBg(ch,boss,phase){return keepHTML('scene:'+(ch||0)+':'+(boss?1:0)+':'+(phase||1),function(){
  return '<div class="scene-bg">'+svgImg(art('scene',
  '<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice"><rect width="1600" height="900" fill="#290f17"/><circle cx="1180" cy="210" r="150" fill="#c69a50" opacity=".5"/></svg>',
- ch||0,!!boss,phase||1))+'</div><div class="stars">'+stars(70)+'</div>'})}
+ ch||0,!!boss,phase||1))+'</div><div class="stars" aria-hidden="true">'+stars(particleCount(70))+'</div>'})}
 function stars(n){var s='';for(var i=0;i<n;i++){var x=(i*137.5)%100,y=(i*89.3)%100,r=1+(i%3)*0.8;
  s+='<i style="left:'+x+'%;top:'+y+'%;width:'+r+'px;height:'+r+'px;animation-delay:'+(i%7*0.45)+'s"></i>'}return s}
 function heroFig(charId,stage,ctx){var r=run();
@@ -129,13 +143,23 @@ function toast(msg,ic,color){var root=document.getElementById('toast-root');if(!
 var modalStack=[];
 function openModal(title,bodyHTML,wide){var root=document.getElementById('modal-root');
  var back=document.createElement('div');back.className='modal-back';
- back.innerHTML='<div class="modal'+(wide?' wide':'')+'" role="dialog" aria-label="'+esc(title)+'">'+
+ back._prevFocus=document.activeElement;
+ var hostModal=back._prevFocus&&back._prevFocus.closest?back._prevFocus.closest('.modal-back'):null;
+ if(hostModal&&hostModal._prevFocus)back._prevFocus=hostModal._prevFocus;
+ back.innerHTML='<div class="modal'+(wide?' wide':'')+'" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+
   '<div class="modal-head"><h2>'+esc(title)+'</h2><button class="x-btn" data-close aria-label="close">✕</button></div>'+
   '<div class="modal-body">'+bodyHTML+'</div></div>';
  back.addEventListener('mousedown',function(e){if(e.target===back)closeModal()});
  back.querySelector('[data-close]').addEventListener('click',closeModal);
- root.appendChild(back);modalStack.push(back);snd('click');return back}
-function closeModal(){var m=modalStack.pop();if(m)m.remove()}
+ root.appendChild(back);modalStack.push(back);snd('click');
+ try{var f=back.querySelector('.modal-body button:not([disabled]),.modal-body input,.modal-body select,.modal-body textarea')||back.querySelector('[data-close]');
+  if(f)f.focus()}catch(e){}
+ return back}
+function closeModal(){var m=modalStack.pop();if(!m)return;var prev=m._prevFocus;m.remove();
+ if(prev&&prev.focus&&document.contains(prev)){try{prev.focus()}catch(e){}}
+ else if(prev&&prev.getAttribute&&prev.getAttribute('data-act')){
+  var again=document.querySelector('[data-act="'+prev.getAttribute('data-act')+'"]');
+  if(again)try{again.focus()}catch(e){}}}
 function closeAllModals(){while(modalStack.length)closeModal()}
 function confirmBox(title,msg,onYes){var m=openModal(title,'<p style="font-size:15px;line-height:1.6;padding:6px 2px 14px">'+msg+'</p>'+
  '<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" data-no>'+t('cancel')+'</button>'+
@@ -148,7 +172,14 @@ function bindTips(root){$all('[data-tip]',root||document).forEach(function(el){
  el.addEventListener('mouseenter',function(e){tipEl=tipEl||document.getElementById('tooltip');
   tipEl.innerHTML=el.getAttribute('data-tip');tipEl.classList.add('show');moveTip(e)});
  el.addEventListener('mousemove',moveTip);
- el.addEventListener('mouseleave',function(){if(tipEl)tipEl.classList.remove('show')})})}
+ el.addEventListener('mouseleave',function(){if(tipEl)tipEl.classList.remove('show')});
+ el.addEventListener('focus',function(){tipEl=tipEl||document.getElementById('tooltip');
+  if(!tipEl)return;tipEl.setAttribute('role','tooltip');
+  tipEl.innerHTML=el.getAttribute('data-tip');tipEl.classList.add('show');
+  var r=el.getBoundingClientRect();
+  tipEl.style.left=Math.max(8,Math.min(innerWidth-348,r.left))+'px';
+  tipEl.style.top=Math.max(8,Math.min(innerHeight-160,r.bottom+10))+'px'});
+ el.addEventListener('blur',function(){if(tipEl)tipEl.classList.remove('show')})})}
 function moveTip(e){if(!tipEl)return;var x=e.clientX+16,y=e.clientY+14;
  if(x+340>innerWidth)x=e.clientX-346;if(y+150>innerHeight)y=e.clientY-150;
  tipEl.style.left=x+'px';tipEl.style.top=y+'px'}
@@ -194,12 +225,18 @@ function cardHTML(inst,opt){opt=opt||{};var def=cardDefOf(inst);if(!def)return''
  var up=opt.up!=null?opt.up:isUp(inst);
  var cost=opt.cost!=null?opt.cost:(up&&def.up&&def.up.cost!=null?def.up.cost:def.cost);
  var a=ATTR[def.attr]||ATTR.none;
- var cls='card r-'+(def.rarity||'common')+' cls-'+(def.cls||'common')+' attr-'+(def.attr||'none')+
+ var nameLen=String(def.name||def.id||'').length;
+ var cls='card'+(nameLen>16?' name-xlong':nameLen>12?' name-long':'')+' r-'+(def.rarity||'common')+' cls-'+(def.cls||'common')+' attr-'+(def.attr||'none')+
   ' type-'+(def.type||'skill')+(opt.size?' '+opt.size:'')+
   (opt.cant?' cant':'')+(opt.selected?' sel':'');
  var KWC={exhaust:'Exhaust',retain:'Retain',unplayable:'Unplayable',ethereal:'Ethereal',innate:'Innate'};
  var kw=arr(def.kw).map(function(k){return '<span class="kw">'+esc(KWC[k]||k)+'</span>'}).join(' ');
- return '<div class="'+cls+'" '+(opt.attrs||'')+tipAttr('<b>'+esc(def.name||'')+' '+esc(def.cn||'')+'</b><br>'+
+ var interactive=/data-(hand|card-detail|reward-card|pick|codex-card)=/.test(opt.attrs||'');
+ var aria=(def.name||def.id)+', cost '+cost+', '+(TYPE[def.type]||def.type||'')+', '+(RAR[def.rarity]||'')+
+  (up?', upgraded':'')+'. '+((up?(def.upText||def.text):def.text)||'');
+ return '<div class="'+cls+'" '+(opt.attrs||'')+(interactive?' tabindex="0" role="button"':'')+
+  (opt.selected?' aria-pressed="true"':'')+' aria-label="'+esc(aria)+'"'+
+  tipAttr('<b>'+esc(def.name||'')+' '+esc(def.cn||'')+'</b><br>'+
    esc((up?(def.upText||def.text):def.text)||'')+'<br><i>'+esc(def.flavor||'')+'</i>')+'>'+
   (up?'<div class="upflag">★ Upgraded</div>':'')+
   (def.type==='ritual'?'<div class="ritual-crown" title="Ritual card: leaves the combat cycle after being played">'+icon('crown','#f4ce83')+'</div>':'')+
@@ -214,16 +251,16 @@ function cardHTML(inst,opt){opt=opt||{};var def=cardDefOf(inst);if(!def)return''
   '</div></div>'}
 function relicCell(r){var def=relicDefOf(r);if(!def)return'';
  var used=r&&r.used,avail=r&&r.available;
- return '<button class="relic-cell'+(r&&r.flash?' flash':'')+'" data-relic="'+esc(def.id)+'"'+
+ return '<button class="relic-cell'+(r&&r.flash?' flash':'')+'" data-relic="'+esc(def.id)+'" aria-label="Relic: '+esc(def.name||def.id)+'. '+esc(def.desc||def.text||'')+'"'+
   tipAttr('<b>'+esc(def.name||'')+' '+esc(def.cn||'')+'</b><br>'+esc(def.desc||def.text||'')+'<br><i>'+esc(def.flavor||'')+'</i>'+
    (r&&r.count!=null?'<br>Triggered '+r.count+' times':''))+
   '>'+svgImg(art('relicIcon','<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="#c69a50"/></svg>',def))+
   '<small>'+esc(def.name||def.cn||'')+'</small>'+
   (avail&&!used?'<span class="dot"></span>':'')+'</button>'}
 function potionBtn(p,i,cls){var def=potionDefOf(p);
- if(!def)return '<button class="'+(cls||'potion-slot')+' empty" disabled'+tipAttr('Empty Potion Slot')+'>'+
+ if(!def)return '<button class="'+(cls||'potion-slot')+' empty" disabled aria-label="Empty potion slot"'+tipAttr('Empty Potion Slot')+'>'+
   svgImg(art('potionIcon','<svg viewBox="0 0 48 48"><path d="M20 6h8v10l7 10v14a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V26l7-10z" fill="#6b333c"/></svg>',null))+'</button>';
- return '<button class="'+(cls||'potion-slot')+'" data-potion="'+i+'" draggable="true"'+
+ return '<button class="'+(cls||'potion-slot')+'" data-potion="'+i+'" draggable="true" aria-label="Potion: '+esc(def.name||def.id)+'. '+esc(def.desc||def.text||'')+'"'+
   tipAttr('<b>'+esc(def.name||'')+' '+esc(def.cn||'')+'</b><br>'+esc(def.desc||def.text||'')+'<br>Click to confirm use · or drag onto the battlefield / an enemy')+
   '>'+svgImg(art('potionIcon','<svg viewBox="0 0 48 48"><path d="M20 6h8v10l7 10v14a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V26l7-10z" fill="#c69a50"/></svg>',def))+'</button>'}
 function hpBar(hp,max,block){var pct=max?Math.max(0,Math.min(100,hp/max*100)):0;
@@ -669,6 +706,7 @@ VIEWS.map=function(){var r=run();if(!r)return VIEWS.title();
     var revealed=n.revealed!==false||isAvail||isDone;
     return '<button class="map-node '+(n.type==='boss'?'bossnode ':'')+(isAvail?'avail':isDone?'done':'locked')+(isCur?' current':'')+'" '+
      'style="left:'+Math.min(93,Math.max(7,p.x))+'%;top:'+Math.min(93,Math.max(9,p.y))+'%" data-node="'+esc(n.id)+'" '+(isAvail?'':'disabled')+
+     ' aria-label="'+esc(revealed?meta2.cn:'Hidden room')+(isAvail?', available to enter':isDone?', completed':', not yet reached')+'"'+
      tipAttr('<b>'+meta2.cn+'</b>'+(n.label?' · '+esc(n.label):'')+'<br>'+(isAvail?'Click to Enter':isDone?'Completed':'Not Yet Reached'))+'>'+
      '<span class="disc" style="border-color:'+(isAvail?'#f4ce83':isDone?'#6fbf8f':revealed?meta2.c:'#555')+
      ';color:'+(revealed?meta2.c:'#a08b74')+
@@ -936,7 +974,9 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
    var left=e.hp>0?(isBoss&&alive.length===1?64:isElite&&alive.length===1?66:enemyPos[Math.max(0,ai)]):68;
    var w=isBoss?54:isElite?31:alive.length>2?22:25;
    return '<div class="fighter enemy'+(isBoss?' boss-fig':isElite?' elite-fig':'')+(ai%2===1?' np-up':'')+(e.hp<=0?' dead':'')+(targeting&&e.hp>0?' targetable':'')+
-    (b.selectedTarget===e.uid?' selected':'')+'" data-enemy="'+esc(e.uid)+'" '+
+    (b.selectedTarget===e.uid?' selected':'')+'" data-enemy="'+esc(e.uid)+'" tabindex="0" role="button" aria-label="'+
+    esc((def.name||'Enemy')+', health '+Math.max(0,e.hp)+' of '+e.maxHp+(e.block?', block '+e.block:'')+
+     (e.hp>0?', intent '+(intentOf(e).label||intentOf(e).kind):', defeated'))+'" '+
     'style="left:'+left+'%;width:'+w+'%;transform:translateX(-50%);z-index:'+(3+i)+'">'+
     (e.hp>0?intentBadge(e):'')+
     (targeting&&previewDmg!=null&&e.hp>0?'<div class="dmg-preview">Incoming -'+previewDmg+'</div>':'')+
@@ -1016,7 +1056,7 @@ function showBanner(main,sub){bannerHTML=esc(main)+(sub?'<small>'+esc(sub)+'</sm
  setTimeout(function(){bannerHTML='';var el=$('.stage-banner');if(el)el.remove()},1950/settings.speed)}
 /* Round 15: card flight — clone lifts from the hand, arcs to its target
    with a gold trail, settles and fades. Slow and visible, never a jump. */
-function flyCard(idx,targetUid){try{
+function flyCard(idx,targetUid){if(settings.reduceMotion)return;try{
  var el=document.querySelector('[data-hand="'+idx+'"]');if(!el||!el.animate)return;
  var r=el.getBoundingClientRect();if(!r.width)return;
  var tx=innerWidth/2,ty=innerHeight*0.36;
@@ -1026,7 +1066,7 @@ function flyCard(idx,targetUid){try{
  c.style.left=r.left+'px';c.style.top=r.top+'px';c.style.width=r.width+'px';c.style.height=r.height+'px';
  document.body.appendChild(c);
  var dx=tx-(r.left+r.width/2),dy=ty-(r.top+r.height/2),dur=780/settings.speed;
- for(var i=0;i<7;i++)(function(i){var t=document.createElement('div');t.className='card-flight-trail';
+ for(var i=0;i<particleCount(7);i++)(function(i){var t=document.createElement('div');t.className='card-flight-trail';
   var sz=54-i*6;t.style.width=sz+'px';t.style.height=sz+'px';
   t.style.left=(r.left+r.width/2-sz/2)+'px';t.style.top=(r.top+r.height/2-sz/2)+'px';
   document.body.appendChild(t);
@@ -1082,7 +1122,7 @@ function showAchUnlock(def,hold){if(!def)return;
  var old=document.querySelector('.ach-unlock');if(old)old.remove();
  var d=document.createElement('div');d.className='ach-unlock'+(hold?' hold':'');
  d.setAttribute('role','status');
- var sparks='';for(var i=0;i<14;i++)sparks+='<i style="--a:'+(i*25.7)+'deg;--d:'+(64+(i%4)*22)+'px;animation-delay:'+(i%5*0.05)+'s"></i>';
+ var sparks='';for(var i=0;i<particleCount(14);i++)sparks+='<i style="--a:'+(i*25.7)+'deg;--d:'+(64+(i%4)*22)+'px;animation-delay:'+(i%5*0.05)+'s"></i>';
  d.innerHTML='<div class="au-sparks">'+sparks+'</div><div class="au-ic">'+achIcon(def,true)+'</div>'+
   '<div class="au-txt"><small>ACHIEVEMENT UNLOCKED</small><b>'+esc(def.name||def.cn||def.id)+'</b>'+
   '<span>'+esc(def.desc||def.name||'')+'</span></div><div class="au-medal">'+icon('trophy','#f4ce83')+'</div>';
@@ -1096,7 +1136,7 @@ function checkAchUnlocks(){var m=meta(),cur=m.achievements||{};
   var def=byId(D().achievements,k);if(def)showAchUnlock(def)}})}
 /* round6: attack animation — hero lunge + weapon arc, foe hit shake */
 var pendingAnim=null;
-function playAttackAnim(){if(!pendingAnim)return;var pa=pendingAnim;pendingAnim=null;
+function playAttackAnim(){if(!pendingAnim)return;var pa=pendingAnim;pendingAnim=null;if(settings.reduceMotion)return;
  var hero=document.getElementById('hero-fig');
  if(pa.who==='hero'&&hero){hero.classList.add('attacking');
   var arc=document.createElement('div');arc.className='weapon-arc';arc.innerHTML='<i></i><i></i><i></i>';
@@ -1127,11 +1167,11 @@ function spawnFloaters(){var b=battle();if(!b)return;var q=arr(b.fxQueue);if(!q.
   if(kind==='achievement'){var nm=String(f.text||'').replace(/^Achievement: /,'');
    var adef=arr(D().achievements).filter(function(a){return a.cn===nm||a.name===nm||a.id===nm})[0];
    if(adef){if(achSeen)achSeen[adef.id]=1;showAchUnlock(adef)}}
-  if(kind==='damage'||kind==='dmg'){var sl=document.createElement('div');sl.className='slash-fx';
+  if((kind==='damage'||kind==='dmg')&&settings.particles!=='off'){var sl=document.createElement('div');sl.className='slash-fx';
    sl.style.left=x+'%';sl.style.top=(y+4)+'%';host.appendChild(sl);
    setTimeout(function(){sl.remove()},520/settings.speed)}
  },i*140/settings.speed)});
- if(settings.shake&&q.some(function(f){return (f.kind||f.type)==='dmg'||(f.kind||f.type)==='damage'})){
+ if(settings.shake&&!settings.reduceMotion&&q.some(function(f){return (f.kind||f.type)==='dmg'||(f.kind||f.type)==='damage'})){
   var root=document.getElementById('battle-root');if(root){root.classList.add('shaking');
   setTimeout(function(){root.classList.remove('shaking')},480)}}}
 /* round12: boss death shatter — classes from style.css round11 block */
@@ -1149,25 +1189,29 @@ function playBossDeath(){var b=battle();if(!b)return false;var died=false;
   snd('death');snd('bossPhase')});
  return died}
 function afterBattleAction(){var b=battle();selHand=-1;hoverHand=-1;
- if(b&&b.over){if(b.over==='win'||b.over===true&&b.won){showBanner('Victory','VICTORY');snd('victory');
+ if(b&&b.over){if(b.over==='win'||b.over===true&&b.won){showBanner('Victory','VICTORY');snd('victory');music('victory',false);
    render();var bd=playBossDeath();spawnFloaters();playAttackAnim();checkAchUnlocks();
    setTimeout(function(){routeAfterWin()},(bd?2150:1500)/settings.speed);return}
-  else{showBanner('Defeat','DEFEAT');snd('defeat');
+  else{showBanner('Defeat','DEFEAT');snd('defeat');music('defeat',false);
    setTimeout(function(){try{E().finishRun&&E().finishRun(false)}catch(e){}go('result',{win:false})},1500/settings.speed)}
   render();spawnFloaters();playAttackAnim();checkAchUnlocks();return}
  render();playBossDeath();noteBossAlive();spawnFloaters();playAttackAnim();checkAchUnlocks()}
 function routeAfterWin(){var r=run(),b=battle();
  if(!S().reward){try{var rw=E().genReward&&E().genReward(b?b.nodeType||'battle':'battle');if(rw)S().reward=rw}catch(e){}}
  go('reward')}
-function tryPlayCard(idx,targetUid){var b=battle();if(!b)return;var inst=arr(b.hand)[idx];var def=cardDefOf(inst);
+function tryPlayCard(idx,targetUid,opts){var b=battle();if(!b)return;var inst=arr(b.hand)[idx];var def=cardDefOf(inst);
  if(!def)return;
  var can=canPlayInst(inst);
  if(!can){snd('error');toast('Not enough Energy or conditions not met: '+esc(def.name||def.cn),'energy','#d94d58');
   var el=$('[data-hand="'+idx+'"]');if(el){el.style.animation='shake .4s ease';setTimeout(function(){el.style.animation=''},450)}return}
  if(def.attr==='wild'&&!pendingWild){openWildPicker(idx,targetUid);return}
  var wild=pendingWild;pendingWild=null;
+ var res=null;
+ try{res=E().playCard&&E().playCard(idx,targetUid,wild,opts||{})}catch(e){toast(esc(e.message),'skull','#d94d58');return}
+ if(res&&res.needSummonReplace){openSummonPicker(idx,targetUid,wild,opts,res.summons);return}
+ if(res&&res.needRetrieve){openRetrievePicker(idx,targetUid,wild,opts,res.candidates);return}
+ if(res&&res.ok===false){snd('error');toast(esc(res.reason||'Cannot play this card'),'energy','#d94d58');return}
  flyCard(idx,targetUid);
- try{E().playCard&&E().playCard(idx,targetUid,wild)}catch(e){toast(esc(e.message),'skull','#d94d58');return}
  pendingAnim={who:'hero',targetUid:targetUid||null};
  snd(def.type==='attack'?'attack':def.type==='power'?'power':'card');
  if(tutActive&&tutStep<3)tutStep=Math.min(TUT.length-1,tutStep+1);
@@ -1180,6 +1224,20 @@ function openWildPicker(idx,targetUid){var m=openModal('Wild Attribute — Choos
   '<small>'+ATTR[a].en+'</small></button>'}).join('')+'</div>');
  $all('[data-wild]',m).forEach(function(b){b.onclick=function(){pendingWild=b.getAttribute('data-wild');
   closeModal();tryPlayCard(idx,targetUid)}})}
+function openSummonPicker(idx,targetUid,wild,opts,summons){
+ var m=openModal('Summon Limit — Choose Which Summon to Replace',
+ '<p style="text-align:center;color:#e5d7be;margin-bottom:12px">Your summon slots are full. The card is not spent until you choose.</p>'+
+ '<div class="wild-grid">'+arr(summons).map(function(sm){
+  return '<button class="wild-btn" data-summon="'+sm.index+'"><div style="font-family:var(--serif);font-size:16px">'+esc(sm.name)+'</div><small>HP '+sm.hp+' / '+sm.maxHp+' — replace this summon</small></button>'}).join('')+'</div>');
+ $all('[data-summon]',m).forEach(function(b){b.onclick=function(){var o=Object.assign({},opts||{});
+  o.replaceSummon=+b.getAttribute('data-summon');pendingWild=wild;closeModal();tryPlayCard(idx,targetUid,o)}})}
+function openRetrievePicker(idx,targetUid,wild,opts,candidates){
+ var m=openModal('Retrieve — Choose a Card from Your Discard Pile',
+ '<p style="text-align:center;color:#e5d7be;margin-bottom:12px">The choice is yours. This card is played immediately after you choose.</p>'+
+ '<div class="wild-grid">'+arr(candidates).map(function(c){
+  return '<button class="wild-btn" data-retrieve="'+esc(c.uid)+'"><div style="font-family:var(--serif);font-size:16px">'+esc(c.name||c.id)+(c.up?' +':'')+'</div><small>Return to hand</small></button>'}).join('')+'</div>');
+ $all('[data-retrieve]',m).forEach(function(b){b.onclick=function(){var o=Object.assign({},opts||{});
+  o.retrieveUid=b.getAttribute('data-retrieve');pendingWild=wild;closeModal();tryPlayCard(idx,targetUid,o)}})}
 var endingTurn=false;
 function endTurnUI(){var b=battle();if(!b||b.over||endingTurn)return;
  var doEnd=function(){endingTurn=true;
@@ -2176,29 +2234,47 @@ VIEWS.ascensionBind=function(){$all('[data-asc]').forEach(function(b){b.onclick=
  selAsc=+b.getAttribute('data-asc');render()}})};
 /* ---------- settings / pause ---------- */
 function openSettings(){var m=openModal(t('settings'),
- '<div class="grid cols2"><div>'+
+ '<div class="settings-layout"><nav class="settings-nav" aria-label="Settings categories">'+
+ [['audio','Audio'],['display','Display'],['gameplay','Gameplay'],['controls','Controls'],
+  ['language','Language'],['access','Accessibility'],['save','Save Data']].map(function(c){
+   return '<button type="button" data-setcat="'+c[0]+'">'+c[1]+'</button>'}).join('')+'</nav>'+
+ '<div class="settings-main">'+
+ '<section id="setcat-audio" aria-label="Audio settings"><div class="ptitle">'+icon('scroll')+'Audio</div>'+
  '<label class="f">Master Volume <input type="range" id="set-master" min="0" max="100" value="'+(settings.master==null?100:settings.master)+'"><b id="set-master-v">'+(settings.master==null?100:settings.master)+'</b></label>'+
- '<label class="f">🎵 Music Volume <input type="range" id="set-music" min="0" max="100" value="'+settings.music+'"><b id="set-music-v">'+settings.music+'</b></label>'+
- '<label class="f">🔊 SFX Volume <input type="range" id="set-sfx" min="0" max="100" value="'+settings.sfx+'"><b id="set-sfx-v">'+settings.sfx+'</b></label>'+
+ '<label class="f">Music Volume <input type="range" id="set-music" min="0" max="100" value="'+settings.music+'"><b id="set-music-v">'+settings.music+'</b></label>'+
+ '<label class="f">SFX Volume <input type="range" id="set-sfx" min="0" max="100" value="'+settings.sfx+'"><b id="set-sfx-v">'+settings.sfx+'</b></label>'+
  '<label class="f">Ambient Volume <input type="range" id="set-ambient" min="0" max="100" value="'+(settings.ambient==null?60:settings.ambient)+'"><b id="set-ambient-v">'+(settings.ambient==null?60:settings.ambient)+'</b></label>'+
- '<label class="f"><input type="checkbox" id="set-mute" '+(settings.mute?'checked':'')+'> Mute</label>'+
- '<label class="f">Animation Speed <span class="seg" id="set-speed">'+[0.5,1,1.5,2,3].map(function(v){
-   return '<button data-speed="'+v+'" class="'+(settings.speed===v?'on':'')+'">×'+v+'</button>'}).join('')+'</span></label>'+
- '<label class="f"><input type="checkbox" id="set-confirm" '+(settings.confirmEnd?'checked':'')+'> Confirm before ending turn while playable cards remain</label>'+
- '<label class="f"><input type="checkbox" id="set-shake" '+(settings.shake?'checked':'')+'> Screen Shake</label>'+
- '<label class="f"><input type="checkbox" id="set-tips" '+(settings.tips?'checked':'')+'> Tactical Hints</label>'+
+ '<label class="f"><input type="checkbox" id="set-mute" '+(settings.mute?'checked':'')+'> Mute</label></section>'+
+ '<section id="setcat-display" aria-label="Display settings"><div class="ptitle">'+icon('eye')+'Display</div>'+
  '<label class="f">UI Scale <span class="seg" id="set-uiscale">'+[0.85,1,1.15,1.3].map(function(v){
-   return '<button data-uiscale="'+v+'" class="'+((settings.uiScale||1)===v?'on':'')+'">'+Math.round(v*100)+'%</button>'}).join('')+'</span></label>'+
+   return '<button type="button" data-uiscale="'+v+'" aria-pressed="'+(((settings.uiScale||1)===v))+'" class="'+((settings.uiScale||1)===v?'on':'')+'">'+Math.round(v*100)+'%</button>'}).join('')+'</span></label>'+
+ '<label class="f">Animation Speed <span class="seg" id="set-speed">'+[0.5,1,1.5,2,3].map(function(v){
+   return '<button type="button" data-speed="'+v+'" aria-pressed="'+(settings.speed===v)+'" class="'+(settings.speed===v?'on':'')+'">×'+v+'</button>'}).join('')+'</span></label>'+
+ '<label class="f"><input type="checkbox" id="set-shake" '+(settings.shake?'checked':'')+'> Screen Shake</label></section>'+
+ '<section id="setcat-gameplay" aria-label="Gameplay settings"><div class="ptitle">'+icon('sword')+'Gameplay</div>'+
+ '<label class="f"><input type="checkbox" id="set-confirm" '+(settings.confirmEnd?'checked':'')+'> Confirm before ending turn while playable cards remain</label>'+
+ '<label class="f"><input type="checkbox" id="set-tips" '+(settings.tips?'checked':'')+'> Tactical Hints</label></section>'+
+ '<section id="setcat-controls" aria-label="Controls"><div class="ptitle">'+icon('book')+'Controls</div>'+
+ '<p class="settings-note">Keyboard: 1-9 / 0 select a card, Tab moves focus between cards, enemies and buttons, Enter or Space activates the focused element, E or Space ends the turn, M map, D deck, R relics, P potions, C constellation, B bestiary, H help, Esc closes or pauses. Every button, hand card, enemy and map node is reachable with Tab and activated with Enter or Space.</p></section>'+
+ '<section id="setcat-language" aria-label="Language settings"><div class="ptitle">'+icon('scroll')+'Language</div>'+
  '<label class="f">Language <span class="seg" id="set-lang">'+
-  '<button data-lang="zh" class="'+(settings.lang==='zh'?'on':'')+'">English</button>'+
-  '<button data-lang="en" class="'+(settings.lang==='en'?'on':'')+'">English</button></span></label></div>'+
- '<div><div class="ptitle">'+icon('scroll')+'Save Management</div>'+
+  '<button type="button" data-lang="en" aria-pressed="true" class="on">English</button></span></label></section>'+
+ '<section id="setcat-access" aria-label="Accessibility settings"><div class="ptitle">'+icon('eye')+'Accessibility</div>'+
+ '<label class="f">Text Size <span class="seg" id="set-textsize">'+[1,1.12,1.25].map(function(v){
+   return '<button type="button" data-textsize="'+v+'" aria-pressed="'+(settings.textSize===v)+'" class="'+(settings.textSize===v?'on':'')+'">'+Math.round(v*100)+'%</button>'}).join('')+'</span></label>'+
+ '<label class="f"><input type="checkbox" id="set-contrast" '+(settings.highContrast?'checked':'')+'> High Contrast</label>'+
+ '<label class="f">Particle Quality <span class="seg" id="set-particles">'+[['off','Off'],['low','Low'],['high','High']].map(function(v){
+   return '<button type="button" data-particles="'+v[0]+'" aria-pressed="'+(settings.particles===v[0])+'" class="'+(settings.particles===v[0]?'on':'')+'">'+v[1]+'</button>'}).join('')+'</span></label>'+
+ '<label class="f"><input type="checkbox" id="set-motion" '+(settings.reduceMotion?'checked':'')+'> Reduce Motion (no shake, flashes or idle animation)</label>'+
+ '<p class="settings-note">Status and rarity are always shown with icon shape plus text, never by colour alone.</p></section>'+
+ '<section id="setcat-save" aria-label="Save management"><div class="ptitle">'+icon('scroll')+'Save Management</div>'+
  '<div style="display:flex;flex-direction:column;gap:8px">'+
  '<button class="btn royal" data-set="export">Export Save (Copy Text)</button>'+
- '<textarea id="save-text" rows="4" placeholder="Paste save text, then click Import"></textarea>'+
+ '<textarea id="save-text" rows="4" aria-label="Save text" placeholder="Paste save text, then click Import"></textarea>'+
  '<button class="btn green" data-set="import">Import Save</button>'+
  '<button class="btn red" data-set="wipe">Delete Current Adventure</button>'+
- '<button class="btn" data-set="defaults">Restore Default Settings</button></div></div></div>');
+ '<button class="btn" data-set="defaults">Restore Default Settings</button></div></section>'+
+ '</div></div>',true);
  function bindRange(id,key){var el=m.querySelector('#set-'+id);
   el.oninput=function(){settings[key]=+el.value;m.querySelector('#set-'+id+'-v').textContent=el.value;saveSettings()}}
  bindRange('master','master');bindRange('music','music');bindRange('sfx','sfx');bindRange('ambient','ambient');
@@ -2206,6 +2282,15 @@ function openSettings(){var m=openModal(t('settings'),
  m.querySelector('#set-confirm').onchange=function(e){settings.confirmEnd=e.target.checked;saveSettings()};
  m.querySelector('#set-shake').onchange=function(e){settings.shake=e.target.checked;saveSettings()};
  m.querySelector('#set-tips').onchange=function(e){settings.tips=e.target.checked;saveSettings();if(view==='battle')render()};
+ m.querySelector('#set-contrast').onchange=function(e){settings.highContrast=e.target.checked;saveSettings()};
+ m.querySelector('#set-motion').onchange=function(e){settings.reduceMotion=e.target.checked;saveSettings();render()};
+ $all('#set-textsize button',m).forEach(function(b){b.onclick=function(){settings.textSize=+b.getAttribute('data-textsize');
+  saveSettings();closeModal();openSettings()}});
+ $all('#set-particles button',m).forEach(function(b){b.onclick=function(){settings.particles=b.getAttribute('data-particles');
+  saveSettings();closeModal();openSettings();render()}});
+ $all('[data-setcat]',m).forEach(function(b){b.onclick=function(){
+  var sec=m.querySelector('#setcat-'+b.getAttribute('data-setcat'));
+  if(sec){sec.scrollIntoView({block:'start'});var f=sec.querySelector('button,input,textarea');if(f)f.focus()}}});
  $all('#set-speed button',m).forEach(function(b){b.onclick=function(){settings.speed=+b.getAttribute('data-speed');
   saveSettings();closeModal();openSettings();if(view==='battle')render()}});
  $all('#set-uiscale button',m).forEach(function(b){b.onclick=function(){settings.uiScale=+b.getAttribute('data-uiscale');
@@ -2223,7 +2308,7 @@ function openSettings(){var m=openModal(t('settings'),
    catch(e){toast('Import failed: invalid save text','scroll','#d94d58')}}
   else if(k==='wipe')confirmBox('Delete this adventure?','Your current adventure will be deleted; career records will be kept.',function(){
    try{E().clearRun&&E().clearRun()}catch(e){}S().run=null;S().battle=null;closeAllModals();go('title')});
-  else{settings={lang:settings.lang,master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1};
+  else{settings={lang:settings.lang,master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1,textSize:1,highContrast:false,particles:'high',reduceMotion:false};
    saveSettings();closeModal();openSettings()}}})}
 function openPause(){var r=run();
  var m=openModal(t('pause'),
@@ -2279,7 +2364,7 @@ function handleAct(act,el){var r=run(),b=battle();snd('click');
   case 'cancelTarget':selHand=-1;if(b)b.selectedTarget=null;render();break;
   case 'toggleTips':settings.tips=!settings.tips;saveSettings();render();break;
   case 'keys':openModal('Hotkeys','<div class="grid cols2">'+
-    [['1–9 / 0','Select / play a card from hand (0 = 10th card)'],['Tab','Switch Attack Target'],['Enter','Confirm Play'],
+    [['1–9 / 0','Select / play a card from hand (0 = 10th card)'],['Tab','Move Focus (cards / enemies / buttons)'],['Enter / Space','Activate Focused Card, Enemy or Button'],
      ['E / Space','End Turn'],['M','Open Map'],['D','Open Deck'],['R','Relic Collection'],['P','Potion Management'],
      ['C','Constellation Codex'],['B','Monster Codex'],['L','Battle Log Filter'],['H','How to Play'],
      ['Esc','Close Window / Pause / Cancel Targeting'],['Drag','Drag attack cards onto enemies; drag potions onto the battlefield'],
@@ -2351,20 +2436,29 @@ window.__arGoMap=function(){modalStack=[];go('map')};
 /* keyboard + clock */
 document.addEventListener('keydown',function(e){
  var tag=(e.target&&e.target.tagName)||'';
- if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
  if(e.key==='Escape'){if(modalStack.length)closeModal();
   else if(selHand>=0){selHand=-1;render()}
   else if(view==='battle'||view==='map')openPause();return}
- if(modalStack.length)return;
+ if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
+ if(modalStack.length){
+  if(e.key==='Tab'){var top=modalStack[modalStack.length-1];
+   var fs=$all('button:not([disabled]),input:not([disabled]),select,textarea,[tabindex="0"]',top)
+    .filter(function(el){return el.offsetParent!==null});
+   if(fs.length){var first=fs[0],last=fs[fs.length-1];
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus()}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}}
+  return}
+ if((e.key==='Enter'||e.key===' ')&&e.target&&e.target.getAttribute&&
+    (e.target.hasAttribute('data-hand')||e.target.hasAttribute('data-enemy')||
+     e.target.hasAttribute('data-card-detail')||e.target.hasAttribute('data-reward-card')||
+     e.target.hasAttribute('data-pick')||e.target.hasAttribute('data-codex-card'))){
+  e.preventDefault();e.target.click();return}
+ if(tag==='BUTTON'&&(e.key==='Enter'||e.key===' '))return;
  var b=battle(),k=e.key.toLowerCase();
  if(view==='battle'&&b&&!b.over){
   if(/^[0-9]$/.test(e.key)){var idx=e.key==='0'?9:+e.key-1;var inst=arr(b.hand)[idx];if(!inst)return;
    var def=cardDefOf(inst);
    if(def&&def.target==='enemy'){selHand=idx;render()}else tryPlayCard(idx,null);return}
-  if(e.key==='Tab'){e.preventDefault();
-   var foes=arr(b.enemies).filter(function(x){return x.hp>0});if(!foes.length)return;
-   var cur=foes.map(function(x){return x.uid}).indexOf(b.selectedTarget);
-   b.selectedTarget=foes[(cur+1)%foes.length].uid;snd('click');render();return}
   if(e.key==='Enter'){e.preventDefault();
    if(selHand>=0){var foes2=arr(b.enemies).filter(function(x){return x.hp>0});
     var tgt=foes2.filter(function(x){return x.uid===b.selectedTarget})[0]||foes2[0];

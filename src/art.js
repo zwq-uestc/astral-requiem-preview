@@ -16,8 +16,138 @@ var INK = '#11070a';
 function Ctx(seed) { this.p = 'g' + (++UID) + '_'; this.defs = []; this.r = RNG(seed); this.n = 0; }
 Ctx.prototype.grad = function (c1, c2, x2, y2) { var id = this.p + (this.n++); this.defs.push('<linearGradient id="' + id + '" x1="0" y1="0" x2="' + (x2 == null ? 0.7 : x2) + '" y2="' + (y2 == null ? 1 : y2) + '"><stop offset="0" stop-color="' + c1 + '"/><stop offset=".55" stop-color="' + mix(c1, c2, 0.55) + '"/><stop offset="1" stop-color="' + c2 + '"/></linearGradient>'); return 'url(#' + id + ')'; };
 Ctx.prototype.rad = function (c1, c2) { var id = this.p + (this.n++); this.defs.push('<radialGradient id="' + id + '" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="' + c1 + '"/><stop offset=".6" stop-color="' + mix(c1, c2, 0.6) + '"/><stop offset="1" stop-color="' + c2 + '"/></radialGradient>'); return 'url(#' + id + ')'; };
-Ctx.prototype.svg = function (vb, body, par) { return '<svg viewBox="' + vb + '" preserveAspectRatio="' + (par || 'xMidYMid meet') + '" xmlns="http://www.w3.org/2000/svg"><defs>' + this.defs.join('') + '</defs>' + body + '</svg>'; };
+Ctx.prototype.svg = function (vb, body, par, attrs) { return '<svg viewBox="' + vb + '" preserveAspectRatio="' + (par || 'xMidYMid meet') + '" xmlns="http://www.w3.org/2000/svg"' + (attrs || '') + '><defs>' + this.defs.join('') + '</defs>' + body + '</svg>'; };
 function f(n) { return Math.round(n * 10) / 10; }
+/* ---------- round20: asset spec registry (art bible section 54) ----------
+   Vector masters: viewBox aspect matches the spec aspect, so the SVG is
+   resolution-equivalent at (and beyond) the listed raster size. Every
+   exported svg carries data-spec="kind:WxH" for acceptance tooling. */
+var ART_SPEC = {
+  titleBg: [2560, 1440], scene: [1920, 1080], heroPortrait: [1024, 1536],
+  hero: [768, 1024], enemy: [768, 768], elite: [1024, 1024], boss: [1536, 1536],
+  npc: [768, 1024], cardArt: [512, 640], relic: [256, 256], potion: [256, 256],
+  status: [128, 128], intent: [128, 128], node: [128, 128], attr: [128, 128],
+  icon: [128, 128], achievement: [256, 256], event: [1280, 720],
+  summon: [512, 512], resonance: [512, 512], logo: [1280, 600], frame: [256, 256]
+};
+function specAttr(kind) { var s = ART_SPEC[kind]; return s ? ' data-spec="' + kind + ':' + s[0] + 'x' + s[1] + '"' : ''; }
+function sizeAttr(size, ratio) {
+  if (!size || !(+size > 0)) return '';
+  var w = Math.round(+size), h = Math.round(w * (ratio || 1));
+  return ' width="' + w + '" height="' + h + '"';
+}
+/* Per-entity idle layer (SMIL, runs inside data-URI <img> art too):
+   a slow-turning ground rune ring, rising motes and a breathing aura.
+   Period/phase/mote layout derive from the entity seed, so no two
+   entities idle in sync. Overlay only: the painted body stays static. */
+function idleLayer(seed, cx, feetY, rx, color) {
+  var h = hash(seed), r = RNG('idle' + seed);
+  var dur = (26 + h % 17) + 's', breathe = (3.4 + (h % 23) / 10).toFixed(1) + 's';
+  var s = '<g class="ar-idle" data-anim="idle" pointer-events="none">';
+  s += '<g>' + EL(cx, feetY - rx * 0.9, rx * 1.02, rx * 1.12, color, ' opacity=".07"')
+     + '<animate attributeName="opacity" values=".35;1;.35" dur="' + breathe + '" begin="-' + (h % 30) / 10 + 's" repeatCount="indefinite"/></g>';
+  s += '<g transform="translate(' + cx + ' ' + feetY + ') scale(1 .26)"><g>'
+     + '<animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="' + dur + '" repeatCount="indefinite"/>'
+     + CI(0, 0, rx, 'none', ' stroke="' + color + '" stroke-width="3" stroke-dasharray="14 9" opacity=".55"')
+     + CI(0, 0, rx * 0.78, 'none', ' stroke="' + lite(color, 0.45) + '" stroke-width="2" stroke-dasharray="3 11" opacity=".6"');
+  for (var i = 0; i < 8; i++) { var a = i / 8 * Math.PI * 2; s += ST(Math.cos(a) * rx * 0.89, Math.sin(a) * rx * 0.89, rx * 0.055, lite(color, 0.4), 0.8); }
+  s += '</g></g>';
+  for (var m = 0; m < 6; m++) {
+    var mx = cx + (r() - 0.5) * rx * 1.7, my = feetY - r() * rx * 0.5, rise = rx * (0.9 + r() * 0.9);
+    var md = (3 + r() * 2.6).toFixed(1) + 's', mb = '-' + (r() * 4).toFixed(1) + 's';
+    s += '<g opacity="0">' + CI(mx, my, 1.8 + r() * 2.4, m % 2 ? lite(color, 0.55) : '#f0e4cc')
+       + '<animateTransform attributeName="transform" type="translate" values="0 0;0 ' + f(-rise) + '" dur="' + md + '" begin="' + mb + '" repeatCount="indefinite"/>'
+       + '<animate attributeName="opacity" values="0;.85;0" dur="' + md + '" begin="' + mb + '" repeatCount="indefinite"/></g>';
+  }
+  return s + '</g>';
+}
+/* State pose layers: attack arc / hurt slash / death dissolve / victory
+   rays / block ward. Rendered when a caller passes state; the live game
+   also drives the same beats from the fighter classes (hooks below). */
+var ART_STATES = ['idle', 'attack', 'hurt', 'death', 'victory', 'block'];
+function stateLayer(state, cx, cy, w, hgt, color, dir) {
+  if (!state || state === 'idle') return '';
+  var s = '<g class="ar-state ar-state-' + state + '" data-anim="' + state + '" pointer-events="none">';
+  if (state === 'attack') {
+    var ax = cx + dir * w * 0.34;
+    s += '<g><animateTransform attributeName="transform" type="rotate" values="' + (-dir * 26) + ' ' + ax + ' ' + cy + ';' + (dir * 30) + ' ' + ax + ' ' + cy + '" dur=".55s" fill="freeze"/>'
+       + P('M' + ax + ' ' + (cy - hgt * 0.42) + ' Q' + (ax + dir * w * 0.34) + ' ' + cy + ' ' + ax + ' ' + (cy + hgt * 0.42)
+         + ' Q' + (ax + dir * w * 0.1) + ' ' + cy + ' ' + ax + ' ' + (cy - hgt * 0.42) + 'Z', lite(color, 0.55), ' opacity=".75"')
+       + P('M' + ax + ' ' + (cy - hgt * 0.3) + ' Q' + (ax + dir * w * 0.22) + ' ' + cy + ' ' + ax + ' ' + (cy + hgt * 0.3), 'none',
+           ' stroke="#ffffff" stroke-width="5" fill="none" stroke-linecap="round" opacity=".9"') + '</g>'
+       + sparkles(new Ctx('atk' + cx), ax - w * 0.1, cy - hgt * 0.4, w * 0.3, hgt * 0.8, 8, ['#ffffff', lite(color, 0.6)], 3.4);
+  } else if (state === 'hurt') {
+    s += '<g opacity=".92"><animate attributeName="opacity" values=".95;.25;.8" dur=".5s" fill="freeze"/>'
+       + LN(cx - w * 0.3, cy - hgt * 0.34, cx + w * 0.24, cy + hgt * 0.3, '#e05a6b', 9)
+       + LN(cx - w * 0.3, cy - hgt * 0.34, cx + w * 0.24, cy + hgt * 0.3, '#ffffff', 3)
+       + LN(cx + w * 0.3, cy - hgt * 0.26, cx - w * 0.18, cy + hgt * 0.36, '#d94d58', 7)
+       + P('M' + cx + ' ' + (cy - hgt * 0.44) + ' L' + (cx - w * 0.08) + ' ' + (cy - hgt * 0.1) + ' L' + (cx + w * 0.06) + ' ' + (cy + hgt * 0.14)
+         + ' L' + (cx - w * 0.04) + ' ' + (cy + hgt * 0.44), 'none', ' stroke="#13060a" stroke-width="4" fill="none" opacity=".8"') + '</g>';
+  } else if (state === 'death') {
+    s += EL(cx, cy, w * 0.52, hgt * 0.52, '#8a7a72', ' opacity=".34"');
+    var r = RNG('death' + cx + cy);
+    for (var i = 0; i < 14; i++) {
+      var sx = cx + (r() - 0.5) * w * 0.9, sy = cy + (r() - 0.5) * hgt * 0.8, sz = 4 + r() * 9;
+      s += '<g>' + PG([[sx, sy - sz], [sx + sz * 0.7, sy + sz * 0.6], [sx - sz * 0.7, sy + sz * 0.6]], i % 3 ? '#b6a38d' : lite(color, 0.3), ' opacity=".85"')
+         + '<animateTransform attributeName="transform" type="translate" values="0 0;0 ' + f(hgt * 0.16) + '" dur="1.1s" fill="freeze"/></g>';
+    }
+    s += '<g>' + ST(cx, cy - hgt * 0.3, w * 0.09, '#f0e4cc', 0.9)
+       + '<animate attributeName="opacity" values=".9;.2" dur="1.1s" fill="freeze"/></g>';
+  } else if (state === 'victory') {
+    s += '<g>' + rays(cx, cy - hgt * 0.18, w * 0.2, w * 0.52, 14, lite(color, 0.5), 0.5)
+       + '<animate attributeName="opacity" values=".2;.85;.5" dur="1.4s" fill="freeze"/></g>'
+       + sparkles(new Ctx('vic' + cx), cx - w * 0.45, cy - hgt * 0.55, w * 0.9, hgt * 0.9, 18, ['#ffd97a', '#ffffff', lite(color, 0.6)], 4);
+  } else if (state === 'block') {
+    var bx = cx + dir * w * 0.4;
+    s += '<g>' + P('M' + bx + ' ' + (cy - hgt * 0.44) + ' Q' + (bx + dir * w * 0.2) + ' ' + cy + ' ' + bx + ' ' + (cy + hgt * 0.44)
+       + ' Q' + (bx - dir * w * 0.06) + ' ' + cy + ' ' + bx + ' ' + (cy - hgt * 0.44) + 'Z', lite(color, 0.45), ' opacity=".5" stroke="#f0e4cc" stroke-width="3"')
+       + '<animate attributeName="opacity" values=".15;.85;.6" dur=".6s" fill="freeze"/></g>';
+  }
+  return s + '</g>';
+}
+/* Wrap a painted entity: idle layer + state-pose body transform + state fx.
+   geom: {cx, cy, feetY, rx, w, h, dir} in the entity viewBox units. */
+function entityLayers(seed, body, geom, state, color) {
+  state = ART_STATES.indexOf(state) >= 0 ? state : 'idle';
+  var pose = '';
+  if (state === 'attack') pose = ' transform="translate(' + f(geom.dir * geom.w * 0.045) + ' 0) rotate(' + f(geom.dir * 3.5) + ' ' + geom.cx + ' ' + geom.feetY + ')"';
+  else if (state === 'hurt') pose = ' transform="translate(' + f(-geom.dir * geom.w * 0.04) + ' ' + f(geom.h * 0.012) + ') rotate(' + f(-geom.dir * 2.6) + ' ' + geom.cx + ' ' + geom.feetY + ')"';
+  else if (state === 'death') pose = ' transform="translate(0 ' + f(geom.h * 0.05) + ')" opacity=".55"';
+  else if (state === 'victory') pose = ' transform="translate(0 ' + f(-geom.h * 0.02) + ')"';
+  return idleLayer(seed, geom.cx, geom.feetY, geom.rx, color)
+    + '<g class="ar-body" data-state="' + state + '"' + pose + '>' + body + '</g>'
+    + stateLayer(state, geom.cx, geom.cy, geom.w, geom.h, color, geom.dir);
+}
+/* Live-game CSS hooks, injected from art.js (style.css untouched): the
+   fighter classes ui.js already toggles (.attacking/.hit/.dead) gain an
+   arc sweep, a slash flash and a dissolve on top of the outer motion. */
+function installAnimHooks() {
+  try {
+    if (typeof document === 'undefined' || !document.createElement) return;
+    if (document.getElementById && document.getElementById('ar-anim-hooks')) return;
+    var st = document.createElement('style');
+    st.id = 'ar-anim-hooks';
+    st.textContent =
+      '.fighter .fig{position:relative}' +
+      '.fighter .fig::after{content:"";position:absolute;inset:-4% -10%;pointer-events:none;opacity:0;z-index:3}' +
+      '@keyframes arArcSweep{0%{opacity:0;transform:rotate(-52deg) scale(.82)}28%{opacity:.95}100%{opacity:0;transform:rotate(46deg) scale(1.06)}}' +
+      '.fighter.attacking .fig::after{border-top:7px solid rgba(244,206,131,.95);border-right:3px solid rgba(255,255,255,.65);border-radius:50%;filter:drop-shadow(0 0 10px rgba(217,168,79,.85));animation:arArcSweep .58s ease-out both}' +
+      '.fighter.enemy.attacking .fig::after{transform-origin:50% 50%;animation-name:arArcSweepL}' +
+      '@keyframes arArcSweepL{0%{opacity:0;transform:scaleX(-1) rotate(-52deg) scale(.82)}28%{opacity:.95}100%{opacity:0;transform:scaleX(-1) rotate(46deg) scale(1.06)}}' +
+      '@keyframes arSlashFlash{0%{opacity:0;transform:translateX(-16%) skewX(-14deg)}22%{opacity:.95}100%{opacity:0;transform:translateX(18%) skewX(-14deg)}}' +
+      '.fighter.hit .fig::after{background:linear-gradient(104deg,transparent 38%,rgba(255,255,255,.9) 47%,rgba(217,77,88,.85) 52%,transparent 62%);animation:arSlashFlash .48s ease-out both}' +
+      '@keyframes arDeathDissolve{0%{filter:grayscale(.2) brightness(1.5);transform:translateY(0) scale(1);opacity:1}55%{filter:grayscale(.85) blur(1.6px);transform:translateY(14px) scale(.97);opacity:.55}100%{filter:grayscale(1) blur(3.5px);transform:translateY(30px) scale(.93);opacity:.3}}' +
+      '.fighter.dead:not(:has(.boss-death-shatter)) .fig img{animation:arDeathDissolve 1.15s ease-out both}' +
+      '@keyframes arNpcBreathe{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}' +
+      '.npc-portrait .fig svg{animation:arNpcBreathe 4.6s ease-in-out infinite}' +
+      '@keyframes arSummonGlow{0%,100%{filter:drop-shadow(0 8px 12px rgba(0,0,0,.8)) drop-shadow(0 0 4px rgba(111,191,143,.35))}50%{filter:drop-shadow(0 8px 12px rgba(0,0,0,.8)) drop-shadow(0 0 13px rgba(111,191,143,.75))}}' +
+      '.summon svg{animation:arSummonGlow 3.4s ease-in-out infinite}' +
+      '@media (prefers-reduced-motion:reduce){.fighter.attacking .fig::after,.fighter.hit .fig::after,.fighter.dead .fig img,.npc-portrait .fig svg,.summon svg{animation:none!important}}';
+    (document.head || document.documentElement).appendChild(st);
+  } catch (e) { /* hooks are decorative: never break art */ }
+}
+installAnimHooks();
+
 function P(d, fill, extra) { return '<path d="' + d + '" fill="' + fill + '"' + (extra || '') + '/>'; }
 function PO(d, fill, op) { return P(d, fill, ' opacity="' + op + '"'); }
 function LN(x1, y1, x2, y2, c, w, op) { return '<line x1="' + f(x1) + '" y1="' + f(y1) + '" x2="' + f(x2) + '" y2="' + f(y2) + '" stroke="' + c + '" stroke-width="' + w + '" stroke-linecap="round"' + (op != null ? ' opacity="' + op + '"' : '') + '/>'; }
@@ -65,7 +195,7 @@ function headArt(ctx, cx, cy, s, kind, c, accent, glow) { var g = ctx.grad(lite(
 }
 
 /* ---------- heroes ---------- */
-var HERO_ACCENT = { dawn: '#f09030', lunar: '#dcc7a2', void: '#c9acdd', verdant: '#6fe8a8' };
+var HERO_ACCENT = { dawn: '#f09030', lunar: '#dcc7a2', void: '#c9acdd', verdant: '#8fd08a' };
 function growthBack(ctx, stage, accent) {
   if (!stage || stage < 3) return '';
   var s = haloRays(150, 104, stage >= 4 ? 118 : 104, accent, 20);
@@ -144,7 +274,7 @@ function h11Scroll(ctx, x, y, w, accent) { var s = RC(x - w / 2, y - 34, w, 68, 
 function h11Pouch(ctx, x, y, c, accent) { return P('M' + (x - 16) + ' ' + (y - 8) + ' Q' + x + ' ' + (y - 22) + ' ' + (x + 16) + ' ' + (y - 8) + ' Q' + (x + 24) + ' ' + (y + 22) + ' ' + x + ' ' + (y + 30) + ' Q' + (x - 24) + ' ' + (y + 22) + ' ' + (x - 16) + ' ' + (y - 8) + 'Z', ctx.grad(lite(c, 0.35), dark(c, 0.45), 0.7, 1), ' stroke="' + H11.ink + '" stroke-width="2.4"') + RC(x - 17, y - 14, 34, 9, H11.gold, ' stroke="' + H11.ink + '" stroke-width="1.8" rx="4"') + ST(x, y + 10, 9, accent, 0.95) + CI(x - 18, y + 26, 7, ctx.grad(H11.pale, H11.gold, 0.6, 1), ' stroke="' + H11.ink + '" stroke-width="1.8"') + CI(x + 19, y + 28, 6, ctx.grad(H11.pale, H11.gold, 0.6, 1), ' stroke="' + H11.ink + '" stroke-width="1.8"'); }
 function h11KeyRing(x, y, accent) { var s = CI(x, y, 13, 'none', ' stroke="' + H11.gold + '" stroke-width="3.4"'); [[-12, 22, H11.ruby], [2, 30, H11.emerald], [15, 20, H11.royal]].forEach(function (k) { s += LN(x + k[0] * 0.4, y + 10, x + k[0], y + k[1], H11.pale, 3.4) + LN(x + k[0], y + k[1], x + k[0] + 8, y + k[1] - 4, H11.pale, 3) + CI(x + k[0], y + k[1] - 8, 4.6, k[2], ' stroke="' + H11.ink + '" stroke-width="1.2"'); }); return s + ST(x, y, 6, accent, 0.95); }
 function h11Rim(d, c, w, op) { return P(d, 'none', ' stroke="' + c + '" stroke-width="' + (w || 3) + '" fill="none" stroke-linecap="round" opacity="' + (op == null ? 0.9 : op) + '"'); }
-function heroArt(charId, growthStage) {
+function heroArt(charId, growthStage, state) {
   var stage = Math.max(1, Math.min(4, growthStage || 1));
   var accent = HERO_ACCENT[charId] || HERO_ACCENT.dawn;
   var ctx = new Ctx('hero' + charId), s = '';
@@ -230,10 +360,10 @@ function heroArt(charId, growthStage) {
     s += h11Rim('M100 70 Q88 160 96 262', '#ffffff', 4.2, 0.95) + h11Rim('M126 58 Q118 96 124 132', '#ffffff', 3.4, 0.9) + ST(96, 128, 13, '#ffffff', 0.95) + ST(204, 122, 10, H11.ivory, 0.95) + ST(122, 300, 9, '#ffffff', 0.9);
     s += sparkles(ctx, 22, 30, 256, 346, 24, [H11.pale, H11.ivory, H11.ruby], 4);
   }
-  return ctx.svg('0 0 300 420', growthBack(ctx, stage, accent) + s + growthFront(ctx, stage, accent));
+  return ctx.svg('-7.5 0 315 420', entityLayers('hero' + charId + stage, growthBack(ctx, stage, accent) + s + growthFront(ctx, stage, accent), { cx: 150, cy: 205, feetY: 402, rx: 96, w: 300, h: 420, dir: 1 }, state, accent), null, specAttr('hero') + ' class="ar-entity ar-hero"');
 }
 /* ---------- NPCs ---------- */
-function npcArt(def) {
+function npcArt(def, state) {
   var id = (def && def.id) || '', ctx = new Ctx('npc' + id), a = (def && def.art) || {};
   var c1 = a.c1 || '#723a43', c2 = a.c2 || H11.gold, s = '', g = '';
   /* keep every NPC inside the wine / molten-gold / ivory palette */
@@ -343,7 +473,7 @@ function npcArt(def) {
   if (id === 'dying_celestial') g += crownArt(ctx, pose.hx, 42, 74, H11.gold, [H11.royal, H11.ruby, H11.emerald], true);
   if (id === 'ember_smith') g += h11Band(ctx, pose.hx - 34, 48, 68, 13, H11.brown, H11.ruby);
   s += '<g transform="rotate(' + pose.lean + ' 130 346)">' + g + '</g>';
-  return ctx.svg('0 0 260 360', s);
+  return ctx.svg('-5 0 270 360', entityLayers('npc' + id, s, { cx: 130, cy: 178, feetY: 348, rx: 84, w: 260, h: 360, dir: 1 }, state, trimC), null, specAttr('npc') + ' class="ar-entity ar-npc"');
 }
 function potionBottle(ctx, x, y, w, h, color, variant) {
   var s = '<g transform="translate(' + f(x) + ' ' + f(y) + ')">';
@@ -361,10 +491,10 @@ function potionBottle(ctx, x, y, w, h, color, variant) {
   s += chain(-w * 0.2, -h * 0.46, w * 0.34, -h * 0.2, 8, '#c8a86a') + CI(w * 0.36, -h * 0.16, 5, ctx.rad('#ffffff', color), ' stroke="' + INK + '" stroke-width="1.6"');
   return s + '</g>';
 }
-function summonArt(id) {
+function summonArt(id, state) {
   var ctx = new Ctx('summon' + id), s = '';
   if (id === 'guardian') {
-    s += shadow(100, 178, 62) + crystalCluster(ctx, 34, 150, 22, '#62b879') + crystalCluster(ctx, 168, 154, 18, '#8fe6bb');
+    s += shadow(100, 178, 62) + crystalCluster(ctx, 34, 150, 22, '#62b879') + crystalCluster(ctx, 168, 154, 18, '#9fd08a');
     s += P('M52 176 Q44 92 78 58 Q100 40 124 58 Q156 92 148 176 L124 164 L104 178 L84 164Z', ctx.grad('#6d5a42', '#2c2013', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.8"');
     for (var i = 0; i < 5; i++) s += LN(58 + i * 4, 84 + i * 18, 142 - i * 4, 78 + i * 18, '#241408', 2.4, 0.65);
     s += branch(ctx, 74, 62, 58, -34, '#3d2a18', '#62b879') + branch(ctx, 128, 62, 58, 34, '#3d2a18', '#62b879');
@@ -374,19 +504,19 @@ function summonArt(id) {
     s += sparkles(ctx, 20, 26, 160, 140, 16, ['#cfe0b8', '#ffe9a8'], 3.6);
   } else {
     s += shadow(100, 178, 64) + EL(100, 110, 76, 62, '#62b879', ' opacity=".14"');
-    s += P('M36 138 Q18 84 58 62 Q96 44 132 66 Q164 86 156 128 Q146 162 104 166 Q52 168 36 138Z', ctx.grad('#8fe6bb', '#1f6b45', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.8"');
+    s += P('M36 138 Q18 84 58 62 Q96 44 132 66 Q164 86 156 128 Q146 162 104 166 Q52 168 36 138Z', ctx.grad('#9fd08a', '#1f6b45', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.8"');
     s += PO('M104 50 Q150 70 156 128 Q146 162 104 166 Q122 108 104 50Z', '#000000', 0.24);
-    s += P('M132 66 L176 44 L166 88 Q150 104 132 92Z', ctx.grad('#a8f0c8', '#2e8a5c', 0.7, 1), ' stroke="' + INK + '" stroke-width="2.4"');
+    s += P('M132 66 L176 44 L166 88 Q150 104 132 92Z', ctx.grad('#cfe0b8', '#2e8a5c', 0.7, 1), ' stroke="' + INK + '" stroke-width="2.4"');
     s += PG([[146, 52], [132, 12], [162, 38]], ctx.grad('#e8e4c8', '#62b879'), ' stroke="' + INK + '" stroke-width="2"') + PG([[164, 46], [172, 8], [184, 44]], ctx.grad('#e8e4c8', '#62b879'), ' stroke="' + INK + '" stroke-width="2"');
     s += branch(ctx, 148, 44, 44, 30, '#3d2a18', '#67c98d');
-    s += eyesGlow(158, 70, 0.1, '#eafff2', 4.4) + CI(174, 82, 4, INK);
+    s += eyesGlow(158, 70, 0.1, '#f4e8c8', 4.4) + CI(174, 82, 4, INK);
     s += P('M40 120 Q2 104 10 58 Q44 66 58 100Z', ctx.grad('#67c98d', '#175c38', 0.7, 1), ' stroke="' + INK + '" stroke-width="2.4"');
-    for (var j = 0; j < 6; j++) s += leaf(22 + j * 7, 66 + j * 10, 11, j % 2 ? '#3f9e68' : '#8fe6bb', -50 + j * 18);
+    for (var j = 0; j < 6; j++) s += leaf(22 + j * 7, 66 + j * 10, 11, j % 2 ? '#3f9e68' : '#9fd08a', -50 + j * 18);
     [-38, 38].forEach(function (dx) { s += RC(100 + dx - 8, 152, 15, 26, ctx.grad('#62b879', '#175c38', 0.7, 1), ' stroke="' + INK + '" stroke-width="2" rx="6"'); });
     for (var k = 0; k < 7; k++) s += CI(44 + k * 18, 184, 4, k % 2 ? '#ffd7e8' : '#fff3c4');
     s += sparkles(ctx, 16, 20, 168, 150, 18, ['#cfe0b8', '#ffffff'], 3.6);
   }
-  return ctx.svg('0 0 200 200', s);
+  return ctx.svg('0 0 200 200', entityLayers('summon' + id, s, { cx: 100, cy: 102, feetY: 180, rx: 66, w: 200, h: 200, dir: 1 }, state, '#62b879'), null, specAttr('summon') + ' class="ar-entity ar-summon"');
 }
 
 /* ---------- enemies & bosses ---------- */
@@ -845,10 +975,11 @@ function enemyArt(def, opts) {
     var halo = rays(160, 148, 118, phase >= 3 ? 160 : 152, phase >= 3 ? 26 : 18, phase >= 2 ? '#ff7a3a' : '#d84a2e', phase >= 3 ? 0.5 : 0.34) +
       CI(160, 148, 126, 'none', ' stroke="#d9a84f" stroke-width="' + (phase >= 3 ? 4.4 : 3) + '" stroke-dasharray="' + (phase >= 3 ? '18 10 6 14' : '10 12') + '" opacity=".9"') +
       CI(160, 148, 116, 'none', ' stroke="#f2ead2" stroke-width="2" stroke-dasharray="3 8" opacity=".75"');
+    halo = '<g><animateTransform attributeName="transform" type="rotate" from="0 160 148" to="360 160 148" dur="' + (phase >= 3 ? 26 : 44) + 's" repeatCount="indefinite"/>' + halo + '</g>';
     s = halo + '<g transform="translate(160 318) scale(' + (phase >= 3 ? 1.14 : phase >= 2 ? 1.115 : 1.09) + ') translate(-160 -318)">' + s + '</g>';
     s += sparkles(ctx, 18, 18, 284, 284, 16, [lite(glow, 0.55), '#f09030'], 4.2);
   }
-  return ctx.svg('0 0 320 320', s);
+  return ctx.svg('0 0 320 320', entityLayers('enemy' + (def.id || body) + phase, s, { cx: 160, cy: 158, feetY: 308, rx: 112, w: 320, h: 320, dir: -1 }, opts.state, glow), null, specAttr(opts.boss ? 'boss' : (def.tier === 'elite' ? 'elite' : 'enemy')) + ' class="ar-entity ar-enemy"');
 }
 
 /* ---------- round11 s11: three-layer depth, ivory/gold share, faceted gems ----------
@@ -857,7 +988,7 @@ function enemyArt(def, opts) {
 var s11IVORY = '#f3e5c3', s11GOLD = '#d09050', s11GOLDL = '#f0d070',
   s11EMERALD = '#507030', s11VIOLET = '#9864bd', s11RUBY = '#b03030',
   s11COFFEE = '#2a1810', s11REDBROWN = '#5d3428';
-var GEM = ['#ff7a1a', '#ffd23e', '#e02030', '#ff9a2e', '#28a745', '#8a3ffc', '#ffe066', '#00b8a9'];
+var GEM = ['#ff7a1a', '#ffd23e', '#e02030', '#ff9a2e', '#28a745', '#8a3ffc', '#ffe066', '#2e9e6b'];
 function s11Gem(ctx, x, y, s, c, ang) {
   /* faceted cut gem: dark thickness offset, table facet, side facets, glint */
   var g = '<g transform="translate(' + f(x) + ' ' + f(y) + ') rotate(' + (ang || 0) + ')">';
@@ -1603,7 +1734,7 @@ function resonanceFxArt(id, color) {
     default:
       s += runeCircle(cx, cy, 82, c, 0.9) + ST(cx, cy, 52, lc, 0.98) + CI(cx, cy, 15, '#ffffff');
   }
-  return ctx.svg('0 0 240 240', s);
+  return ctx.svg('0 0 240 240', s, null, specAttr('resonance'));
 }
 
 /* round18: foreground architecture density — columns, arches, niches, tapestries, pennants, candelabra */
@@ -1659,7 +1790,7 @@ function sceneArt(chapterIdx, bossBool, phase) {
   var CFGS = [
     { sky1: '#492413', sky2: '#2f1711', far: '#5c2b1b', mid: '#7e492c', stone: '#624838', accent: '#d09050', glow: '#f0d070', floor1: '#33291a', floor2: '#1d140a', glass: ['#ff7a1a', '#ffd23e', '#e02030', '#28a745'], banner: '#701018' },
     { sky1: '#4a2818', sky2: '#2a1810', far: '#5c2f1e', mid: '#7e4a2c', stone: '#66503c', accent: '#f0b568', glow: '#f0d070', floor1: '#30261a', floor2: '#1d140a', glass: ['#ffd23e', '#e02030', '#8a3ffc', '#28a745'], banner: '#701030' },
-    { sky1: '#3d1e26', sky2: '#241016', far: '#52281f', mid: '#6e3a2a', stone: '#5f4638', accent: '#b070d0', glow: '#e8c8e0', floor1: '#2c2018', floor2: '#1a100c', glass: ['#8a3ffc', '#e02030', '#ff7a1a', '#00b8a9'], banner: '#5c1028' },
+    { sky1: '#3d1e26', sky2: '#241016', far: '#52281f', mid: '#6e3a2a', stone: '#5f4638', accent: '#b070d0', glow: '#e8c8e0', floor1: '#2c2018', floor2: '#1a100c', glass: ['#8a3ffc', '#e02030', '#ff7a1a', '#2e9e6b'], banner: '#5c1028' },
     { sky1: '#4c2612', sky2: '#2c1408', far: '#5c2b1b', mid: '#b44e2c', stone: '#624838', accent: '#f09030', glow: '#f0d070', floor1: '#33241a', floor2: '#1d140a', glass: ['#ff7a1a', '#ffe066', '#e02030', '#28a745'], banner: '#701010' }
   ];
   var cfg = CFGS[Math.max(0, Math.min(3, chapterIdx || 0))];
@@ -1811,7 +1942,7 @@ function sceneArt(chapterIdx, bossBool, phase) {
   s += RC(0, 0, 1200, 620, '#2f1711', ' opacity=".15"') + PG([[0, 0], [210, 0], [90, 620], [0, 620]], '#1d140a', ' opacity=".22"') + PG([[1200, 0], [990, 0], [1110, 620], [1200, 620]], '#1d140a', ' opacity=".22"');
   s += RC(3, 3, 1194, 614, 'none', ' stroke="' + s11GOLD + '" stroke-width="7" opacity=".8"') + RC(11, 11, 1178, 598, 'none', ' stroke="' + s11IVORY + '" stroke-width="2.4" opacity=".55"');
   s += r18Density(ctx, cfg, chapterIdx, bossBool);
-  return ctx.svg('0 0 1200 620', s, 'xMidYMid slice');
+  return ctx.svg('0 0 1200 620', s, 'xMidYMid slice', specAttr('scene'));
 }
 
 /* ---------- card art ---------- */
@@ -1909,7 +2040,7 @@ function cardArt(card) {
   s += sparkles(ctx, 8, 8, 284, 200, 16, [pal[1], '#ffffff', s11GOLDL], 3.4);
   s += RC(2.5, 2.5, 295, 215, 'none', ' stroke="' + s11GOLD + '" stroke-width="5.4" opacity=".92"');
   s += RC(8, 8, 284, 204, 'none', ' stroke="' + s11IVORY + '" stroke-width="2" opacity=".6"');
-  return ctx.svg('0 0 300 220', s, 'xMidYMid slice');
+  return ctx.svg('0 0 300 220', s, 'xMidYMid slice', specAttr('cardArt'));
 }
 /* ---------- relics & potions ---------- */
 function relicObject(ctx, t, cx, cy, s, c, accent) {
@@ -2023,7 +2154,7 @@ function relicIcon(relic) {
   /* material gloss sweep + sparkles */
   s += PG([[22, 88], [52, 10], [68, 10], [40, 88]], '#ffffff', ' opacity=".13"');
   s += sparkles(ctx, 10, 8, 80, 80, 7, [s11GOLDL, '#ffffff', s11EMERALD], 3);
-  return ctx.svg('0 0 100 100', s);
+  return ctx.svg('0 0 100 100', s, null, specAttr('relic'));
 }
 function potionIcon(potion) {
   potion = potion || {}; var ctx = new Ctx('potion' + (potion.id || potion.icon));
@@ -2031,7 +2162,7 @@ function potionIcon(potion) {
   var s = EL(40, 56, 34, 46, color, ' opacity=".18"') + shadow(40, 102, 26);
   s += potionBottle(ctx, 40, 58, 52, 76, color, hash(potion.id || potion.icon) % 4);
   s += sparkles(ctx, 6, 8, 68, 84, 9, [lite(color, 0.6), '#ffffff'], 3);
-  return ctx.svg('0 0 80 110', s);
+  return ctx.svg('-15 0 110 110', s, null, specAttr('potion'));
 }
 
 /* ---------- icons & logo ---------- */
@@ -2039,7 +2170,7 @@ function iconPath(name, c) {
   var L = lite(c, 0.5), D = dark(c, 0.35);
   switch (name) {
     case 'heart': return P('M50 84 Q14 56 22 30 Q30 12 50 28 Q70 12 78 30 Q86 56 50 84Z', c, ' stroke="' + INK + '" stroke-width="4"') + P('M32 32 Q40 22 47 30', 'none', ' stroke="#ffffff" stroke-width="5" fill="none" opacity=".7"');
-    case 'coin': return CI(50, 50, 36, c, ' stroke="' + INK + '" stroke-width="4"') + CI(50, 50, 26, 'none', ' stroke="' + D + '" stroke-width="4"') + ST(50, 50, 15, L);
+    case 'coin': { var cn = CI(50, 50, 37, c, ' stroke="' + INK + '" stroke-width="4"') + CI(50, 50, 28, 'none', ' stroke="' + D + '" stroke-width="3.4"') + ringTicks(50, 50, 31, 24, D, 3.4, 2, 0.9) + ST(50, 54, 13, L); for (var ti = 0; ti < 7; ti++) { var ta = -Math.PI / 2 + (ti - 3) * 0.42; cn += PG([[50 + Math.cos(ta) * 21 - 3.4, 50 + Math.sin(ta) * 21 + 4], [50 + Math.cos(ta) * 21, 50 + Math.sin(ta) * 21 - 5], [50 + Math.cos(ta) * 21 + 3.4, 50 + Math.sin(ta) * 21 + 4]], D); } return cn + LN(30, 34, 42, 26, '#ffffff', 4, 0.65); }
     case 'deck': case 'card': return '<g transform="rotate(-10 50 50)">' + RC(24, 16, 52, 70, D, ' stroke="' + INK + '" stroke-width="4" rx="7"') + '</g><g transform="rotate(8 50 50)">' + RC(26, 14, 52, 70, c, ' stroke="' + INK + '" stroke-width="4" rx="7"') + ST(52, 42, 14, L) + LN(38, 64, 66, 64, L, 5) + '</g>';
     case 'relic': case 'crown': return PG([[16, 72], [16, 34], [34, 52], [50, 24], [66, 52], [84, 34], [84, 72]], c, ' stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"') + CI(50, 60, 8, '#e05a6b', ' stroke="' + INK + '" stroke-width="3"') + CI(30, 62, 6, '#d9c49a') + CI(70, 62, 6, '#62b879');
     case 'potion': case 'flask': return P('M42 14 L58 14 L58 34 Q80 52 76 72 Q72 90 50 90 Q28 90 24 72 Q20 52 42 34Z', c, ' stroke="' + INK + '" stroke-width="4"') + CI(42, 68, 6, '#ffffff', ' opacity=".8"') + CI(58, 56, 4.4, '#ffffff', ' opacity=".8"') + RC(40, 6, 20, 10, '#c8a06a', ' stroke="' + INK + '" stroke-width="3" rx="3"');
@@ -2085,13 +2216,21 @@ function iconPath(name, c) {
     case 'lantern': return RC(30, 26, 40, 56, 'none', ' stroke="' + c + '" stroke-width="6" rx="8"') + flame(50, 66, 38, '#f08c2e', '#fff3c4') + P('M34 26 Q50 8 66 26', 'none', ' stroke="' + c + '" stroke-width="6" fill="none"');
     case 'tent': return PG([[50, 14], [90, 86], [10, 86]], c, ' stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"') + PG([[50, 44], [68, 86], [32, 86]], D);
     case 'campfire': return flame(50, 66, 52, c, L) + LN(24, 84, 76, 72, '#5a3d24', 9) + LN(24, 72, 76, 84, '#3d2a18', 9);
+    case 'hero': return PG([[50, 8], [58, 34], [84, 22], [68, 44], [90, 52], [64, 58], [72, 86], [50, 68], [28, 86], [36, 58], [10, 52], [32, 44], [16, 22], [42, 34]], c, ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"') + CI(50, 50, 13, L, ' stroke="' + INK + '" stroke-width="3"') + ST(50, 50, 7, '#ffffff', 0.95);
+    case 'home': return PG([[50, 10], [90, 46], [78, 46], [78, 88], [22, 88], [22, 46], [10, 46]], c, ' stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"') + P('M40 88 L40 60 Q50 50 60 60 L60 88Z', D) + ST(50, 34, 7, L, 0.95);
+    case 'play': return CI(50, 50, 40, 'none', ' stroke="' + c + '" stroke-width="6"') + PG([[40, 30], [72, 50], [40, 70]], c, ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"');
+    case 'target': return CI(50, 50, 38, 'none', ' stroke="' + c + '" stroke-width="6"') + CI(50, 50, 23, 'none', ' stroke="' + L + '" stroke-width="5"') + CI(50, 50, 8, c) + LN(50, 4, 50, 20, c, 6) + LN(50, 80, 50, 96, c, 6) + LN(4, 50, 20, 50, c, 6) + LN(80, 50, 96, 50, c, 6);
+    case 'undo': return P('M36 26 L16 46 L36 66', 'none', ' stroke="' + c + '" stroke-width="10" fill="none" stroke-linecap="round" stroke-linejoin="round"') + P('M20 46 L58 46 Q84 46 84 70 Q84 90 60 90 L34 90', 'none', ' stroke="' + c + '" stroke-width="10" fill="none" stroke-linecap="round"');
+    case 'void': return CI(50, 50, 21, '#260b13', ' stroke="' + c + '" stroke-width="4"') + EL(50, 50, 43, 15, 'none', ' stroke="' + c + '" stroke-width="5" transform="rotate(-18 50 50)"') + EL(50, 50, 34, 10, 'none', ' stroke="' + L + '" stroke-width="3" stroke-dasharray="6 5" transform="rotate(14 50 50)"') + ST(82, 22, 7, L, 0.9);
+    case 'broken-sword': return PG([[64, 12], [78, 24], [52, 50], [42, 40]], c, ' stroke="' + INK + '" stroke-width="3.4"') + PG([[44, 58], [54, 66], [34, 84], [26, 74]], L, ' stroke="' + INK + '" stroke-width="3.4"') + LN(24, 66, 38, 80, D, 8) + CI(20, 86, 7, D, ' stroke="' + INK + '" stroke-width="3"');
+    case 'hourglass': return PG([[30, 12], [70, 12], [54, 46], [70, 88], [30, 88], [46, 46]], c, ' stroke="' + INK + '" stroke-width="3.6" stroke-linejoin="round"') + PG([[40, 74], [60, 74], [50, 56]], L) + LN(24, 12, 76, 12, D, 7) + LN(24, 88, 76, 88, D, 7);
     default: return ST(50, 50, 38, c) + CI(50, 50, 13, L, ' stroke="' + INK + '" stroke-width="3"');
   }
 }
-function icon(name, color) {
+function icon(name, color, size) {
   var ctx = new Ctx('icon' + name);
   var c = color || '#c69a50';
-  return ctx.svg('0 0 100 100', iconPath(String(name || 'star').toLowerCase(), c));
+  return ctx.svg('0 0 100 100', iconPath(String(name || 'star').toLowerCase(), c), null, specAttr('icon') + sizeAttr(size));
 }
 /* achievement medallions: one semantic shape + colour per achievement,
    backplate shape rotates so the 40 never read as one repeated star */
@@ -2111,7 +2250,7 @@ var ACH_ART = {
   relic_scholar: ['key', '#c69a50'], ascendant: ['wing', '#f4e3bb'], beyond_heaven: ['gate', '#f0e4cc'],
   astral_requiem_ach: ['crown', '#ffd97a']
 };
-function achievementIcon(ach, done) {
+function achievementIcon(ach, done, size) {
   ach = ach || {};
   var spec = ACH_ART[ach.id] || ['trophy', '#c69a50'];
   var ctx = new Ctx('ach' + (ach.id || ach.icon));
@@ -2125,7 +2264,10 @@ function achievementIcon(ach, done) {
   s += rays(50, 50, 33, 44, 14, c, done ? 0.42 : 0.18);
   s += '<g transform="translate(13 13) scale(0.74)">' + iconPath(spec[0], c) + '</g>';
   if (done) s += sparkles(ctx, 12, 10, 76, 76, 6, [lite(c, 0.6), '#ffffff'], 3);
-  return ctx.svg('0 0 100 100', s);
+  else s += '<g opacity=".92">' + RC(62, 62, 30, 26, '#3a2c1c', ' stroke="#c69a50" stroke-width="3" rx="5"')
+    + P('M69 62 L69 54 Q69 42 77 42 Q85 42 85 54 L85 62', 'none', ' stroke="#c69a50" stroke-width="5" fill="none"')
+    + CI(77, 73, 4.6, '#f0d070') + LN(77, 76, 77, 83, '#f0d070', 3.4) + '</g>';
+  return ctx.svg('0 0 100 100', s, null, specAttr('achievement') + sizeAttr(size));
 }
 function attrIcon(attr, size) {
   var pal = ATTR[attr] || ATTR.astral, ctx = new Ctx('attr' + attr), s = '';
@@ -2135,47 +2277,55 @@ function attrIcon(attr, size) {
   else if (attr === 'nature') s = leaf(50, 50, 40, pal[0], 22) + leaf(34, 62, 24, lite(pal[0], 0.3), -38) + CI(66, 66, 9, pal[1], ' stroke="' + INK + '" stroke-width="2.6"');
   else if (attr === 'wild') { var wc = ['#d9a84f', '#d9c49a', '#9864bd', '#62b879', '#f0e4cc']; for (var i = 0; i < 5; i++) s += crystal(ctx, 50 + Math.cos(i / 5 * Math.PI * 2 - 1.57) * 30, 50 + Math.sin(i / 5 * Math.PI * 2 - 1.57) * 30, 17, wc[i], i * 36); s += CI(50, 50, 13, '#ffffff', ' stroke="' + INK + '" stroke-width="3"'); }
   else s = ST(50, 50, 42, pal[0]) + CI(50, 50, 14, '#ffffff', ' stroke="' + INK + '" stroke-width="3"') + EL(50, 50, 44, 16, 'none', ' stroke="' + pal[1] + '" stroke-width="3.4" transform="rotate(-20 50 50)"');
-  return ctx.svg('0 0 100 100', s);
+  return ctx.svg('0 0 100 100', s, null, specAttr('attr') + sizeAttr(size));
 }
 var STATUS_COLORS = { strength: '#e05a6b', weak: '#a28fb0', vulnerable: '#f08c2e', frail: '#d9c49a', burn: '#f0642e', corrosion: '#9864bd', regen: '#62b879', thorns: '#3f9e68', ward: '#c69a50', barrier: '#c69a50', focus: '#ffd97a', echo: '#d9c49a', resolve: '#d9a84f', entropy: '#b98fd4', seed: '#7ed6a0', mark: '#e05a6b', silence: '#b5a68d', haste: '#62b879', retain: '#c9a24d', stasis: '#f4e3bb' };
-function statusIcon(id) {
+function statusIcon(id, size) {
   var c = STATUS_COLORS[id] || '#c69a50', ctx = new Ctx('status' + id), s = '';
   s = CI(50, 50, 46, ctx.rad(mix(c, '#311b22', 0.5), '#1b0a0f'), ' stroke="' + c + '" stroke-width="3"');
   var inner = '';
   switch (id) {
     case 'strength': inner = P('M30 78 Q22 44 44 34 L44 20 Q58 14 64 28 L78 34 Q84 52 70 62 L66 78Z', c, ' stroke="' + INK + '" stroke-width="3.4"'); break;
-    case 'weak': inner = P('M62 18 Q44 40 56 58 Q66 72 52 86', 'none', ' stroke="' + c + '" stroke-width="10" fill="none" stroke-linecap="round"'); break;
-    case 'vulnerable': inner = EL(50, 50, 34, 22, '#faf8f3', ' stroke="' + INK + '" stroke-width="3.4"') + CI(50, 50, 13, c) + CI(50, 50, 6, INK); break;
+    case 'weak': inner = '<g transform="translate(13 13) scale(.74)">' + iconPath('broken-sword', c) + '</g>'; break;
+    case 'vulnerable': inner = breastplate(ctx, 50, 20, 56, 62, '#7d2430', c, null) + P('M50 24 L42 46 L56 58 L46 80', 'none', ' stroke="#13060a" stroke-width="5" fill="none" stroke-linecap="round"') + P('M42 46 L28 40 M56 58 L72 52', 'none', ' stroke="#13060a" stroke-width="3.6" fill="none"'); break;
     case 'frail': inner = P('M50 14 L78 26 L78 52 Q78 76 50 88 Q22 76 22 52 L22 26Z', c, ' opacity=".85" stroke="' + INK + '" stroke-width="3.4"') + LN(38, 30, 54, 50, INK, 4) + LN(54, 50, 42, 72, INK, 4); break;
     case 'burn': inner = flame(50, 76, 58, c, '#fff3c4'); break;
     case 'corrosion': inner = P('M50 12 Q76 44 76 62 Q76 86 50 86 Q24 86 24 62 Q24 44 50 12Z', c, ' stroke="' + INK + '" stroke-width="3.4"') + CI(42, 62, 6, '#ffffff', ' opacity=".8"') + CI(60, 50, 4.4, '#ffffff', ' opacity=".8"'); break;
-    case 'regen': inner = P('M50 82 Q20 58 26 34 Q32 16 50 30 Q68 16 74 34 Q80 58 50 82Z', c, ' stroke="' + INK + '" stroke-width="3.4"') + PG([[45, 34], [55, 34], [55, 45], [66, 45], [66, 55], [55, 55], [55, 66], [45, 66], [45, 55], [34, 55], [34, 45], [45, 45]], '#ffffff'); break;
+    case 'regen': inner = P('M50 86 Q48 62 50 44', 'none', ' stroke="' + dark(c, 0.3) + '" stroke-width="6" fill="none" stroke-linecap="round"') + leaf(36, 42, 20, c, -42) + leaf(64, 34, 22, lite(c, 0.3), 42) + CI(50, 24, 8, '#f0e4cc', ' stroke="' + INK + '" stroke-width="2.6"') + EL(50, 88, 24, 6, dark(c, 0.45)); break;
     case 'thorns': inner = ''; for (var i = 0; i < 5; i++) inner += PG([[24 + i * 13, 82], [30 + i * 13, 22 + (i % 2) * 16], [38 + i * 13, 82]], c, ' stroke="' + INK + '" stroke-width="2.6"'); break;
     case 'ward': inner = haloRays(50, 50, 38, c, 12) + CI(50, 50, 15, lite(c, 0.55), ' stroke="' + INK + '" stroke-width="3"'); break;
-    case 'barrier': inner = CI(50, 50, 34, 'none', ' stroke="' + c + '" stroke-width="7"') + CI(50, 50, 21, 'none', ' stroke="' + lite(c, 0.45) + '" stroke-width="5" stroke-dasharray="7 6"') + ST(50, 50, 11, '#ffffff', 0.92); break;
+    case 'barrier': inner = shieldArt(ctx, 24, 14, 52, 72, c, '#c69a50', 'sun') + CI(50, 50, 40, 'none', ' stroke="' + lite(c, 0.5) + '" stroke-width="4" stroke-dasharray="8 7" opacity=".85"'); break;
     case 'focus': inner = CI(50, 50, 32, 'none', ' stroke="' + c + '" stroke-width="6"') + LN(50, 8, 50, 28, c, 6) + LN(50, 72, 50, 92, c, 6) + LN(8, 50, 28, 50, c, 6) + LN(72, 50, 92, 50, c, 6) + CI(50, 50, 9, c); break;
     case 'echo': inner = P('M66 16 A38 38 0 1 0 66 84 A30 30 0 1 1 66 16Z', c, ' stroke="' + INK + '" stroke-width="3.4"') + P('M78 30 A26 26 0 1 0 78 70', 'none', ' stroke="' + lite(c, 0.5) + '" stroke-width="5" fill="none" opacity=".85"'); break;
-    case 'resolve': inner = rays(50, 50, 22, 42, 12, c, 0.95) + CI(50, 50, 22, lite(c, 0.55), ' stroke="' + INK + '" stroke-width="3.4"'); break;
+    case 'resolve': inner = rays(50, 46, 20, 40, 12, c, 0.9) + sword(ctx, 50, 62, 52, 0, '#f0e4cc', c); break;
     case 'entropy': inner = CI(50, 50, 19, '#260b13', ' stroke="' + c + '" stroke-width="3.4"') + EL(50, 50, 40, 14, 'none', ' stroke="' + c + '" stroke-width="5" transform="rotate(-18 50 50)"'); break;
     case 'seed': inner = EL(50, 56, 19, 27, ctx.rad('#ffffff', dark(c, 0.2)), ' stroke="' + INK + '" stroke-width="3"') + branch(ctx, 50, 34, 30, -22, '#3d2a18', c) + branch(ctx, 50, 34, 30, 22, '#3d2a18', c); break;
     case 'mark': inner = CI(50, 50, 34, 'none', ' stroke="' + c + '" stroke-width="6"') + CI(50, 50, 19, 'none', ' stroke="' + lite(c, 0.45) + '" stroke-width="5"') + CI(50, 50, 7, c); break;
-    case 'silence': inner = PG([[18, 40], [34, 40], [56, 22], [56, 78], [34, 60], [18, 60]], c, ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"') + LN(64, 34, 86, 66, '#e05a6b', 9) + LN(86, 34, 64, 66, '#e05a6b', 9); break;
-    case 'haste': inner = PG([[56, 8], [26, 54], [44, 54], [36, 92], [76, 42], [56, 42]], c, ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"'); break;
-    case 'retain': inner = RC(28, 18, 44, 64, c, ' stroke="' + INK + '" stroke-width="3.4" rx="7"') + ST(50, 44, 13, '#ffffff', 0.92) + LN(38, 66, 62, 66, '#ffffff', 5, 0.85); break;
-    case 'stasis': inner = CI(50, 50, 36, '#e9dcc0', ' stroke="' + c + '" stroke-width="6"') + LN(50, 50, 50, 28, INK, 6) + LN(50, 50, 66, 58, INK, 6) + LN(24, 20, 76, 80, '#e05a6b', 7, 0.9); break;
+    case 'silence': inner = ST(50, 50, 24, c, 0.92) + CI(50, 50, 34, 'none', ' stroke="' + lite(c, 0.4) + '" stroke-width="3" stroke-dasharray="5 6"') + chain(16, 30, 84, 70, 10, '#b6a38d') + chain(16, 70, 84, 30, 10, '#8a7a72'); break;
+    case 'haste': inner = wing(ctx, 30, 58, 56, 1, lite(c, 0.35), dark(c, 0.1)) + wing(ctx, 24, 76, 44, 1, c, dark(c, 0.3)) + LN(14, 34, 40, 34, lite(c, 0.5), 5) + LN(10, 48, 32, 48, lite(c, 0.4), 5); break;
+    case 'retain': inner = RC(28, 14, 44, 66, c, ' stroke="' + INK + '" stroke-width="3.4" rx="7"') + ST(50, 42, 13, '#ffffff', 0.92) + PG([[28, 62], [72, 62], [72, 76], [60, 68], [50, 78], [40, 68], [28, 76]], '#7d2430', ' stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"'); break;
+    case 'stasis': inner = '<g transform="translate(14 10) scale(.72)">' + iconPath('hourglass', c) + '</g>' + LN(28, 16, 40, 30, '#f0e4cc', 4) + LN(72, 16, 60, 30, '#f0e4cc', 4) + ST(50, 50, 9, '#ffffff', 0.9); break;
     default: inner = ST(50, 50, 32, c);
   }
-  return ctx.svg('0 0 100 100', s + inner);
+  return ctx.svg('0 0 100 100', s + inner, null, specAttr('status') + sizeAttr(size));
 }
-function intentIcon(intent) {
-  var map = { attack: ['sword', '#e05a6b'], multi: ['sword', '#f08c2e'], block: ['shield', '#c69a50'], buff: ['arrow', '#62b879'], debuff: ['eye', '#b98fd4'], curse: ['skull', '#9864bd'], summon: ['gate', '#62b879'], charge: ['bolt', '#ffd97a'], heal: ['heart', '#62b879'] };
+function intentIcon(intent, size) {
+  var map = { attack: ['sword', '#e05a6b'], multi: ['sword', '#f08c2e'], block: ['shield', '#c69a50'], buff: ['arrow', '#62b879'], debuff: ['eye', '#b98fd4'], curse: ['skull', '#9864bd'], summon: ['gate', '#62b879'], charge: ['bolt', '#ffd97a'], heal: ['heart', '#62b879'], special: ['orbit', '#f0d070'], corrupt: ['drop', '#9864bd'], weaken: ['broken-sword', '#b98fd4'], defend: ['shield', '#c69a50'] };
   var m = map[intent] || ['star', '#c69a50'], ctx = new Ctx('intent' + intent);
   var s = CI(50, 50, 46, ctx.rad(mix(m[1], '#311b22', 0.5), '#1b0a0f'), ' stroke="' + m[1] + '" stroke-width="3"');
   s += '<g transform="translate(14 14) scale(.72)">' + iconPath(m[0], m[1]) + '</g>';
   if (intent === 'multi') s += '<g transform="translate(38 8) scale(.52)">' + iconPath('sword', '#ffd97a') + '</g>';
-  return ctx.svg('0 0 100 100', s);
+  if (intent === 'defend') s += CI(50, 50, 41, 'none', ' stroke="#f0d070" stroke-width="4" stroke-dasharray="9 7"') + ST(50, 14, 8, '#f0d070', 0.95);
+  if (intent === 'attack' || intent === 'multi' || intent === 'charge')
+    s += '<g><circle cx="50" cy="50" r="44" fill="none" stroke="#d94d58" stroke-width="3.4" opacity=".8">'
+       + '<animate attributeName="r" values="42;47;42" dur="1.15s" repeatCount="indefinite"/>'
+       + '<animate attributeName="opacity" values=".85;.3;.85" dur="1.15s" repeatCount="indefinite"/></circle></g>';
+  if (intent === 'charge') s += CI(50, 50, 9, '#fff3c4') + '<g><circle cx="50" cy="50" r="13" fill="none" stroke="#ffd97a" stroke-width="3">'
+       + '<animate attributeName="r" values="8;17" dur=".9s" repeatCount="indefinite"/>'
+       + '<animate attributeName="opacity" values=".95;.1" dur=".9s" repeatCount="indefinite"/></circle></g>';
+  return ctx.svg('0 0 100 100', s, null, specAttr('intent') + sizeAttr(size));
 }
-function nodeIcon(type) {
+function nodeIcon(type, size) {
   var ctx = new Ctx('node' + type), s = '', c = '#c69a50', inner = '';
   switch (type) {
     case 'battle': c = '#ff5a4e';
@@ -2183,23 +2333,36 @@ function nodeIcon(type) {
     case 'elite': c = '#f08c2e';
       inner = headArt(ctx, 50, 52, 34, 'skull', '#e9e2d0', c, '#ff4a3a') + PG([[26, 30], [34, 12], [44, 26], [50, 10], [56, 26], [66, 12], [74, 30]], '#b03030', ' stroke="' + INK + '" stroke-width="2.4"'); break;
     case 'boss': c = '#ffd97a';
-      inner = rays(50, 52, 28, 44, 12, c, 0.85) + crownArt(ctx, 50, 46, 72, '#d9a84f', ['#e05a6b', '#d9c49a', '#62b879'], false); break;
+      inner = rays(50, 52, 28, 44, 12, c, 0.85) + RC(24, 26, 52, 58, ctx.grad('#7d2430', '#3d0f16', 0.7, 1), ' stroke="#c69a50" stroke-width="3.4" rx="8"') + PG([[24, 30], [50, 8], [76, 30]], ctx.grad('#6d4c26', '#241408', 0.7, 1), ' stroke="#c69a50" stroke-width="3"') + crownArt(ctx, 50, 52, 62, '#d9a84f', ['#e05a6b', '#d9c49a', '#62b879'], false) + RC(18, 82, 64, 8, '#c69a50', ' stroke="' + INK + '" stroke-width="2.2"'); break;
     case 'event': c = '#b98fd4';
       inner = RC(26, 18, 48, 64, ctx.grad('#f2e6c8', '#c9b183', 0.7, 1), ' stroke="' + INK + '" stroke-width="3" rx="7"') + EL(26, 50, 8, 32, '#e9dcc0', ' stroke="' + INK + '" stroke-width="2.4"') + EL(74, 50, 8, 32, '#e9dcc0', ' stroke="' + INK + '" stroke-width="2.4"') + P('M40 40 Q40 26 52 26 Q64 26 62 38 Q60 46 50 50 L50 58', 'none', ' stroke="#945bbc" stroke-width="6" fill="none" stroke-linecap="round"') + CI(50, 70, 4.4, '#945bbc'); break;
     case 'shop': c = '#ffcf4d';
-      inner = P('M38 30 Q50 18 62 30 L72 52 Q84 78 50 86 Q16 78 28 52Z', ctx.grad('#e8b64d', '#80552c', 0.7, 1), ' stroke="' + INK + '" stroke-width="3"') + RC(36, 26, 28, 10, '#7d2430', ' stroke="' + INK + '" stroke-width="2.4" rx="4"') + CI(50, 62, 14, ctx.rad('#ffe9a8', '#b8862e'), ' stroke="' + INK + '" stroke-width="2.6"') + ST(50, 62, 7, '#80552c', 0.95) + CI(24, 84, 8, '#ffd97a', ' stroke="' + INK + '" stroke-width="2"') + CI(78, 84, 8, '#ffd97a', ' stroke="' + INK + '" stroke-width="2"'); break;
+      inner = PG([[14, 30], [26, 14], [74, 14], [86, 30], [74, 24], [62, 32], [50, 24], [38, 32], [26, 24]], ctx.grad('#b64c5e', '#531c2c', 0.7, 1), ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"')
+        + relicObject(ctx, 'scales', 50, 62, 34, '#e8b64d', '#c69a50')
+        + CI(24, 86, 7.5, '#ffd97a', ' stroke="' + INK + '" stroke-width="2"') + CI(76, 86, 7.5, '#ffd97a', ' stroke="' + INK + '" stroke-width="2"'); break;
     case 'camp': c = '#ff8a3a';
-      inner = PG([[50, 16], [88, 78], [12, 78]], ctx.grad('#b64c5e', '#531c2c', 0.7, 1), ' stroke="' + INK + '" stroke-width="3"') + PG([[50, 42], [68, 78], [32, 78]], '#290f17') + flame(50, 78, 34, '#e05a2e', '#ffe9a8') + LN(30, 86, 70, 80, '#5a3d24', 7) + LN(30, 80, 70, 86, '#5a3d24', 7); break;
+      inner = PG([[50, 16], [88, 78], [12, 78]], ctx.grad('#b64c5e', '#531c2c', 0.7, 1), ' stroke="' + INK + '" stroke-width="3"') + PG([[50, 42], [68, 78], [32, 78]], '#290f17') + flame(50, 78, 34, '#e05a2e', '#ffe9a8') + LN(30, 86, 70, 80, '#5a3d24', 7) + LN(30, 80, 70, 86, '#5a3d24', 7) + EL(24, 88, 9, 6, '#8a7a72', ' stroke="' + INK + '" stroke-width="2"') + EL(76, 88, 9, 6, '#8a7a72', ' stroke="' + INK + '" stroke-width="2"') + EL(50, 92, 10, 5.4, '#6d5a52', ' stroke="' + INK + '" stroke-width="2"'); break;
     case 'treasure': c = '#c69a50';
       inner = RC(16, 44, 68, 40, ctx.grad('#8a5a34', '#4c2c14', 0.7, 1), ' stroke="' + INK + '" stroke-width="3" rx="5"') + P('M16 46 Q18 20 50 20 Q82 20 84 46Z', ctx.grad('#a86f3e', '#5a3d24', 0.7, 1), ' stroke="' + INK + '" stroke-width="3"') + RC(16, 42, 68, 9, '#c9a24d', ' stroke="' + INK + '" stroke-width="2.2"') + RC(42, 40, 16, 24, '#ffd97a', ' stroke="' + INK + '" stroke-width="2.6" rx="4"') + CI(50, 50, 4.6, INK) + sparkles(ctx, 14, 6, 72, 30, 8, ['#ffd97a', '#ffffff'], 3.4); break;
-    case 'forge': c = '#f2a541';
+    case 'forge': case 'smith': c = '#f2a541';
       inner = PG([[12, 58], [88, 58], [64, 72], [68, 88], [32, 88], [36, 72]], ctx.grad('#c8b38f', '#633d43', 0.7, 1), ' stroke="' + INK + '" stroke-width="3"') + '<g transform="rotate(34 50 42)">' + RC(44, 34, 12, 44, '#5a3d24', ' stroke="' + INK + '" stroke-width="2.4"') + RC(28, 14, 44, 24, ctx.grad('#f1e9db', '#9e6d75', 0.7, 1), ' stroke="' + INK + '" stroke-width="3" rx="4"') + '</g>' + sparkles(ctx, 16, 44, 68, 24, 9, ['#ffd97a', '#f08c2e'], 3.4); break;
     case 'alchemy': c = '#62b879';
-      inner = potionBottle(ctx, 50, 56, 56, 80, '#2fbf71', 2) + CI(30, 26, 7, '#cfe0b8', ' opacity=".85"') + CI(70, 20, 5.4, '#cfe0b8', ' opacity=".85"') + CI(62, 34, 4, '#ffffff', ' opacity=".9"'); break;
+      inner = potionBottle(ctx, 28, 64, 34, 52, '#9864bd', 1) + potionBottle(ctx, 72, 64, 34, 52, '#e05a6b', 3) + potionBottle(ctx, 50, 54, 44, 72, '#2fbf71', 2) + CI(38, 22, 6, '#cfe0b8', ' opacity=".85"') + CI(64, 16, 4.6, '#cfe0b8', ' opacity=".85"'); break;
     case 'shrine': c = '#e2d1b4';
-      inner = P('M24 88 L24 40 Q24 14 50 14 Q76 14 76 40 L76 88Z', ctx.grad('#723a43', '#36131e', 0.7, 1), ' stroke="' + c + '" stroke-width="3.4"') + ST(50, 48, 17, '#fff3c4', 0.98) + candles(ctx, 30, 90, 2, c) + candles(ctx, 62, 90, 1, c); break;
+      inner = P('M24 88 L24 40 Q24 14 50 14 Q76 14 76 40 L76 88Z', ctx.grad('#723a43', '#36131e', 0.7, 1), ' stroke="' + c + '" stroke-width="3.4"') + ST(50, 40, 15, '#fff3c4', 0.98) + RC(30, 66, 40, 8, ctx.grad('#c8b38f', '#6d5836', 0.7, 1), ' stroke="' + INK + '" stroke-width="2.4"') + RC(36, 74, 8, 14, '#6d5836') + RC(56, 74, 8, 14, '#6d5836') + P('M40 66 Q50 56 60 66Z', '#c69a50', ' stroke="' + INK + '" stroke-width="2.2"') + flame(50, 62, 16, '#f08c2e', '#ffe9a8') + candles(ctx, 24, 90, 1, c) + candles(ctx, 68, 90, 1, c); break;
     case 'hidden': c = '#62b879';
-      inner = EL(50, 50, 40, 25, ctx.grad('#ffffff', '#c0ad8d', 0.7, 1), ' stroke="' + INK + '" stroke-width="3.4"') + CI(50, 50, 15, ctx.rad('#a8fff2', '#147d72'), ' stroke="' + INK + '" stroke-width="2.6"') + EL(50, 50, 5.5, 11, '#0c0406') + CI(44, 42, 4, '#ffffff'); break;
+      inner = EL(50, 50, 40, 25, ctx.grad('#ffffff', '#c0ad8d', 0.7, 1), ' stroke="' + INK + '" stroke-width="3.4"') + CI(50, 50, 15, ctx.rad('#f0e4cc', '#2e6b45'), ' stroke="' + INK + '" stroke-width="2.6"') + EL(50, 50, 5.5, 11, '#0c0406') + CI(44, 42, 4, '#ffffff'); break;
+    case 'observatory': c = '#d9c49a';
+      inner = EL(50, 50, 44, 17, 'none', ' stroke="' + c + '" stroke-width="3.4" transform="rotate(-18 50 50)"')
+        + EL(50, 50, 36, 12, 'none', ' stroke="#9864bd" stroke-width="2.6" stroke-dasharray="6 5" transform="rotate(16 50 50)"')
+        + '<g transform="rotate(-38 50 52)">' + RC(42, 8, 16, 58, ctx.grad('#e9dcc0', '#8a6d3c', 0.7, 1), ' stroke="' + INK + '" stroke-width="2.8" rx="6"')
+        + RC(39, 4, 22, 12, '#7d2430', ' stroke="' + INK + '" stroke-width="2.4" rx="4"') + CI(50, 62, 8, '#391923', ' stroke="#c69a50" stroke-width="2.6"') + '</g>'
+        + LN(50, 66, 34, 90, '#6d4c26', 6) + LN(50, 66, 66, 90, '#6d4c26', 6) + ST(80, 24, 8, '#ffd97a', 0.95) + ST(20, 34, 6, '#f0e4cc', 0.9); break;
+    case 'rift': c = '#9864bd';
+      inner = P('M50 6 L62 34 L46 48 L64 66 L50 94 L38 66 L54 48 L38 34Z', ctx.grad('#3d0f2e', '#12040e', 0.7, 1), ' stroke="' + c + '" stroke-width="3.6" stroke-linejoin="round"')
+        + P('M50 16 L57 36 L47 48 L58 64 L50 84', 'none', ' stroke="#d6c0e5" stroke-width="3.4" fill="none" stroke-linecap="round"')
+        + crystal(ctx, 24, 30, 13, c, -24) + crystal(ctx, 78, 38, 11, '#b98fd4', 28) + crystal(ctx, 26, 74, 10, '#7c4d9e', 18) + crystal(ctx, 76, 78, 12, c, -16)
+        + sparkles(ctx, 10, 8, 80, 84, 9, ['#d6c0e5', '#9864bd'], 3); break;
     case 'start': c = '#ffffff';
       inner = LN(34, 12, 34, 90, '#5a3d24', 6) + PG([[34, 14], [80, 28], [34, 46]], ctx.grad('#62b879', '#1f7a4c', 0.8, 1), ' stroke="' + INK + '" stroke-width="2.6"') + ST(52, 30, 8, '#ffffff', 0.95); break;
     default:
@@ -2208,7 +2371,7 @@ function nodeIcon(type) {
   s += CI(50, 50, 47, ctx.rad(mix(c, '#3f222b', 0.34), '#1b0a0f'), ' stroke="' + c + '" stroke-width="3.6"');
   s += ringTicks(50, 50, 41, 12, lite(c, 0.5), 5, 2.6, 0.95);
   s += inner;
-  return ctx.svg('0 0 100 100', s);
+  return ctx.svg('0 0 100 100', s, null, specAttr('node') + sizeAttr(size));
 }
 function logoArt() {
   var ctx = new Ctx('logo'), s = '';
@@ -2227,30 +2390,32 @@ function logoArt() {
   s += '<text x="320" y="234" text-anchor="middle" font-family="Georgia, \'Times New Roman\', serif" font-size="54" font-weight="700" letter-spacing="6" fill="#f1dda8" stroke="#241408" stroke-width="1.2">ASTRAL REQUIEM</text>';
   s += LN(120, 252, 278, 252, '#c9a24d', 2.6) + LN(362, 252, 520, 252, '#c9a24d', 2.6) + ST(320, 252, 11, '#c69a50');
   s += '<text x="320" y="282" text-anchor="middle" font-family="Georgia, \'Times New Roman\', serif" font-size="19" letter-spacing="9" fill="#ded0b9">THE SHATTERED HEAVENS</text>';
-  return ctx.svg('0 0 640 300', s);
+  return ctx.svg('0 0 640 300', s, null, specAttr('logo'));
 }
 function frameOrnament(color) {
   var c = color || '#c69a50', ctx = new Ctx('frame');
   var corner = function (x, y, sx, sy) { return '<g transform="translate(' + x + ' ' + y + ') scale(' + sx + ' ' + sy + ')">' + P('M0 34 L0 10 Q0 0 10 0 L34 0 L34 7 L12 7 Q7 7 7 12 L7 34Z', c) + ST(17, 17, 8, lite(c, 0.5)) + '</g>'; };
-  return ctx.svg('0 0 100 100', corner(2, 2, 1, 1) + corner(98, 2, -1, 1) + corner(2, 98, 1, -1) + corner(98, 98, -1, -1), 'none');
+  return ctx.svg('0 0 100 100', corner(2, 2, 1, 1) + corner(98, 2, -1, 1) + corner(2, 98, 1, -1) + corner(98, 98, -1, -1), 'none', specAttr('frame'));
 }
 AR.Art = {
   logo: function () { return logoArt(); },
-  hero: function (charId, growthStage) { return heroArt(charId, growthStage); },
+  hero: function (charId, growthStage, state) { return heroArt(charId, growthStage, state); },
   enemy: function (def, opts) { return enemyArt(def, opts); },
-  npc: function (def) { return npcArt(def); },
+  npc: function (def, state) { return npcArt(def, state); },
   cardArt: function (card) { return cardArt(card); },
   relicIcon: function (relic) { return relicIcon(relic); },
   potionIcon: function (potion) { return potionIcon(potion); },
   scene: function (chapterIdx, bossBool, phase) { return sceneArt(chapterIdx, bossBool, phase); },
   attrIcon: function (attr, size) { return attrIcon(attr, size); },
-  statusIcon: function (id) { return statusIcon(id); },
-  intentIcon: function (intent) { return intentIcon(intent); },
-  nodeIcon: function (type) { return nodeIcon(type); },
-  icon: function (name, color) { return icon(name, color); },
-  achievementIcon: function (ach, done) { return achievementIcon(ach, done); },
-  summonArt: function (id) { return summonArt(id); },
+  statusIcon: function (id, size) { return statusIcon(id, size); },
+  intentIcon: function (intent, size) { return intentIcon(intent, size); },
+  nodeIcon: function (type, size) { return nodeIcon(type, size); },
+  icon: function (name, color, size) { return icon(name, color, size); },
+  achievementIcon: function (ach, done, size) { return achievementIcon(ach, done, size); },
+  summonArt: function (id, state) { return summonArt(id, state); },
   frameOrnament: function (color) { return frameOrnament(color); },
-  resonanceFx: function (id, color) { return resonanceFxArt(id, color); }
+  resonanceFx: function (id, color) { return resonanceFxArt(id, color); },
+  spec: ART_SPEC,
+  states: ART_STATES.slice()
 };
 })();
