@@ -474,7 +474,7 @@ VIEWS.title=function(){var m=meta(),ms=metaStats(),hasSave=false;
       '<div class="mini-row">'+icon('deck')+'Deck <b>'+(last.deckSize||'—')+'</b> cards · Relics <b>'+(last.relics||0)+'</b> · Resonance <b>'+(last.resonances||0)+'</b> times</div>'
      :'<div style="color:#e5d7be;font-size:12.5px;line-height:1.55">No expedition records yet. The Seven Astral Thrones lie shattered, Starbinder — your first expedition begins at the Sanctum of the Fallen Star.</div>')+
     '<div class="mini-row">'+icon('sun','#d9a84f')+'<span>Daily Challenge Seed <b>'+esc(String(daily==null?'—':daily))+'</b> · Local best '+
-      esc(String((m.dailyBest||{}).score||'—'))+'</span></div>'+
+      esc(String((ms&&ms.dailyBest)||(m.dailyBest&&m.dailyBest.score)||'—'))+'</span></div>'+
     '<div class="mini-row">'+icon('hero','#6fbf8f')+'<span>Recommended character <b>'+esc((chars[0]&&chars[0].cn)||'Dawnwarden')+'</b> (Beginner-friendly)</span></div>'+
     '<div class="ach-strip">'+arr(D().achievements).slice(0,6).map(function(a){
      var done=!!(m.achievements&&m.achievements[a.id]);
@@ -1394,6 +1394,39 @@ function finishReward(){var res=null;
  if(res&&res.nextChapter)showBannerSoon('New Chapter',chapterDef(run()?run().chapter||0:0).cn||'');
  go('map')}
 function showBannerSoon(main,sub){setTimeout(function(){toast('<b>'+esc(main)+'</b> '+esc(sub||''),'chapter','#f4ce83')},60)}
+/* ---------- consequence preview chips (derived from engine rules) ---------- */
+function fxChip(ic,color,label){return '<span class="chip" style="border-color:'+color+';background:linear-gradient(180deg,rgba(57,25,35,.92),rgba(33,18,24,.94));color:#f0e4cc;font-weight:700;white-space:nowrap;padding:1px 7px">'+
+ icon(ic,color)+String(label).replace(/<b>/g,'<strong style="color:#F0D070">').replace(/<\/b>/g,'</strong>')+'</span>'}
+function goldGainBonus(r,n){var bonus=0;if(n>0)arr(r&&r.relics).forEach(function(id){var d=relicDefOf(id);
+ if(d&&d.trigger==='goldGain'&&d.params)bonus+=Math.floor(n*((d.params.pct||0)/100))+(d.params.flat||0)});return bonus}
+function eventFxChips(c,r){var out=[],hp=num(r.hp),maxHp=num(r.maxHp),gold=num(r.gold);
+ if(c.costGold){out.push(fxChip('coin',gold>=c.costGold?'#F05070':'#F05070','<b>-'+c.costGold+' Gold</b> → '+(gold-c.costGold)));gold-=c.costGold}
+ arr(c.fx).forEach(function(f){var n=num(f.n);
+  switch(f.k){
+   case 'heal':{var act=Math.max(0,Math.min(n,maxHp-hp));
+    out.push(fxChip('heart',act>0?'#62B879':'#b6a38d','<b>+'+act+' HP</b> → '+Math.min(maxHp,hp+n)+'/'+maxHp+(act<n?' · capped':'')));hp=Math.min(maxHp,hp+n);break}
+   case 'damage':out.push(fxChip('sword','#F05070','<b>-'+n+' HP</b> → '+Math.max(0,hp-n)+'/'+maxHp+(n>=hp?' · LETHAL':'')));hp=Math.max(0,hp-n);break;
+   case 'gold':{var tot=n>0?n+goldGainBonus(r,n):n;
+    out.push(fxChip('coin',n>=0?'#F0D070':'#F05070','<b>'+(tot>=0?'+':'')+tot+' Gold</b> → '+(gold+tot)+(gold+tot<0?' · short '+Math.abs(gold+tot):'')));gold+=tot;break}
+   case 'goldRisk':{var win=f.win||n||80,lose=Math.min(gold,f.lose||40),chance=f.chance!=null?f.chance:0.5;
+    out.push(fxChip('coin','#F0D070',Math.round(chance*100)+'% <b>+'+win+' Gold</b>'));
+    out.push(fxChip('coin','#F05070',Math.round((1-chance)*100)+'% <b>-'+lose+' Gold</b>'));break}
+   case 'relic':out.push(fxChip('relic','#F0B568','<b>Gain '+(f.boss?'boss ':'')+'relic</b> · random'));break;
+   case 'cardReward':out.push(fxChip('deck','#d9c49a','<b>Gain card</b> · Deck '+arr(r.deck).length+'→'+(arr(r.deck).length+1)));break;
+   case 'potion':{var used=arr(r.potions).filter(Boolean).length,cap=potionCap(r),pn=Math.max(1,n||1),pg=Math.min(pn,cap-used);
+    out.push(used>=cap?fxChip('potion','#F05070','<b>Potion slots full</b> '+used+'/'+cap)
+     :fxChip('potion','#62B879','<b>Gain '+pg+(pg>1?' potions':' potion')+'</b> · Slots '+used+'→'+(used+pg)+'/'+cap));break}
+   case 'curse':out.push(fxChip('skull','#B070D0','<b>+1 Curse card</b> · Deck '+arr(r.deck).length+'→'+(arr(r.deck).length+1)));break;
+   case 'upgrade':{var un=arr(r.deck).filter(function(x){return !isUp(x)}).length;
+    out.push(fxChip('hammer',un?'#F0D070':'#b6a38d',un?'<b>Upgrade 1 card ★</b> · random':'<b>No card to upgrade</b>'));break}
+   case 'remove':out.push(fxChip('flame','#d98a94','<b>Remove 1 card</b> · Deck '+arr(r.deck).length+'→'+Math.max(0,arr(r.deck).length-1)));break;
+   case 'maxHp':out.push(fxChip('heart','#d98a94','<b>+'+n+' Max HP</b> → '+(maxHp+n)+' · HP '+(hp+n)));hp+=n;maxHp+=n;break;
+   case 'blessing':out.push(fxChip('shield','#f0e4cc','Next battle <b>+'+(f.block||10)+' Block</b>'+
+     (f.strength?' · +'+f.strength+' Strength':'')+(f.energy?' · +'+f.energy+' Energy':'')+(f.draw?' · Draw +'+f.draw:'')));break;
+   case 'constellation':out.push(fxChip('star','#f0e4cc','Preset slots <b>'+arr(f.attrs).map(function(a){return (ATTR[a]||{}).cn||a}).join(' + ')+'</b>'));break;
+   case 'potionSlot':out.push(fxChip('potion','#62B879','<b>+1 Potion slot</b> → '+(potionCap(r)+1)));break;
+   default:out.push(fxChip('star','#f0e4cc','<b>'+esc(f.k)+'</b>'+(n?' '+n:'')))}});
+ return out.join('')}
 VIEWS.shop=function(){var r=run(),shop=S().shop||{};if(!r)return VIEWS.title();
  var npc=npcByRole(['meridian','curator','merchant'],0);
  function itemCard(it,i,kind){var def=kind==='card'?cardDefOf(it):kind==='relic'?relicDefOf(it):potionDefOf(it);
@@ -1401,13 +1434,21 @@ VIEWS.shop=function(){var r=run(),shop=S().shop||{};if(!r)return VIEWS.title();
   var price=num(it&&it.price!=null?it.price:(shop.prices||{})[key]),cant=num(r.gold)<price;
   it={sold:!!(it&&it.sold)||!!(shop.sold||{})[key]};
   var visual=kind==='card'?cardHTML(def,{size:'sm'}):
-   '<div class="big-ic">'+art(kind==='relic'?'relicIcon':'potionIcon','',def)+'</div>';
-  return '<div class="shop-item'+(it.sold?' sold':'')+'">'+visual+
-   (kind!=='card'?'<b class="serif" style="color:#f0e4cc;text-align:center">'+esc(def.name||'')+'<br><small style="color:var(--lunar)">'+
-    esc((def.cn&&def.cn!==def.name)?def.cn:'')+'</small></b><small style="color:#e5d7be;text-align:center;line-height:1.35">'+esc(def.desc||'')+'</small>':'')+
-   '<span class="price'+(cant?' cant':'')+'">'+icon('coin')+price+'</span>'+
-   '<button class="btn sm '+(cant?'':'primary')+'" data-buy="'+kind+':'+i+'" '+(it.sold||cant?'disabled':'')+'>'+
-   (it.sold?t('sold'):cant?'Not enough Gold':t('buy'))+'</button></div>'}
+   '<div class="big-ic" style="width:'+(kind==='relic'?56:44)+'px;height:'+(kind==='relic'?56:44)+'px">'+art(kind==='relic'?'relicIcon':'potionIcon','',def)+'</div>';
+  var potUsed=arr(r.potions).filter(Boolean).length,potFull=kind==='potion'&&potUsed>=potionCap(r);
+  var gainTxt=kind==='card'?'Deck <b>'+arr(r.deck).length+'→'+(arr(r.deck).length+1)+'</b>'
+   :kind==='relic'?'Relics <b>'+arr(r.relics).length+'→'+(arr(r.relics).length+1)+'</b>'
+   :potFull?'<b>Slots full</b> '+potUsed+'/'+potionCap(r)
+   :'Slots <b>'+potUsed+'→'+(potUsed+1)+'/'+potionCap(r)+'</b>';
+  var preview=it.sold?fxChip('check','#b6a38d','<b>Sold</b>')
+   :fxChip('coin',cant?'#F05070':'#F0D070',cant?'<b>-'+price+' Gold</b> · need '+(price-num(r.gold))+' more':'<b>-'+price+' Gold</b> → '+(num(r.gold)-price)+' · '+gainTxt);
+  return '<div class="shop-item'+(it.sold?' sold':'')+'" style="min-height:0;padding:2px 6px;gap:1px">'+visual+
+   (kind!=='card'?'<b class="serif" style="color:#f0e4cc;text-align:center;line-height:1.2">'+esc(def.name||'')+
+    ((def.cn&&def.cn!==def.name)?' <small style="color:var(--lunar)">'+esc(def.cn)+'</small>':'')+'</b><small style="color:#e5d7be;text-align:center;line-height:1.3">'+esc(def.desc||'')+'</small>':'')+
+   '<span style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;font-size:9.5px">'+
+   '<span class="price'+(cant?' cant':'')+'">'+icon('coin')+price+'</span>'+preview+'</span>'+
+   '<button class="btn sm '+(cant||potFull?'':'primary')+'" style="padding:1px 16px;font-size:12px;line-height:1.25;position:relative;z-index:5;margin-bottom:7px" data-buy="'+kind+':'+i+'" '+(it.sold||cant||potFull?'disabled':'')+'>'+
+   (it.sold?t('sold'):cant?'Not enough Gold':potFull?'Slots Full':t('buy'))+'</button></div>'}
  var services=arr(shop.services);
  if(!services.length)services=[{kind:'remove',label:'Remove a Card',price:shop.removePrice||60,icon:'flame'},
   {kind:'upgrade',label:'Upgrade a Card ★',price:shop.upgradePrice||65,icon:'hammer'},
@@ -1424,45 +1465,53 @@ VIEWS.shop=function(){var r=run(),shop=S().shop||{};if(!r)return VIEWS.title();
    '<div class="log-cats">'+(function(){var st=buildStats();
      return ['solar','lunar','void','nature','astral','wild'].map(function(a){
       return '<span class="chip" style="border-color:'+ATTR[a].c+'">'+attrIcon(a)+ATTR[a].cn+' <b>'+((st.byAttr||{})[a]||0)+'</b></span>'}).join('')+
-     '<span class="chip">'+icon('sword','#d94d58')+'Attack <b>'+((st.byType||{}).attack||0)+'</b></span>'+
-     '<span class="chip">'+icon('shield','#c69a50')+'Skill <b>'+((st.byType||{}).skill||0)+'</b></span>'+
-     '<span class="chip">'+icon('star','#9864bd')+'Lasts <b>'+((st.byType||{}).power||0)+'</b></span>'})()+
+     '<span class="chip">'+icon('sword','#F05070')+'Attack <b>'+((st.byType||{}).attack||0)+'</b></span>'+
+     '<span class="chip">'+icon('shield','#B9823F')+'Skill <b>'+((st.byType||{}).skill||0)+'</b></span>'+
+     '<span class="chip">'+icon('star','#B070D0')+'Lasts <b>'+((st.byType||{}).power||0)+'</b></span>'})()+
    '</div></div></div>'+
-  '<div class="grid cols2"><div class="panel" style="display:flex;flex-direction:column">'+panelTitle('relic','Relic Collection','#d9a84f')+
+  '<div class="grid cols2"><div class="panel" style="display:flex;flex-direction:column">'+panelTitle('relic','Relic Collection','#D09050')+
    '<div class="shop-grid" style="grid-template-columns:repeat('+Math.max(1,arr(shop.relics).length)+',1fr)">'+
    arr(shop.relics).map(function(it,i){return itemCard(it,i,'relic')}).join('')+'</div>'+
    '<div class="shop-fill"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">Relics Owned · '+arr(r.relics).length+' items</div>'+
    '<div class="relic-grid" style="grid-template-columns:repeat(8,1fr)">'+arr(r.relics).slice(0,8).map(relicCell).join('')+'</div></div></div>'+
-  '<div style="display:flex;flex-direction:column;gap:9px;min-height:0"><div class="panel potion-panel" style="flex:1;display:flex;flex-direction:column">'+panelTitle('potion','Potion','#4d9b73')+
+  '<div style="display:flex;flex-direction:column;gap:6px;min-height:0"><div class="panel potion-panel" style="flex:1.35;display:flex;flex-direction:column;min-height:0">'+panelTitle('potion','Potion','#62B879')+
    '<div class="shop-grid" style="grid-template-columns:repeat('+Math.max(1,arr(shop.potions).length)+',1fr)">'+
    arr(shop.potions).map(function(it,i){return itemCard(it,i,'potion')}).join('')+'</div>'+
-   '<div class="shop-fill"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">Potion slots '+arr(r.potions).filter(Boolean).length+'/'+potionCap(r)+'</div>'+
-   '<div style="display:flex;gap:4px">'+arr(r.potions).map(function(p,i){return potionBtn(p,i)}).join('')+'</div></div></div>'+
-  '<div class="panel">'+panelTitle('hammer','Services','#f2d38a')+
+   '<div class="shop-fill" style="display:flex;align-items:center;gap:10px;padding-top:3px"><span style="font-size:11px;color:var(--mut)">Potion slots '+arr(r.potions).filter(Boolean).length+'/'+potionCap(r)+'</span>'+
+   '<span style="display:flex;gap:4px;height:36px;overflow:hidden;align-items:flex-start"><span style="display:flex;gap:4px;transform:scale(.64);transform-origin:left top">'+arr(r.potions).map(function(p,i){return potionBtn(p,i)}).join('')+'</span></span></div></div>'+
+  '<div class="panel">'+panelTitle('hammer','Services','#F0B568')+
    services.map(function(s,i){var cant=num(r.gold)<num(s.price);
-    var svcMeta={remove:['flame','#d94d58','Burn one card from your deck for good','Deck −1 · Slimmer draws'],
-     upgrade:['hammer','#f4ce83','Forge one card into its stronger form','Card ★ · Bigger numbers'],
-     transform:['star','#9864bd','Transmute one card into a random new card','Random card · New build path'],
-     reroll:['moon','#d9c49a','The Curator restocks every shelf','Fresh stock · New choices']};
-    var sm=svcMeta[s.kind]||['star','#f4ce83','A curatorial service',''];
-    return '<div class="svc-row'+(cant?' cant':'')+'"><span class="svc-disc" style="--sc:'+sm[1]+'">'+icon(s.icon||sm[0],sm[1])+'</span>'+
-    '<span class="svc-main"><b>'+esc(s.label||s.kind)+'</b><small>'+sm[2]+'</small>'+
-    '<span class="svc-tags"><i>'+sm[3]+'</i></span></span>'+
+    var unUp=arr(r.deck).filter(function(x){return !isUp(x)}).length;
+    var rerollsLeft=shop.rerollsLeft==null?3:shop.rerollsLeft;
+    var svcMeta={remove:['flame','#F05070','Burn one card for good',
+      fxChip('deck','#d98a94','Deck <b>'+arr(r.deck).length+'→'+Math.max(0,arr(r.deck).length-1)+'</b>')],
+     upgrade:['hammer','#F0D070','Forge one card ★',
+      fxChip('hammer',unUp?'#F0D070':'#b6a38d','<b>1 card ★</b> · '+unUp+' unupgraded')],
+     transform:['star','#B070D0','Random new card',
+      fxChip('star','#B070D0','<b>Random swap</b> · Deck stays '+arr(r.deck).length)],
+     reroll:['moon','#d9c49a','Restock every shelf',
+      fxChip('moon',rerollsLeft?'#d9c49a':'#F05070','Rerolls <b>'+rerollsLeft+'→'+Math.max(0,rerollsLeft-1)+'</b> · next '+(25+(num(r.rerollCount)+1)*15)+' Gold')]};
+    var sm=svcMeta[s.kind]||['star','#F0D070','A curatorial service',''];
+    var blocked=cant||s.sold||(s.kind==='reroll'&&rerollsLeft<=0)||(s.kind==='upgrade'&&!unUp);
+    return '<div class="svc-row'+(cant?' cant':'')+'" style="padding:2px 8px"><span class="svc-disc" style="--sc:'+sm[1]+';width:30px;height:30px;flex:none">'+icon(s.icon||sm[0],sm[1])+'</span>'+
+    '<span class="svc-main"><b>'+esc(s.label||s.kind)+'</b> <small>'+sm[2]+'</small>'+
+    '<span class="svc-tags" style="display:flex;flex-wrap:wrap;gap:3px;font-size:10.5px">'+sm[3]+
+    fxChip('coin',cant?'#F05070':'#F0D070','<b>-'+num(s.price)+' Gold</b> → '+(num(r.gold)-num(s.price))+(cant?' · need '+(num(s.price)-num(r.gold))+' more':''))+'</span></span>'+
     '<span class="price'+(cant?' cant':'')+'">'+icon('coin')+num(s.price)+'</span>'+
-    '<button class="btn sm '+(cant?'':'primary')+'" data-service="'+i+'" '+(cant||s.sold?'disabled':'')+'>'+(s.sold?'Used':'Use')+'</button></div>'}).join('')+
+    '<button class="btn sm '+(blocked?'':'primary')+'" data-service="'+i+'" '+(blocked?'disabled':'')+'>'+(s.sold?'Used':'Use')+'</button></div>'}).join('')+
    '</div></div></div></div></div></div></div>'};
 VIEWS.shopBind=function(){var shop=S().shop||{};
  $all('[data-buy]').forEach(function(b){b.onclick=function(){var p=b.getAttribute('data-buy').split(':');
   confirmBox('Confirm Purchase','Spend Gold to buy this item?',function(){
-   var res=null;try{res=E().buy?E().buy(p[0],+p[1]):null}catch(e){toast(esc(e.message),'coin','#d94d58')}
-   if(res&&res.ok===false)toast(esc(res.reason||'Purchase failed'),'coin','#d94d58');
-   else{snd('coin');toast('Purchase Successful','coin','#f4ce83')}render()})}});
+   var res=null;try{res=E().buy?E().buy(p[0],+p[1]):null}catch(e){toast(esc(e.message),'coin','#F05070')}
+   if(res&&res.ok===false)toast(esc(res.reason||'Purchase failed'),'coin','#F05070');
+   else{snd('coin');toast('Purchase Successful','coin','#F0D070')}render()})}});
  $all('[data-service]').forEach(function(b){b.onclick=function(){
   var services=[{kind:'remove'},{kind:'upgrade'},{kind:'transform'},{kind:'reroll'}];
   var kind=(arr(shop.services)[+b.getAttribute('data-service')]||services[+b.getAttribute('data-service')]||{}).kind;
   function svc(uid){var res=null;try{res=E().shopService?E().shopService(kind,uid):null}catch(e){}
-   if(res&&res.ok===false){toast(esc(res.reason||'Service Failed'),'hammer','#d94d58');return}
-   snd('coin');toast('Service Complete','hammer','#f4ce83');render()}
+   if(res&&res.ok===false){toast(esc(res.reason||'Service Failed'),'hammer','#F05070');return}
+   snd('coin');toast('Service Complete','hammer','#F0D070');render()}
   if(kind==='reroll')svc(null);
   else pickDeckCard(kind==='remove'?'Choose a card to remove':kind==='upgrade'?'Choose a Card to Upgrade':'Choose a card to transform',
    function(inst){svc(inst.uid)},
@@ -1476,30 +1525,68 @@ function pickDeckCard(title,onPick,filter){var r=run();var cards=arr(r.deck).fil
   onPick(cards[+el.getAttribute('data-pick')])}});bindTips(m)}
 VIEWS.camp=function(){var r=run();if(!r)return VIEWS.title();
  var mira=npcByRole(['mira','flame','keeper'],4),bram=npcByRole(['bram','smith','ember'],1);
- var heal=Math.floor(num(r.maxHp)*0.3);
- var opts=[['rest','flame','Rest','Recover '+heal+' HP (30% of max)','#d94d58'],
-  ['smith','hammer','Smith','Have Bram upgrade a card ★','#f4ce83'],
-  ['meditate','moon','Meditate','Gain Block and Energy at the start of your next battle','#d9c49a'],
-  ['purify','star','Purify','Remove a Curse / Status card','#f0e4cc'],
-  ['brew','potion','Brew','Gain a random Potion (if you have an empty slot)','#4d9b73'],
-  ['scout','eye','Scout','Reveal all map nodes ahead','#6fbf8f'],
-  ['study','book','Study','Gain a random premium card','#d98a94']];
+ /* engine campAction('rest'): round(maxHp*0.3*scaling.rest)+restHeal relic bonus;
+    scaling.rest is 0.75 only at Ascension 6+ */
+ var restBonus=0;arr(r.relics).forEach(function(id){var d=relicDefOf(id);
+  if(d&&d.trigger==='restHeal'&&d.params)restBonus+=d.params.heal||d.params.amount||0});
+ var healRaw=Math.round(num(r.maxHp)*0.3*((r.ascension||0)>=6?0.75:1))+restBonus;
+ var healAct=Math.max(0,Math.min(healRaw,num(r.maxHp)-num(r.hp)));
+ var unUp=arr(r.deck).filter(function(x){return !isUp(x)}).length;
+ var curses=arr(r.deck).filter(function(x){var d=cardDefOf(x);return d&&d.type==='curse'}).length;
+ var potUsed=arr(r.potions).filter(Boolean).length,potCap=potionCap(r);
+ var hidden=arr(r.map&&r.map.nodes).filter(function(n){return !n.revealed&&!n.visited}).length;
+ var opts=[
+  ['rest','flame','Rest','Sleep by the last flame and mend your wounds.','#F05070',
+   fxChip('heart',healAct?'#62B879':'#b6a38d','<b>+'+healAct+' HP</b> → '+Math.min(num(r.maxHp),num(r.hp)+healRaw)+'/'+num(r.maxHp)+(healAct<healRaw?' · capped':'')),!healAct],
+  ['smith','hammer','Smith','Bram forges one chosen card into its ★ form.','#F0D070',
+   fxChip('hammer',unUp?'#F0D070':'#F05070','<b>Upgrade 1 card ★</b> · '+unUp+' unupgraded'),!unUp],
+  ['meditate','moon','Meditate','Still your mind under the shattered stars.','#d9c49a',
+   fxChip('shield','#f0e4cc','Next battle <b>+12 Block</b>')+fxChip('sword','#d98a94','<b>+1 Strength</b>')+fxChip('deck','#F09030','<b>Draw +1</b>'),false],
+  ['purify','star','Purify','Burn one Curse card out of your deck.','#f0e4cc',
+   fxChip('skull',curses?'#B070D0':'#F05070',curses?'<b>Remove 1 Curse</b> · '+curses+' in deck':'<b>No Curse in deck</b>'),!curses],
+  ['brew','potion','Brew','Ilyss leaves a flask by the fire — random potion.','#62B879',
+   fxChip('potion',potUsed<potCap?'#62B879':'#F05070',potUsed<potCap?'<b>Gain potion</b> · Slots '+potUsed+'→'+(potUsed+1)+'/'+potCap:'<b>Slots full</b> '+potUsed+'/'+potCap),potUsed>=potCap],
+  ['scout','eye','Scout','Chart every road in this chapter.','#62B879',
+   fxChip('map','#62B879','<b>Reveal map</b> · '+hidden+' nodes hidden'),false],
+  ['study','book','Study','Read the star-charts; a card joins your deck.','#d98a94',
+   fxChip('deck','#d98a94','<b>Gain random card</b> · Deck '+arr(r.deck).length+'→'+(arr(r.deck).length+1)+' · rare odds up'),false]];
  return '<div class="screen">'+topBar(false)+'<div class="shell">'+
   shellHead(t('camp'),'The Keeper of the Last Flame · By Mira\'s Campfire',
-   '<span class="chip">'+icon('heart','#d94d58')+' <b>'+num(r.hp)+'/'+num(r.maxHp)+'</b></span>')+
+   fxChip('flame','#F0D070','<b>Choose 1 action</b> · then press on')+
+   '<span class="chip">'+icon('heart','#F05070')+' <b>'+num(r.hp)+'/'+num(r.maxHp)+'</b></span>')+
   '<div class="npc-stage">'+npcStage(mira,'“The fire still burns. Sit a while. Rest, forge, or simply gaze at the stars — then we journey on.”',r.chapter)+
-  '<div><div class="choice-grid">'+opts.map(function(o){
-   return '<button class="choice" data-camp="'+o[0]+'">'+icon(o[1],o[4])+
-    '<span><h3>'+o[2]+'</h3><p>'+o[3]+'</p></span></button>'}).join('')+'</div>'+
-  '<div class="panel" style="margin-top:10px;display:flex;gap:12px;align-items:center">'+
-   '<div style="width:86px;height:112px;flex:none;border:1px solid var(--bronze);border-radius:8px;overflow:hidden">'+npcFig(bram)+'</div>'+
-   '<div><b class="serif" style="color:var(--gold);font-size:16px">'+esc(bram.name||'Bram Ashforge')+' · '+esc(bram.cn||'Ember Blacksmith')+'</b>'+
-   '<p style="color:#e5d7be;line-height:1.55">A mechanical arm hammers at the star-steel. “Lay the card upon the anvil, child. When the fire is right, it will remember the starlight on its own.” Choose Smith to upgrade cards; compare them before and after in your Deck.</p></div></div>'+
+  '<div style="display:flex;flex-direction:column;gap:10px;min-height:0;height:100%">'+
+  '<div class="choice-grid" style="grid-template-columns:repeat(4,1fr);flex:1;min-height:0">'+opts.map(function(o){
+   return '<button class="choice" data-camp="'+o[0]+'"'+(o[6]?' disabled':'')+
+    ' style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;min-height:0">'+
+    '<span style="position:absolute;right:-24px;bottom:-24px;width:170px;height:170px;opacity:.12;pointer-events:none">'+icon(o[1],o[4])+'</span>'+
+    '<span class="ic" style="width:58px;height:58px">'+icon(o[1],o[4])+'</span>'+
+    '<span><h3 style="font-size:20px">'+o[2]+'</h3><p>'+o[3]+'</p></span>'+
+    '<span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:auto;font-size:11.5px">'+o[5]+'</span></button>'}).join('')+
+   '<div class="panel" style="display:flex;flex-direction:column;justify-content:center;gap:7px;padding:16px;border-color:#B9823F;background:radial-gradient(90% 120% at 50% 0%,rgba(198,154,80,.20),rgba(57,25,35,.94))">'+
+    '<span class="ic" style="width:52px;height:52px">'+icon('flame','#F0D070')+'</span>'+
+    '<b class="serif" style="color:#f0e4cc;font-size:18px">One Night Only</b>'+
+    '<span style="display:flex;flex-wrap:wrap;gap:4px;font-size:11.5px">'+
+    fxChip('heart','#F05070','HP <b>'+num(r.hp)+'/'+num(r.maxHp)+'</b>')+
+    fxChip('deck','#d9c49a','Deck <b>'+arr(r.deck).length+'</b> · ★'+(arr(r.deck).length-unUp))+
+    fxChip('potion','#62B879','Potions <b>'+potUsed+'/'+potCap+'</b>')+
+    fxChip('coin','#F0D070','Gold <b>'+num(r.gold)+'</b>')+'</span></div></div>'+
+  '<div class="panel" style="display:flex;gap:14px;align-items:center;padding:12px 16px">'+
+   '<div style="width:92px;height:118px;flex:none;border:1px solid var(--bronze);border-radius:8px;overflow:hidden">'+npcFig(bram)+'</div>'+
+   '<div style="flex:1;min-width:0"><b class="serif" style="color:var(--gold);font-size:17px">'+esc(bram.name||'Bram Ashforge')+' · '+esc(bram.cn||'Ember Blacksmith')+'</b>'+
+   '<p style="color:#e5d7be;line-height:1.55;margin:4px 0 8px">“Lay the card upon the anvil, child. When the fire is right, it will remember the starlight on its own.”</p>'+
+   '<span style="display:flex;flex-wrap:wrap;gap:4px;font-size:11.5px">'+
+   fxChip('hammer','#F0D070','Smith → <b>pick 1 of '+unUp+' cards</b>')+
+   fxChip('heart','#62B879','Rest → <b>+'+healAct+' HP</b>'+(restBonus?' (incl. +'+restBonus+' relic)':''))+
+   fxChip('moon','#F09030','Meditate → <b>+12 Block · +1 Str · Draw +1</b>')+'</span></div>'+
+   '<span style="flex:1;min-width:220px"><b class="serif" style="color:#f0e4cc">'+esc(charDefOf(r.charId).name||'')+'</b>'+
+   '<span style="display:block;margin-top:5px">'+hpBar(r.hp,r.maxHp,0)+'</span>'+
+   '<span style="display:flex;gap:4px;margin-top:8px">'+arr(r.potions).map(function(p,i){return potionBtn(p,i)}).join('')+'</span></span></div>'+
   '</div></div></div></div>'};
 VIEWS.campBind=function(){$all('[data-camp]').forEach(function(b){b.onclick=function(){
  var k=b.getAttribute('data-camp');
- function done(res){if(res&&res.ok===false){toast(esc(res.reason||'Action failed'),'flame','#d94d58');return}
-  snd('heal');toast('Camp action complete'+(res&&res.text?'：'+esc(res.text):''),'flame','#f4ce83');
+ function done(res){if(res&&res.ok===false){toast(esc(res.reason||'Action failed'),'flame','#F05070');return}
+  snd('heal');toast('Camp action complete'+(res&&res.text?'：'+esc(res.text):''),'flame','#F0D070');
   try{E().leaveRoom&&E().leaveRoom()}catch(e){}go('map')}
  function act(uid){var res=null;try{res=E().campAction?E().campAction(k,uid):null}catch(e){}
   if(!res){try{res=k==='rest'?E().restHeal():k==='smith'?E().smithUpgrade(uid):E().meditate&&E().meditate()}catch(e){}}
@@ -1513,7 +1600,7 @@ VIEWS.event=function(){var r=run(),ev=S().event||{};if(!r)return VIEWS.title();
  var choices=arr(ev.choices&&ev.choices.length?ev.choices:def.choices);
  return '<div class="screen">'+topBar(false)+'<div class="shell">'+
   shellHead(esc(def.name||def.cn||t('event')),esc(def.name||''),
-   '<span class="chip">'+icon('heart','#d94d58')+' <b>'+num(r.hp)+'/'+num(r.maxHp)+'</b></span>'+
+   '<span class="chip">'+icon('heart','#F05070')+' <b>'+num(r.hp)+'/'+num(r.maxHp)+'</b></span>'+
    '<span class="chip">'+icon('coin')+' <b>'+num(r.gold)+'</b></span>')+
   '<div class="npc-stage">'+npcStage(npc,esc(def.desc||def.text||''),r.chapter)+
   '<div style="display:flex;flex-direction:column;gap:10px;min-height:0"><div class="panel" style="flex:1.15;min-height:190px;overflow:hidden;position:relative">'+
@@ -1524,41 +1611,41 @@ VIEWS.event=function(){var r=run(),ev=S().event||{};if(!r)return VIEWS.title();
    '<span class="event-illu-text"><span class="serif">'+esc(def.name||def.cn||'')+'</span>'+
    '<span class="event-illu-desc">'+esc(def.desc||def.text||'')+'</span>'+
    '<span class="log-cats">'+choices.map(function(c,i){
-     return '<span class="chip" style="border-color:#f4ce83">'+icon('star','#f4ce83')+'Option '+(i+1)+' '+esc(c.label||c.cn||'')+'</span>'}).join('')+
+     return '<span class="chip" style="border-color:#F0D070">'+icon('star','#F0D070')+'Option '+(i+1)+' '+esc(c.label||c.cn||'')+'</span>'}).join('')+
    '</span></span></div></div>'+
   (ev.result?'<div class="result-banner"><div style="font-size:16px;line-height:1.6">'+
     esc(typeof ev.result==='string'?ev.result:ev.result.text||'')+'</div></div>'+
     '<div style="text-align:center">'+backToMapBtn()+'</div>'
    :'<div class="event-choices">'+choices.map(function(c,i){
-     var fxMeta={heal:['heart','#6fbf8f','Healing'],gold:['coin','#f4ce83','Gold'],goldRisk:['coin','#d9a84f','Gold Risk'],
-      cardReward:['deck','#d9c49a',' Cards'],relic:['relic','#f2d38a','Relic'],potion:['potion','#4d9b73','Potion'],
-      curse:['skull','#9864bd','Curse'],upgrade:['hammer','#f4ce83','Upgrade'],remove:['flame','#d94d58','Remove'],
-      maxHp:['heart','#d98a94','Max HP'],damage:['sword','#d94d58','Damage Taken'],blessing:['star','#f0e4cc','Blessing']};
-     var chips=arr(c.fx).map(function(f){var m=fxMeta[f.k]||['star','#f0e4cc',f.k];
-      return '<span class="chip" style="border-color:'+m[1]+'">'+icon(m[0],m[1])+m[2]+(f.n?' <b>'+f.n+'</b>':'')+'</span>'}).join('');
-     var firstFx=arr(c.fx)[0],fm=firstFx?fxMeta[firstFx.k]:null;
-     return '<button class="choice event-opt" data-event-choice="'+i+'">'+
-     '<span class="eo-icon" style="color:'+(fm?fm[1]:'#f4ce83')+';border-color:'+(fm?fm[1]:'#f4ce83')+'">'+
-      icon(c.icon||(fm?fm[0]:'star'),fm?fm[1]:'#f4ce83')+'</span>'+
+     var firstFx=arr(c.fx)[0];
+     var fxIcon={heal:'heart',gold:'coin',goldRisk:'coin',cardReward:'deck',relic:'relic',potion:'potion',
+      curse:'skull',upgrade:'hammer',remove:'flame',maxHp:'heart',damage:'sword',blessing:'shield'};
+     var fxColor={heal:'#62B879',gold:'#F0D070',goldRisk:'#D09050',cardReward:'#d9c49a',relic:'#F0B568',
+      potion:'#62B879',curse:'#B070D0',upgrade:'#F0D070',remove:'#d98a94',maxHp:'#d98a94',damage:'#F05070',blessing:'#f0e4cc'};
+     var ik=c.icon||(firstFx&&fxIcon[firstFx.k])||'star',col=(firstFx&&fxColor[firstFx.k])||'#F0D070';
+     var blocked=c.costGold&&num(r.gold)<c.costGold;
+     return '<button class="choice event-opt" data-event-choice="'+i+'"'+(blocked?' disabled':'')+'>'+
+     '<span class="eo-icon" style="color:'+col+';border-color:'+col+'">'+icon(ik,col)+'</span>'+
      '<span class="eo-main"><h3>'+esc(c.label||c.name||c.cn||('Option '+(i+1)))+'</h3><p>'+esc(c.desc||c.text||'')+'</p>'+
-     (chips?'<span class="eo-chips">'+chips+'</span>':'')+'</span>'+
-     '<span class="eo-go">'+icon('arrow','#f4ce83')+'<small>Select</small></span></button>'}).join('')+'</div>')+
+     '<span class="eo-chips" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;align-items:center;margin-top:7px;font-size:11.5px">'+
+     eventFxChips(c,r)+(blocked?fxChip('lock','#F05070','<b>Need '+(c.costGold-num(r.gold))+' more Gold</b>'):'')+'</span></span>'+
+     '<span class="eo-go">'+icon('arrow','#F0D070')+'<small>'+(blocked?'Locked':'Select')+'</small></span></button>'}).join('')+'</div>')+
   '<div class="panel party-strip"><span class="thumb">'+heroFig(r.charId)+'</span>'+
    '<span style="flex:1;min-width:0"><b class="serif" style="color:#f0e4cc">'+esc(charDefOf(r.charId).name||'')+'</b>'+
    '<span style="display:block;margin-top:3px">'+hpBar(r.hp,r.maxHp,0)+'</span></span>'+
    '<span class="log-cats">'+
-    [['coin','Gold',num(r.gold),'#f4ce83'],['deck','Deck',arr(r.deck).length,'#d9c49a'],
-     ['relic','Relic',arr(r.relics).length,'#d9a84f'],['potion','Potion',arr(r.potions).filter(Boolean).length+'/'+potionCap(r),'#4d9b73'],
+    [['coin','Gold',num(r.gold),'#F0D070'],['deck','Deck',arr(r.deck).length,'#d9c49a'],
+     ['relic','Relic',arr(r.relics).length,'#D09050'],['potion','Potion',arr(r.potions).filter(Boolean).length+'/'+potionCap(r),'#62B879'],
      ['room','Room',num(r.floor)+1,'#d98a94']].map(function(x){
      return '<span class="chip" style="border-color:'+x[3]+'">'+icon(x[0],x[3])+x[1]+' <b>'+x[2]+'</b></span>'}).join('')+
    '</span><span style="display:flex;gap:4px">'+arr(r.potions).map(function(p,i){return potionBtn(p,i)}).join('')+'</span></div>'+
   '</div></div></div></div>'};
 VIEWS.eventBind=function(){$all('[data-event-choice]').forEach(function(b){b.onclick=function(){
  var i=+b.getAttribute('data-event-choice');var res=null;
- try{res=E().chooseEvent&&E().chooseEvent(i)}catch(e){toast(esc(e.message),'moon','#d94d58');return}
+ try{res=E().chooseEvent&&E().chooseEvent(i)}catch(e){toast(esc(e.message),'moon','#F05070');return}
  snd('event');
  if(battle()&&!battle().over){go('battle');return}
- if(res&&res.ok===false){toast(esc(res.reason||'Selection failed'),'moon','#d94d58');return}
+ if(res&&res.ok===false){toast(esc(res.reason||'Selection failed'),'moon','#F05070');return}
  if(res&&typeof res==='object'&&res.result&&S().event)S().event.result=res.result;
  else if(typeof res==='string'&&S().event)S().event.result=res;
  if(S().event&&!S().event.result)S().event.result='The threads of fate tremble softly; your choice has taken effect.';
@@ -1645,81 +1732,161 @@ VIEWS.result=function(){var r=run()||{},win=viewArg&&viewArg.win,m=meta(),st=r.s
  '<button class="btn royal" data-act="openHistory">'+icon('scroll')+t('history')+'</button></div>'+
  '</div></div></div>'};
 /* ---------- codex & meta screens ---------- */
-function codexShell(title,sub,left,center,right){return '<div class="screen">'+sceneBg(1,false,1)+
- '<div class="shell">'+shellHead(title,sub,'')+'<div class="codex">'+
+function codexNav(active){var items=[
+ ['cards','deck','Cards',arr(D().cards).length,'#d9c49a'],
+ ['relics','relic','Relics',arr(D().relics).length,'#F0B568'],
+ ['enemies','skull','Enemies',arr(D().enemies).length,'#d98a94'],
+ ['bosses','crown','Bosses',arr(D().bosses).length,'#F05070'],
+ ['npcs','hero','NPCs',arr(D().npcs).length,'#62B879'],
+ ['archive','flame','Heroes',arr(D().chars).length,'#F0D070'],
+ ['atlas','star','Resonances',arr(D().resonances).length,'#f0e4cc']];
+ return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 8px">'+
+  items.map(function(x){var on=active===x[0];
+   return '<button data-codex-nav="'+x[0]+'" style="display:inline-flex;align-items:center;gap:5px;padding:5px 13px;border-radius:999px;cursor:pointer;font-weight:700;font-size:13px;color:'+(on?'#1D140A':'#f0e4cc')+';border:1.5px solid '+x[4]+';background:'+(on?'linear-gradient(180deg,#F0D070,#B9823F)':'linear-gradient(180deg,#492413,#1E1517)')+'">'+
+   icon(x[1],on?'#1E1517':x[4])+x[2]+' <b>'+x[3]+'</b></button>'}).join('')+'</div>'}
+function codexShell(title,sub,left,center,right,active){return '<div class="screen">'+sceneBg(1,false,1)+
+ '<div class="shell">'+shellHead(title,sub,'')+codexNav(active||'')+'<div class="codex">'+
  '<div class="panel filter-col">'+left+'</div>'+
  '<div class="panel scroll" style="padding:10px">'+center+'</div>'+
  '<div class="panel scroll" style="padding:10px">'+right+'</div></div></div></div>'}
 function filterBtns(key,options){return options.map(function(o){
- return '<button class="pick'+((codexFilter[key]||'all')===o[0]?' on':'')+'" data-cfilter="'+key+':'+o[0]+'">'+o[1]+'</button>'}).join('')}
+ return '<button class="pick'+((codexFilter[key]||'all')===o[0]?' on':'')+'" data-cfilter="'+key+':'+o[0]+'">'+o[1]+
+ (o[2]!=null?'<span style="float:right;color:#F0D070;font-weight:700">'+o[2]+'</span>':'')+'</button>'}).join('')}
+function countBy(list,fn){var m={};arr(list).forEach(function(x){var k=fn(x);m[k]=(m[k]||0)+1});return m}
+function showingBar(shown,total,label){var pct=total?Math.round(shown/total*100):0;
+ return '<div style="display:flex;align-items:center;gap:10px;padding:2px 2px 9px">'+
+  fxChip('eye','#F0D070','Showing <b>'+shown+' / '+total+'</b> '+label)+
+  '<span style="flex:1;height:9px;border-radius:5px;background:#1D140A;border:1px solid #492413;overflow:hidden"><i style="display:block;height:100%;width:'+pct+'%;background:linear-gradient(90deg,#7a5410,#F0D070)"></i></span>'+
+  '<b style="color:#F0D070">'+pct+'%</b>'+
+  '<button class="btn sm" data-creset="1">Reset Filters</button></div>'}
 function bindCodexFilters(){$all('[data-cfilter]').forEach(function(b){b.onclick=function(){
- var p=b.getAttribute('data-cfilter').split(':');codexFilter[p[0]]=p[1];render()}})}
+ var p=b.getAttribute('data-cfilter').split(':');codexFilter[p[0]]=p[1];codexSel=null;snd('click');render()}});
+ $all('[data-creset]').forEach(function(b){b.onclick=function(){codexFilter={};codexSel=null;snd('click');render()}});
+ $all('[data-codex-nav]').forEach(function(b){b.onclick=function(){var k=b.getAttribute('data-codex-nav');
+  codexSel=null;snd('click');
+  if(k==='enemies'){codexFilter.tier='all';go('bestiary')}
+  else if(k==='bosses'){codexFilter.tier='boss';go('bestiary')}
+  else go(k)}})}
 VIEWS.cards=function(){var cards=arr(D().cards),m=meta();
  var f=codexFilter;var list=cards.filter(function(c){
   return (!f.cls||f.cls==='all'||c.cls===f.cls)&&(!f.rarity||f.rarity==='all'||c.rarity===f.rarity)&&
+   (!f.type||f.type==='all'||c.type===f.type)&&
    (!f.attr||f.attr==='all'||c.attr===f.attr)&&(!f.q||(c.name+c.cn+(c.text||'')).toLowerCase().indexOf(f.q.toLowerCase())>=0)});
- var sel=byId(cards,codexSel)||list[0];
+ var sel=list.filter(function(c){return c.id===codexSel})[0]||list[0];
+ var byCls=countBy(cards,function(c){return c.cls}),byRar=countBy(cards,function(c){return c.rarity}),
+     byAttr=countBy(cards,function(c){return c.attr}),byType=countBy(cards,function(c){return c.type});
  return codexShell(t('cards'),'Total '+cards.length+' cards · Discovered '+metaSetCount('cardsCollected'),
   panelTitle('deck','Filter by Category')+
   '<input type="text" id="codex-q" placeholder="Search name / effect" value="'+esc(f.q||'')+'">'+
-  '<div class="ptitle" style="margin-top:6px">Class</div>'+filterBtns('cls',[['all','All']].concat(
-    Object.keys(CLS).map(function(k){return[k,CLS[k].cn]})))+
-  '<div class="ptitle" style="margin-top:6px">Rarity</div>'+filterBtns('rarity',[['all','All']].concat(
-    Object.keys(RAR).map(function(k){return[k,RAR[k]]})))+
-  '<div class="ptitle" style="margin-top:6px">Astral Attributes</div>'+filterBtns('attr',[['all','All']].concat(
-    Object.keys(ATTR).map(function(k){return[k,ATTR[k].cn]}))),
-  '<div class="card-grid">'+list.map(function(c){
-   return cardHTML(c,{size:'sm',attrs:'data-codex-card="'+esc(c.id)+'"'})}).join('')+'</div>',
+  '<div class="ptitle" style="margin-top:6px">Class</div>'+filterBtns('cls',[['all','All',cards.length]].concat(
+    Object.keys(CLS).map(function(k){return[k,CLS[k].cn,byCls[k]||0]})))+
+  '<div class="ptitle" style="margin-top:6px">Type</div>'+filterBtns('type',[['all','All',cards.length]].concat(
+    Object.keys(TYPE).filter(function(k){return byType[k]}).map(function(k){return[k,TYPE[k],byType[k]]})))+
+  '<div class="ptitle" style="margin-top:6px">Rarity</div>'+filterBtns('rarity',[['all','All',cards.length]].concat(
+    Object.keys(RAR).map(function(k){return[k,RAR[k],byRar[k]||0]})))+
+  '<div class="ptitle" style="margin-top:6px">Astral Attributes</div>'+filterBtns('attr',[['all','All',cards.length]].concat(
+    Object.keys(ATTR).filter(function(k){return byAttr[k]}).map(function(k){return[k,ATTR[k].cn,byAttr[k]]}))),
+  showingBar(list.length,cards.length,'cards')+
+  (list.length?'<div class="card-grid">'+list.map(function(c){
+   return cardHTML(c,{size:'sm',attrs:'data-codex-card="'+esc(c.id)+'"'})}).join('')+'</div>'
+   :'<div class="panel" style="text-align:center;padding:40px"><b class="serif" style="color:#f0e4cc;font-size:19px">No cards match</b><p style="color:#e5d7be;margin-top:7px">Loosen a filter or reset them all.</p></div>'),
   sel?'<div style="display:flex;flex-direction:column;align-items:center;gap:9px">'+cardHTML(sel,{size:'lg'})+
+   '<span style="display:flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:11px">'+
+   fxChip('hero',(CLS[sel.cls]||{}).c||'#e5d7be','<b>'+esc((CLS[sel.cls]||{}).cn||sel.cls)+'</b>')+
+   fxChip('star','#F0D070','<b>'+esc(RAR[sel.rarity]||sel.rarity)+'</b>')+
+   fxChip('sword','#d98a94','<b>'+esc(TYPE[sel.type]||sel.type)+'</b> · Cost '+num(sel.cost))+'</span>'+
    '<button class="btn sm" data-card-detail="'+esc(sel.id)+'">Upgrade Comparison</button>'+
    '<p style="color:#e5d7be;line-height:1.6;text-align:center"><i>'+esc(sel.flavor||'')+'</i></p>'+
    '<div class="kv" style="width:100%"><span>Collection Status</span><b>'+(((m.stats||{}).cardsCollected||{})[sel.id]?'Discovered':'Undiscovered')+'</b></div>'+
-   '<div class="kv" style="width:100%"><span>Times Used</span><b>'+(((m.cardStats||{})[sel.id]||{}).uses||0)+' times</b></div></div>':'')};
+   '<div class="kv" style="width:100%"><span>Times Used</span><b>'+(((m.cardStats||{})[sel.id]||{}).uses||0)+' times</b></div></div>':'','cards')};
 VIEWS.cardsBind=function(){bindCodexFilters();bindCardDetail(app);
  $all('[data-codex-card]').forEach(function(el){el.onclick=function(){codexSel=el.getAttribute('data-codex-card');render()}});
  var q=document.getElementById('codex-q');if(q)q.oninput=function(){codexFilter.q=q.value;
   var pos=q.selectionStart;render();var nq=document.getElementById('codex-q');
   if(nq){nq.focus();nq.setSelectionRange(pos,pos)}}};
 VIEWS.relics=function(){var relics=arr(D().relics),m=meta();
- var sel=relicDefOf(codexSel)||relics[0];
- var cats={};relics.forEach(function(r){cats[r.cat||r.category||'Special']=1});
+ var byCat=countBy(relics,function(r){return r.cat||r.category||'Special'});
  var list=relics.filter(function(r){return !codexFilter.cat||codexFilter.cat==='all'||(r.cat||r.category)===codexFilter.cat});
+ var sel=list.filter(function(r){return r.id===codexSel})[0]||list[0];
  return codexShell(t('relics'),'Total '+relics.length+' items (incl. starting Relic) · Discovered '+metaSetCount('relicsFound'),
-  panelTitle('relic','Category')+filterBtns('cat',[['all','All']].concat(Object.keys(cats).map(function(k){return[k,k]}))),
-  '<div class="tile-grid">'+list.map(function(r){var seen=((m.stats||{}).relicsFound||{})[r.id];
-   return '<button class="tile'+(sel&&sel.id===r.id?' sel':'')+(seen?'':' locked')+'" data-codex-relic="'+esc(r.id)+'">'+
+  panelTitle('relic','Category')+filterBtns('cat',[['all','All',relics.length]].concat(
+   Object.keys(byCat).map(function(k){return[k,k.charAt(0).toUpperCase()+k.slice(1),byCat[k]]}))),
+  showingBar(list.length,relics.length,'relics')+
+  '<div class="tile-grid" style="grid-template-columns:repeat(7,1fr);height:calc(100% - 46px);align-content:stretch">'+list.map(function(r){var seen=((m.stats||{}).relicsFound||{})[r.id];
+   return '<button class="tile'+(sel&&sel.id===r.id?' sel':'')+(seen?'':' locked')+'" data-codex-relic="'+esc(r.id)+'" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px">'+
    '<div class="big-ic">'+art('relicIcon','',r)+'</div><b>'+esc(r.name||'')+'</b><small>'+esc(r.cn||'')+' · '+esc(r.cat||'')+'</small></button>'}).join('')+'</div>',
   sel?'<div style="text-align:center"><div class="ic" style="width:150px;height:150px;margin:auto">'+art('relicIcon','',sel)+'</div>'+
    '<h3 class="serif" style="font-size:21px;color:#f0e4cc">'+esc(sel.name||'')+'</h3><div style="color:var(--lunar)">'+esc(sel.cn||'')+'</div>'+
    '<p style="line-height:1.65;margin:9px 0">'+esc(sel.desc||'')+'</p><p style="color:var(--mut)"><i>'+esc(sel.flavor||'')+'</i></p>'+
    '<div class="kv"><span>Discovery Status</span><b>'+(((m.stats||{}).relicsFound||{})[sel.id]?'Discovered':'Undiscovered')+'</b></div>'+
-   '<div class="kv"><span>Lifetime Obtained / Triggered</span><b>'+(((m.relicStats||{})[sel.id]||{}).got||0)+' / '+(((m.relicStats||{})[sel.id]||{}).triggers||0)+'</b></div></div>':'')};
+   '<div class="kv"><span>Lifetime Obtained / Triggered</span><b>'+(((m.relicStats||{})[sel.id]||{}).got||0)+' / '+(((m.relicStats||{})[sel.id]||{}).triggers||0)+'</b></div></div>':'','relics')};
 VIEWS.relicsBind=function(){bindCodexFilters();
  $all('[data-codex-relic]').forEach(function(el){el.onclick=function(){codexSel=el.getAttribute('data-codex-relic');render()}})};
-VIEWS.bestiary=function(){var all=arr(D().enemies).concat(arr(D().bosses)),m=meta();
- var sel=byId(all,codexSel)||all[0];
- var list=all.filter(function(e){return !codexFilter.ch||codexFilter.ch==='all'||String(e.chapter)===codexFilter.ch});
- return codexShell(t('bestiary'),'32 enemy types + 8 Bosses · Encountered '+metaSetCount('enemiesSeen'),
-  panelTitle('skull','Chapter')+filterBtns('ch',[['all','All'],['0','Chapter 1'],['1','Chapter Two'],['2','Chapter III'],['3','Chapter 4']]),
-  '<div class="tile-grid">'+list.map(function(e){var seen=((m.stats||{}).enemiesSeen||{})[e.id];
+VIEWS.bestiary=function(){var foes=arr(D().enemies).map(function(e){return Object.assign({},e,{_boss:false})}),
+ bosses=arr(D().bosses).map(function(e){return Object.assign({},e,{_boss:true})}),
+ all=foes.concat(bosses),m=meta();
+ function tierOf(e){return e._boss?'boss':e.tier}
+ var list=all.filter(function(e){
+  return (!codexFilter.ch||codexFilter.ch==='all'||String(e.chapter)===codexFilter.ch)&&
+   (!codexFilter.tier||codexFilter.tier==='all'||tierOf(e)===codexFilter.tier)});
+ var sel=list.filter(function(e){return e.id===codexSel})[0]||list[0];
+ var byCh=countBy(all,function(e){return e.chapter}),byTier=countBy(all,tierOf);
+ return codexShell(t('bestiary'),foes.length+' enemy types + '+bosses.length+' Bosses · Encountered '+metaSetCount('enemiesSeen'),
+  panelTitle('skull','Tier')+filterBtns('tier',[['all','All',all.length],
+   ['normal','Enemies',byTier.normal||0],['elite','Elites',byTier.elite||0],['boss','Bosses',byTier.boss||0]])+
+  '<div class="ptitle" style="margin-top:6px">Chapter</div>'+filterBtns('ch',[['all','All',all.length],
+   ['1','Chapter 1',byCh[1]||0],['2','Chapter 2',byCh[2]||0],['3','Chapter 3',byCh[3]||0],['4','Chapter 4',byCh[4]||0]]),
+  showingBar(list.length,all.length,'foes')+
+  (list.length?'<div class="tile-grid">'+list.map(function(e){var seen=((m.stats||{}).enemiesSeen||{})[e.id];
    return '<button class="tile'+(sel&&sel.id===e.id?' sel':'')+(seen?'':' locked')+'" data-codex-enemy="'+esc(e.id)+'">'+
-   '<div class="big-ic">'+enemyFig(e,e.tier==='boss'||e.boss,1)+'</div><b>'+esc(e.name||'')+'</b><small>'+
-   esc(e.cn||'')+' · '+esc(e.tier||'')+'</small></button>'}).join('')+'</div>',
+   '<div class="big-ic">'+enemyFig(e,e._boss,1)+'</div><b>'+esc(e.name||'')+'</b><small>'+
+   (e._boss?'Boss':esc(e.tier||''))+' · Ch.'+num(e.chapter)+'</small></button>'}).join('')+'</div>'
+   :'<div class="panel" style="text-align:center;padding:40px"><b class="serif" style="color:#f0e4cc;font-size:19px">No foes match</b></div>'),
   sel?'<div><div style="border:1px solid var(--bronze);border-radius:9px;overflow:hidden;background:radial-gradient(85% 90% at 50% 20%,#6b333c,#290f17)">'+
-   enemyFig(sel,sel.tier==='boss'||sel.boss,1)+'</div>'+
+   enemyFig(sel,sel._boss,1)+'</div>'+
    '<h3 class="serif" style="font-size:21px;color:#f0e4cc;margin-top:7px">'+esc(sel.name||'')+' · '+esc(sel.cn||'')+'</h3>'+
-   '<div class="kv"><span>Region</span><b>'+esc(chapterDef(sel.chapter||0).cn||'')+'</b></div>'+
-   '<div class="kv"><span>Health Range</span><b>'+(Array.isArray(sel.hp)?sel.hp.join(' – '):sel.hp||'—')+'</b></div>'+
+   '<span style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;font-size:11px">'+
+   fxChip(sel._boss?'crown':'skull',sel._boss?'#F05070':'#d98a94','<b>'+(sel._boss?'Boss':sel.tier==='elite'?'Elite':'Enemy')+'</b>')+
+   fxChip('heart','#F05070','HP <b>'+(Array.isArray(sel.hp)?sel.hp.join(' – '):sel.hp||'—')+'</b>')+
+   fxChip('map','#d9c49a','<b>Chapter '+num(sel.chapter)+'</b>')+'</span>'+
+   '<div class="kv"><span>Region</span><b>'+esc(chapterDef(num(sel.chapter,1)-1).name||'')+'</b></div>'+
    '<p style="line-height:1.6;margin:7px 0">'+esc(sel.mechanic||sel.desc||'')+'</p>'+
    arr(sel.moves).map(function(mv){return '<div class="mini-row"><span class="ic">'+
-    art('intentIcon','',mv.kind||mv.type||'attack')+'</span><b>'+esc(mv.name||mv.label||'')+'</b><span>'+
-    esc(mv.desc||(mv.dmg?'Damage '+mv.dmg+(mv.hits>1?'×'+mv.hits:''):''))+'</span></div>'}).join('')+
-   '<p style="color:var(--mut)"><i>'+esc(sel.flavor||'')+'</i></p></div>':'')};
+    art('intentIcon','',mv.kind||mv.type||mv.intent||'attack')+'</span><b>'+esc(mv.name||mv.label||'')+'</b><span>'+
+    esc(mv.desc||(mv.dmg?'Damage '+mv.dmg+(mv.hits>1?'×'+mv.hits:''):mv.block?'Block '+mv.block:''))+'</span></div>'}).join('')+
+   (arr(sel.phaseNames).length?'<span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:7px;font-size:11px">'+
+    sel.phaseNames.map(function(pn,i){return fxChip('crown','#F0D070','Phase '+(i+1)+' <b>'+esc(pn)+'</b>')}).join('')+'</span>':'')+
+   '<p style="color:var(--mut)"><i>'+esc(sel.flavor||'')+'</i></p></div>':'',
+  codexFilter.tier==='boss'?'bosses':'enemies')};
 VIEWS.bestiaryBind=function(){bindCodexFilters();
  $all('[data-codex-enemy]').forEach(function(el){el.onclick=function(){codexSel=el.getAttribute('data-codex-enemy');render()}})};
+function npcGroup(n){return /Event/.test(n.where||'')?'Events':(n.where||'Elsewhere')}
+VIEWS.npcs=function(){var npcs=arr(D().npcs);
+ var byG=countBy(npcs,npcGroup);
+ var list=npcs.filter(function(n){return !codexFilter.where||codexFilter.where==='all'||npcGroup(n)===codexFilter.where});
+ var sel=list.filter(function(n){return n.id===codexSel})[0]||list[0];
+ return codexShell('NPC Codex',npcs.length+' souls of the Shattered Heavens · Where to find them',
+  panelTitle('hero','Where')+filterBtns('where',[['all','All',npcs.length]].concat(
+   Object.keys(byG).map(function(k){return[k,k,byG[k]]}))),
+  showingBar(list.length,npcs.length,'NPCs')+
+  '<div class="tile-grid" style="grid-template-columns:repeat(6,1fr);height:calc(100% - 46px);align-content:stretch">'+list.map(function(n){
+   return '<button class="tile'+(sel&&sel.id===n.id?' sel':'')+'" data-codex-npc="'+esc(n.id)+'" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px">'+
+   '<div class="big-ic" style="width:165px;height:215px">'+npcFig(n)+'</div><b>'+esc(n.name||'')+'</b><small>'+
+   esc(n.cn||'')+' · '+esc(npcGroup(n))+'</small></button>'}).join('')+'</div>',
+  sel?'<div><div style="border:1px solid var(--bronze);border-radius:9px;overflow:hidden;background:radial-gradient(85% 90% at 50% 20%,#492413,#1D140A)">'+
+   '<div style="height:300px;display:flex;align-items:flex-end;justify-content:center">'+npcFig(sel)+'</div></div>'+
+   '<h3 class="serif" style="font-size:21px;color:#f0e4cc;margin-top:7px">'+esc(sel.name||'')+' · '+esc(sel.cn||'')+'</h3>'+
+   '<span style="display:flex;flex-wrap:wrap;gap:4px;margin:6px 0;font-size:11px">'+
+   fxChip('map','#62B879','<b>'+esc(sel.where||'')+'</b>')+fxChip('star','#F0D070','<b>'+esc(sel.role||'')+'</b>')+'</span>'+
+   '<p style="line-height:1.65;margin:7px 0">'+esc(sel.desc||'')+'</p>'+
+   arr(sel.dialogue).map(function(d){return '<p style="color:#e5d7be;line-height:1.55;margin:6px 0;padding-left:10px;border-left:3px solid #B9823F"><i>“'+esc(d)+'”</i></p>'}).join('')+
+   '</div>':'','npcs')};
+VIEWS.npcsBind=function(){bindCodexFilters();
+ $all('[data-codex-npc]').forEach(function(el){el.onclick=function(){codexSel=el.getAttribute('data-codex-npc');render()}})};
 VIEWS.atlas=function(){var res=arr(D().resonances),m=meta();
  return '<div class="screen">'+sceneBg(3,false,1)+'<div class="shell">'+
   shellHead(t('atlas'),'16 Constellation Resonances · Exact order takes priority · Wild is chosen by the player','')+
+  codexNav('atlas')+
   '<div class="scroll"><div class="grid cols4">'+res.map(function(r){var seen=((m.stats||{}).resonanceTypes||{})[r.id];
    return '<div class="panel" style="'+(seen?'border-color:#f4ce83':'opacity:.88')+'">'+
    '<div style="display:flex;justify-content:center;gap:5px;padding:5px 0">'+
@@ -1729,6 +1896,7 @@ VIEWS.atlas=function(){var res=arr(D().resonances),m=meta();
    '<div style="text-align:center;color:var(--lunar);font-size:12px">'+esc(r.cn||'')+(seen?' · Triggered':'')+'</div>'+
    '<p style="text-align:center;font-size:12.5px;line-height:1.5;margin-top:4px">'+esc(r.desc||r.text||'')+'</p></div>'}).join('')+
   '</div></div></div></div>'};
+VIEWS.atlasBind=function(){bindCodexFilters()};
 VIEWS.archive=function(){var chars=arr(D().chars),m=meta();
  var sel=charDefOf(codexSel||(chars[0]&&chars[0].id));
  return codexShell(t('archive'),'Four Starbinders · Unique portraits / Decks / clear records',
@@ -1745,31 +1913,49 @@ VIEWS.archive=function(){var chars=arr(D().chars),m=meta();
   '<div class="kv"><span>Passive</span><b style="max-width:64%;text-align:right">'+esc(sel.passive||'')+'</b></div>'+
   '<div class="kv"><span>Clears / Attempts</span><b>'+(((m.charStats||{})[sel.id]||{}).wins||0)+' / '+(((m.charStats||{})[sel.id]||{}).runs||0)+'</b></div>'+
   '<div style="margin-top:8px">'+panelTitle('flame','Recommended Build')+
-  arr(sel.builds).map(function(b){return '<span class="chip" style="border-color:#9864bd;margin:2px">'+esc(b)+'</span>'}).join('')+'</div>')};
-VIEWS.archiveBind=function(){$all('[data-codex-char]').forEach(function(el){
+  arr(sel.builds).map(function(b){return '<span class="chip" style="border-color:#9864bd;margin:2px">'+esc(b)+'</span>'}).join('')+'</div>','archive')};
+VIEWS.archiveBind=function(){bindCodexFilters();$all('[data-codex-char]').forEach(function(el){
  el.onclick=function(){codexSel=el.getAttribute('data-codex-char');render()}})};
+var achFilter='all';
 VIEWS.ach=function(){var list=arr(D().achievements),m=meta();
- var done=list.filter(function(a){return (m.achievements||{})[a.id]}).length;
+ var rows=list.map(function(a){var st=(m.achievements||{})[a.id];var ap=null;
+  try{ap=E().achievementProgress&&E().achievementProgress(a)}catch(e){}
+  var goal=Math.max(1,ap?num(ap.target!=null?ap.target:ap.goal,1):(a.n||a.goal||1));
+  var prog=ap?num(ap.value!=null?ap.value:ap.progress):0;
+  if(st)prog=Math.max(prog,goal);
+  var pct=Math.min(100,Math.round(prog/goal*100));
+  return {a:a,st:st,prog:Math.min(prog,goal),goal:goal,pct:pct}});
+ var done=rows.filter(function(x){return x.st}).length;
+ var inProg=rows.filter(function(x){return !x.st&&x.prog>0}).length;
  var achPct=list.length?Math.round(done/list.length*100):0;
+ var nearest=rows.filter(function(x){return !x.st}).sort(function(x,y){return y.pct-x.pct})[0];
+ var shown=rows.filter(function(x){return achFilter==='all'||(achFilter==='done'&&x.st)||
+  (achFilter==='prog'&&!x.st&&x.prog>0)||(achFilter==='locked'&&!x.st&&!x.prog)});
+ function fchip(k,label,count,color){var on=achFilter===k;
+  return '<button data-ach-filter="'+k+'" style="display:inline-flex;align-items:center;gap:5px;padding:5px 13px;border-radius:999px;cursor:pointer;font-weight:700;font-size:13px;color:'+(on?'#1D140A':'#f0e4cc')+';border:1.5px solid '+color+';background:'+(on?'linear-gradient(180deg,#F0D070,#B9823F)':'linear-gradient(180deg,#492413,#1E1517)')+'">'+label+' <b>'+count+'</b></button>'}
  return '<div class="screen">'+sceneBg(0,false,1)+'<div class="shell">'+
   shellHead(t('ach'),'Unlocked '+done+' / '+list.length+' · Truly saved locally','')+
-  '<div class="ach-head panel">'+icon('trophy','#f4ce83')+
-   '<div class="ach-head-main"><b>Achievements Overview '+done+' / '+list.length+'</b>'+
-   '<div class="bar xp"><i style="width:'+achPct+'%"></i><span>'+achPct+'%</span></div></div>'+
-   '<span class="chip" style="border-color:#f4ce83">'+icon('check','#6fbf8f')+'Unlocked <b>'+done+'</b></span>'+
-   '<span class="chip" style="border-color:#a08b74">'+icon('lock','#b6a38d')+'Locked <b>'+(list.length-done)+'</b></span>'+
-   '<span class="chip" style="border-color:#d9c49a">'+icon('scroll','#d9c49a')+'Scroll below to view all '+list.length+' </span></div>'+
-  '<div class="scroll ach-scroll"><div class="ach-grid ach40">'+list.map(function(a){
-   var st=(m.achievements||{})[a.id];var ap=null;
-   try{ap=E().achievementProgress&&E().achievementProgress(a)}catch(e){}
-   var prog=ap?num(ap.value!=null?ap.value:ap.progress):(st?1:0);
-   var goal=ap?num(ap.goal!=null?ap.goal:ap.target,1):(a.goal||a.max||(a.cond&&a.cond.n)||1);
-   return '<div class="ach'+(st?' done':'')+'">'+achIcon(a,!!st)+
-   '<div style="flex:1"><b class="serif" style="color:#f0e4cc">'+esc(a.name||'')+' '+esc(a.cn||'')+'</b>'+
+  '<div class="ach-head panel">'+icon('trophy','#F0D070')+
+   '<div class="ach-head-main"><b>Achievements Overview '+done+' / '+list.length+' · '+achPct+'%</b>'+
+   '<div class="bar xp"><i style="width:'+achPct+'%;background:linear-gradient(90deg,#7a5410,#F0D070 60%,#F0D070)"></i><span>'+done+' / '+list.length+' · '+achPct+'%</span></div></div>'+
+   fchip('all','All',list.length,'#d9c49a')+fchip('done','Unlocked',done,'#F0D070')+
+   fchip('prog','In Progress',inProg,'#62B879')+fchip('locked','Not Started',list.length-done-inProg,'#a08b74')+
+   (nearest?fxChip('target','#62B879','Closest: <b>'+esc(nearest.a.name||'')+'</b> '+nearest.prog+'/'+nearest.goal+' · '+nearest.pct+'%'):'')+'</div>'+
+  '<div class="scroll ach-scroll"><div class="ach-grid ach40">'+shown.map(function(x){var a=x.a,st=x.st;
+   var date=st?String((typeof st==='object'&&st.at)||st).slice(0,10):'';
+   return '<div class="ach'+(st?' done':'')+'"'+(st?' style="border-color:#F0D070;background:linear-gradient(180deg,rgba(122,84,16,.38),rgba(57,25,35,.94));box-shadow:0 0 16px rgba(244,206,131,.35)"':'')+'>'+achIcon(a,!!st)+
+   '<div style="flex:1;min-width:0"><b class="serif" style="color:'+(st?'#F0D070':'#f0e4cc')+'">'+esc(a.name||'')+(a.cn&&a.cn!==a.name?' · '+esc(a.cn):'')+'</b>'+
    '<div style="font-size:12px;color:#e5d7be;line-height:1.45">'+esc(a.desc||'')+'</div>'+
-   '<div class="bar xp" style="margin-top:4px"><i style="width:'+Math.min(100,prog/goal*100)+'%"></i><span>'+
-   Math.min(prog,goal)+' / '+goal+(st?' · '+esc(String((typeof st==='object'&&st.at)||st).slice(0,10)):'')+'</span></div></div></div>'}).join('')+
+   '<div class="bar xp" style="margin-top:5px;height:14px"><i style="width:'+x.pct+'%;background:'+
+    (st?'linear-gradient(90deg,#B9823F,#F0D070 55%,#F0D070)':'linear-gradient(90deg,#492413,#B9823F)')+'"></i><span>'+
+   x.prog+' / '+x.goal+' · '+x.pct+'%</span></div>'+
+   '<span style="display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;font-size:10.5px">'+
+   (st?fxChip('check','#F0D070','<b>UNLOCKED</b>'+(date?' · '+esc(date):''))
+      :fxChip('lock','#b6a38d','<b>'+(x.goal-x.prog)+' to go</b>'))+
+   fxChip('trophy',st?'#F0D070':'#a08b74','Goal <b>'+x.goal+'</b>')+'</span></div></div>'}).join('')+
   '</div></div></div></div>'};
+VIEWS.achBind=function(){$all('[data-ach-filter]').forEach(function(b){b.onclick=function(){
+ achFilter=b.getAttribute('data-ach-filter');snd('click');render()}})};
 VIEWS.history=function(){var m=meta(),rows=arr(m.history);
  return '<div class="screen">'+sceneBg(1,false,1)+'<div class="shell">'+
   shellHead(t('history'),'Local Records · Total: '+rows.length+' runs','')+
@@ -1884,23 +2070,68 @@ VIEWS.howtoBind=function(){
  $all('[data-tutnav]').forEach(function(b){b.onclick=function(){
   tutStep=Math.max(0,Math.min(5,tutStep+(b.getAttribute('data-tutnav')==='next'?1:-1)));snd('click');render()}})};
 VIEWS.daily=function(){var seed=null;try{seed=E().dailySeed&&E().dailySeed()}catch(e){}
- var m=meta();var chars=arr(D().chars);
+ var m=meta(),ms=metaStats();var chars=arr(D().chars);
  var today=new Date();var dayIdx=(today.getFullYear()*372+today.getMonth()*31+today.getDate())%Math.max(1,chars.length);
  var fixed=chars[dayIdx]||{};
+ var diff=arr(D().difficulties)[1]||{name:'Standard',hpMul:1,dmgMul:1,goldMul:1};
+ var best=(ms&&ms.dailyBest)||(m.dailyBest&&m.dailyBest.score)||0;
+ var seedStr=String(seed==null?'—':seed);
+ var dateStr=today.toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+ var midnight=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1);
+ var minsLeft=Math.max(0,Math.round((midnight-today)/60000));
+ var starter=relicDefOf(fixed.relicId);
+ var tmr=new Date(today.getFullYear(),today.getMonth(),today.getDate()+1);
+ var tmrChar=chars[(tmr.getFullYear()*372+tmr.getMonth()*31+tmr.getDate())%Math.max(1,chars.length)]||{};
+ function badge(ic,color,label,value){return '<div class="panel" style="flex:1;min-width:0;text-align:center;padding:12px 8px;border-color:'+color+'">'+
+  '<span class="ic" style="width:46px;height:46px;display:block;margin:auto">'+icon(ic,color)+'</span>'+
+  '<div style="font-size:10.5px;letter-spacing:.16em;color:#b6a38d;margin-top:4px">'+label+'</div>'+
+  '<b class="serif" style="color:#f0e4cc;font-size:16px;line-height:1.25;display:block">'+value+'</b></div>'}
  return '<div class="screen">'+sceneBg(1,false,1)+'<div class="shell">'+
-  shellHead(t('daily'),'Local date Seed · No online leaderboard · Local best records','')+
+  shellHead(t('daily'),'One seed a day · Same map for every Starbinder · Local best score',
+   fxChip('clock','#F0D070','Resets in <b>'+Math.floor(minsLeft/60)+'h '+(minsLeft%60)+'m</b>'))+
   '<div class="npc-stage"><div class="npc-portrait">'+sceneBg(1,false,1)+
-   '<div class="fig">'+heroFig(fixed.id)+'</div><div class="npc-speech"><b>Today\'s fixed class: '+esc(fixed.cn||'')+
-   '</b><br>Seed '+esc(String(seed==null?'—':seed))+' · Every player faces the same map today.</div></div>'+
-  '<div><div class="choice-grid" style="grid-template-columns:1fr">'+
-   [['sun','Fixed Seed','Generated from the local date: '+esc(String(seed==null?'—':seed))],
-    ['hero','Fixed Class',(fixed.name||'')+' · '+(fixed.cn||'')],
-    ['trophy','Local Best','Best Score '+esc(String((m.dailyBest||{}).score||'None Yet'))+'(Local records only)'],
-    ['star','Special Rules','Constellation Resonance damage and Block +2; Elite rooms appear more often.']].map(function(x){
-     return '<div class="choice" style="cursor:default">'+icon(x[0],'#f4ce83')+
-     '<span><h3>'+x[1]+'</h3><p>'+x[2]+'</p></span></div>'}).join('')+'</div>'+
-   '<div style="text-align:center;margin-top:14px"><button class="btn primary" data-act="startDaily" style="padding:13px 34px">'+
-   icon('sun')+'Start Today\'s Challenge</button></div></div></div></div></div>'};
+   '<div class="fig">'+heroFig(fixed.id)+'</div><div class="npc-speech"><b>Today\'s fixed class: '+esc(fixed.name||'')+
+   '</b><br>'+esc(fixed.title||fixed.role||'')+'<br>Seed '+esc(seedStr)+' · '+esc(dateStr)+'.</div></div>'+
+  '<div style="display:flex;flex-direction:column;gap:10px;min-height:0;height:100%">'+
+   '<div class="panel" style="text-align:center;padding:16px 14px 13px;border-color:#B9823F;background:radial-gradient(85% 130% at 50% 0%,rgba(198,154,80,.26),rgba(57,25,35,.95))">'+
+    '<div style="font-size:11px;letter-spacing:.34em;color:#B9823F">TODAY\'S SEED · '+esc(dateStr.toUpperCase())+'</div>'+
+    '<div style="display:flex;justify-content:center;gap:7px;margin:10px 0 8px">'+seedStr.split('').map(function(d){
+      return '<span class="serif" style="width:52px;height:66px;display:flex;align-items:center;justify-content:center;font-size:40px;font-weight:700;color:#F0D070;background:linear-gradient(180deg,#492413,#1D140A);border:1.5px solid #B9823F;border-radius:9px;box-shadow:0 6px 16px rgba(0,0,0,.5)">'+esc(d)+'</span>'}).join('')+'</div>'+
+    '<span style="display:inline-flex;flex-wrap:wrap;gap:4px;justify-content:center;font-size:11.5px">'+
+    fxChip('sun','#F0D070','Seed <b>'+esc(seedStr)+'</b> = local date')+
+    fxChip('map','#d9c49a','<b>Same map</b> for everyone today')+
+    fxChip('lock','#b6a38d','Class & seed <b>locked</b>')+'</span></div>'+
+   '<div style="display:flex;gap:10px">'+
+    badge('hero',(CLS[fixed.id]||{}).c||'#F0D070','FIXED CLASS',esc(fixed.name||'—'))+
+    badge('skull','#d98a94','DIFFICULTY',esc(diff.name||'Standard')+' · Asc. 0')+
+    badge('heart','#F05070','STARTING HP',num(fixed.hp)+' HP · '+num(fixed.energy,3)+' Energy')+
+    badge('trophy','#F0D070','LOCAL BEST',best?best+' pts':'No score yet')+'</div>'+
+   '<div class="panel" style="padding:12px 14px">'+panelTitle('scroll','The Run You Get','#d9c49a')+
+    '<span style="display:flex;flex-wrap:wrap;gap:5px;font-size:12px">'+
+    fxChip('deck','#d9c49a','Starter deck <b>'+arr(fixed.deck).length+' cards</b>')+
+    fxChip('relic','#F0B568','Starter relic <b>'+esc(starter?starter.name:'—')+'</b>')+
+    fxChip('coin','#F0D070','Starting gold <b>99</b>')+
+    fxChip('skull','#d98a94','Enemy HP <b>×'+num(diff.hpMul,1)+'</b> · DMG <b>×'+num(diff.dmgMul,1)+'</b>')+
+    fxChip('star','#f0e4cc','Passive: <b>'+esc(fixed.passive||'')+'</b>')+'</span></div>'+
+   '<div class="panel" style="padding:12px 14px">'+panelTitle('trophy','Reward — Score Chase','#F0D070')+
+    '<span style="display:flex;flex-wrap:wrap;gap:5px;font-size:12px">'+
+    fxChip('room','#d98a94','Floor <b>×100</b>')+fxChip('sword','#F05070','Wins <b>×150</b>')+
+    fxChip('flame','#d98a94','Elites <b>×300</b>')+fxChip('crown','#F0D070','Bosses <b>×800</b>')+
+    fxChip('star','#f0e4cc','Resonances <b>×25</b>')+fxChip('deck','#d9c49a','Deck <b>×10</b>')+
+    fxChip('sun','#F0D070','Clear <b>+3000</b> + HP <b>×10</b>')+
+    fxChip('check','#62B879','Best score <b>saved locally</b>')+'</span>'+
+    '<p style="color:#e5d7be;font-size:12.5px;line-height:1.5;margin-top:8px">No special modifiers — a clean Standard run on today\'s seed. Beat your local best of <b style="color:#F0D070">'+(best||0)+' pts</b>; tomorrow brings a new seed and a new fixed class.</p></div>'+
+   '<div class="panel" style="flex:1;padding:12px 14px;display:flex;flex-direction:column">'+panelTitle('hero','Class Rotation','#62B879')+
+    '<div style="display:flex;gap:10px;flex:1;min-height:0">'+chars.map(function(c){var isToday=c.id===fixed.id,isTmr=c.id===tmrChar.id;
+     return '<div style="flex:1;min-width:0;text-align:center;border:1.5px solid '+(isToday?'#F0D070':'#492413')+';border-radius:9px;padding:8px 4px;background:'+(isToday?'radial-gradient(90% 110% at 50% 0%,rgba(198,154,80,.30),rgba(57,25,35,.95))':'rgba(33,18,24,.55)')+';opacity:'+(isToday?1:.72)+'">'+
+     '<div style="height:124px;display:flex;align-items:flex-start;justify-content:center;overflow:hidden"><span style="width:98px;flex:none">'+heroFig(c.id)+'</span></div>'+
+     '<b class="serif" style="color:'+(isToday?'#F0D070':'#f0e4cc')+';font-size:14px;display:block;line-height:1.2">'+esc(c.name||'')+'</b>'+
+     '<span style="display:inline-flex;gap:3px;margin-top:4px;font-size:10px">'+
+     (isToday?fxChip('sun','#F0D070','<b>TODAY</b>'):isTmr?fxChip('moon','#d9c49a','<b>TOMORROW</b>'):fxChip('clock','#a08b74','In rotation'))+
+     fxChip('heart','#F05070','<b>'+num(c.hp)+' HP</b>')+'</span></div>'}).join('')+'</div></div>'+
+   '<div style="text-align:center"><button class="btn primary" data-act="startDaily" style="padding:15px 44px;font-size:17px">'+
+   icon('sun')+'Start Today\'s Challenge · '+esc(seedStr)+'</button></div>'+
+  '</div></div></div></div>'};
 VIEWS.custom=function(){var chars=arr(D().chars),diffs=arr(D().difficulties);
  if(!customOpts.charId&&chars[0])customOpts={charId:chars[0].id,seed:'',difficulty:1,energyBonus:0,eventRate:1,eliteRate:1,ascension:0};
  return '<div class="screen">'+sceneBg(2,false,1)+'<div class="shell">'+
@@ -2029,7 +2260,7 @@ function handleAct(act,el){var r=run(),b=battle();snd('click');
   case 'startDaily':{var seed=null;try{seed=E().dailySeed&&E().dailySeed()}catch(e){}
    var chars=arr(D().chars);var today=new Date();
    var fixed=chars[(today.getFullYear()*372+today.getMonth()*31+today.getDate())%Math.max(1,chars.length)];
-   startRunWith({charId:fixed&&fixed.id,seed:seed,daily:true,difficulty:1});break}
+   startRunWith({charId:fixed&&fixed.id,seed:seed,mode:'daily',difficulty:1,ascension:0});break}
   case 'startCustom':customOpts.seed=($('#custom-seed')||{}).value||'';
    customOpts.energyBonus=+(($('#custom-energy')||{}).value||0);
    customOpts.eventRate=+(($('#custom-event')||{}).value||1);
@@ -2165,7 +2396,8 @@ function init(){try{E().init&&E().init()}catch(e){}
   try{E().shotSetup&&E().shotSetup(shot==='maptut'?'map':shot,seed,
    {growth:isFinite(growth)?growth:0,relics:isFinite(shotRelics)?shotRelics:0})}catch(e){}
   var map={title:'title',battle:'battle',map:'map',maptut:'map',char:'char',shop:'shop',event:'event',boss:'battle',
-   resonance:'battle',camp:'camp',reward:'reward',codex:'cards',cards:'cards',achievements:'ach',ach:'ach'};
+   resonance:'battle',camp:'camp',reward:'reward',codex:'cards',cards:'cards',achievements:'ach',ach:'ach',
+   daily:'daily',relics:'relics',bestiary:'bestiary',npcs:'npcs',archive:'archive',atlas:'atlas',shop2:'shop'};
   /* round6 freeze frames: ?shot=resonance&reso=<id> swaps the held FX
      before first render so only one silhouette shows */
   var resoId=q.get('reso');

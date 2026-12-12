@@ -1824,7 +1824,7 @@ break;
 }
 case 'cardReward': { var id = f.id || rollRewardCards(1, f.bonus || 1)[0]; if (id) { addCardToDeck(id); out.push('Gained a card');} break;}
 case 'relic': { var rid = f.id || randomRelicId(!!f.boss); if (rid && gainRelic(rid)) out.push('Gained a relic'); else { gainGold(50); out.push('Relic converted into 50 gold');} break;}
-case 'potion': { var pid = f.id || randomPotionId(); if (pid && gainPotion(pid)) out.push('Gained a potion'); else out.push('Potion slots full'); break;}
+case 'potion': { var pn = Math.max(1, f.n || 1), pg = 0; for (var pi = 0; pi < pn; pi++) { var pid = f.id || randomPotionId(); if (pid && gainPotion(pid)) pg++; } out.push(pg ? ('Gained ' + pg + (pg > 1 ? ' potions' : ' potion')) : 'Potion slots full'); break;}
 case 'curse': { var cid = f.id || curseCardId(); if (cid) { addCardToDeck(cid); triggerRelics('curseGained', {}); out.push('Cursed: added to your deck');} break;}
 case 'upgrade': {
 var cands = r.deck.filter(function (c) { return!c.up;});
