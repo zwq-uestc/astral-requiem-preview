@@ -6493,3 +6493,222 @@ button.hud:hover{border-color:#c69a50!important;filter:brightness(1.18)}
 .buildbox .donut>div small{font-size:8px!important}
 .endturn,.turnbox .endturn,.btn.primary.endturn{
  background:linear-gradient(180deg,#c97a14,#a85a06 52%,#7a4203)!important}
+
+/* ===== R50: palette blocks + light effects vs reference (v61 check) =====
+   v61 residuals: panel/capsule frames read bright gold and a touch
+   thick vs the reference antique-bronze hairline; card art still
+   cream-pale where the reference is warm amber-brown on deep
+   chocolate; end-turn flat where the reference glows amber; stage
+   window/candle glow was suppressed by R39 (single top wash,
+   opacity .55 !important) and v28 (mix-blend normal). Colour and
+   light only: no box sizes, flex, or font sizes changed. All new
+   animation is opacity/transform only. */
+
+/* --- 1. frames: antique-bronze thin edge everywhere --- */
+.bmid>.bcol:first-child .panel,.bmid>.bcol:last-child .panel,.bcol .panel{
+ border:1px solid #8a6535!important;border-radius:7px;
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.7),inset 0 1px 0 rgba(244,214,160,.20),
+  inset 0 -12px 20px rgba(0,0,0,.45),0 4px 12px rgba(0,0,0,.55)!important}
+.stage{border:1.5px solid #8a6535!important;
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.7),inset 0 1px 0 rgba(244,214,160,.22),
+  inset 0 0 55px rgba(0,0,0,.45),0 6px 20px rgba(0,0,0,.6)!important}
+.bbottom .constellation,.hand-side,.bbottom .energy-orb,.pile,
+.turnbox .potion-slot.belt,.hand-zone{
+ border:1px solid #8a6535!important;
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.6),inset 0 1px 0 rgba(244,214,160,.18),
+  inset 0 -12px 20px rgba(0,0,0,.45),0 4px 12px rgba(0,0,0,.5)!important}
+.bcol .ptitle{border-bottom:1px solid rgba(138,101,53,.55)!important}
+
+/* --- 2. left column green-black, right column green-black;
+   intent/constellation keep plum-black (reference right top) --- */
+.bmid>.bcol:first-child .panel{
+ background:radial-gradient(120% 55% at 18% 0%,rgba(44,96,60,.22),transparent 58%),
+  linear-gradient(168deg,#0d1810,#09120c 55%,#050c07)!important}
+.bmid>.bcol:first-child .profile{
+ background:radial-gradient(110% 60% at 18% 0%,rgba(52,108,68,.24),transparent 60%),
+  linear-gradient(168deg,#0f1e13,#0a140d 55%,#060e08)!important}
+.bmid>.bcol:first-child .buildbox{
+ background:radial-gradient(120% 55% at 18% 0%,rgba(42,66,84,.16),transparent 58%),
+  linear-gradient(168deg,#0b1313,#07100d 55%,#040a08)!important}
+.bmid>.bcol:first-child .chronbox{
+ background:radial-gradient(120% 55% at 18% 0%,rgba(44,96,60,.18),transparent 58%),
+  linear-gradient(168deg,#09160f,#061108 55%,#030b05)!important}
+.bmid>.bcol:last-child .panel{
+ background:radial-gradient(120% 55% at 82% 0%,rgba(44,96,60,.18),transparent 58%),
+  linear-gradient(168deg,#0c1610,#08110b 55%,#050c07)!important}
+.bmid>.bcol:last-child .intentbox,.bmid>.bcol:last-child .resobox{
+ background:radial-gradient(120% 55% at 82% 0%,rgba(102,48,94,.17),transparent 58%),
+  linear-gradient(168deg,#171019,#0f0a13 55%,#09060d)!important}
+
+/* --- 3. top bar: plum-black capsules, bronze hairline, ivory values --- */
+.topbar{background:linear-gradient(180deg,#151013,#0c080a 72%,#080607)!important;
+ border-bottom:1px solid #8a6535!important;
+ box-shadow:inset 0 1px 0 rgba(244,214,160,.12),0 3px 12px rgba(0,0,0,.6)}
+.hud,.topbar .hud,.topbar .hud:nth-child(even),.topbar .top-fill .hud:nth-child(odd){
+ background:radial-gradient(120% 90% at 50% 0%,rgba(120,70,110,.14),transparent 60%),
+  linear-gradient(180deg,#282028,#1a1419 55%,#120d12)!important;
+ border:1px solid #8a6535!important;border-radius:11px;color:#f0e4cc!important;
+ box-shadow:inset 0 1px 0 rgba(255,235,200,.18),inset 0 -6px 10px rgba(0,0,0,.45),
+  0 2px 6px rgba(0,0,0,.5)!important}
+.topbar .hud .val{color:#f6ecd2!important}
+.topbar .hud b{color:#e8c87a!important;text-shadow:0 1px 2px #000}
+.topbar .hud.hp b{color:#ff9aa4!important}.topbar .hud.gold b{color:#ffd98a!important}
+.topbar .hud .lab{color:#a98f63!important}
+.topbar .hud .ic{filter:saturate(1.4) brightness(1.06)
+ drop-shadow(0 0 3px rgba(244,206,131,.4))!important}
+button.hud:hover{border-color:#c69a50!important;filter:brightness(1.18)}
+
+/* --- 4. hand cards: deep chocolate body, warm-gold art --- */
+.hand .card,.card{background:linear-gradient(165deg,#381c0b,#221004 55%,#150903)!important;
+ border:1.5px solid #a97c34!important;
+ box-shadow:0 8px 18px rgba(0,0,0,.65),inset 0 0 0 1px rgba(255,235,200,.24),
+  inset 0 1px 0 rgba(255,240,200,.38)}
+.card .inner{background:linear-gradient(180deg,#281407,#190c03 72%)!important;
+ border:1px solid rgba(190,150,85,.5)!important}
+.card .chead,.card[class*="attr-"] .chead,.card[class*="type-"] .chead{
+ background:linear-gradient(180deg,#2c1709,#1b0d03)!important;
+ border-bottom:1px solid rgba(169,124,52,.7)!important;color:#f6ecd2!important}
+.card .art{background:#2e1205!important;
+ border-top:1px solid #a97c34!important;border-bottom:1px solid #a97c34!important}
+.card .art img,.card .art-img{
+ filter:brightness(.90) saturate(1.58) contrast(1.16) sepia(.40) hue-rotate(-9deg)!important}
+.card .art svg{
+ filter:brightness(.92) saturate(1.5) contrast(1.12) sepia(.30) hue-rotate(-6deg)!important}
+/* warm amber wash over the art so cream grounds read fired-clay gold,
+   as in the reference; astral art keeps its violet night instead */
+.card .art::after{content:"";position:absolute;inset:0;z-index:2;pointer-events:none;
+ background:radial-gradient(90% 80% at 50% 30%,rgba(255,176,64,.20),transparent 62%),
+  linear-gradient(180deg,rgba(190,96,24,.16),rgba(70,28,4,.30));
+ mix-blend-mode:multiply;opacity:.9}
+.card.attr-astral .art::after{
+ background:radial-gradient(90% 80% at 50% 30%,rgba(152,100,189,.18),transparent 62%),
+  linear-gradient(180deg,rgba(60,40,110,.14),rgba(16,8,36,.30))}
+.card.attr-astral .art img,.card.attr-astral .art-img{
+ filter:brightness(.92) saturate(1.38) contrast(1.14) sepia(.04) hue-rotate(10deg)!important}
+.card .ctype,.card[class*="type-"] .ctype{
+ background:linear-gradient(90deg,#7a5226,#c09a58 50%,#7a5226)!important;color:#241304!important;
+ border-top:1px solid rgba(255,240,200,.45)!important;
+ border-bottom:1px solid rgba(90,60,20,.7)!important;text-shadow:none!important;
+ white-space:nowrap;overflow:visible;text-overflow:clip}
+.card .ctext{background:linear-gradient(180deg,#311908,#200f04)!important;color:#f0e4cc!important;
+ text-shadow:0 1px 2px #000!important}
+.card .ctext b{color:#ffc65c!important}.card .kw{color:#e8cf9a!important}
+.card .cfoot{background:linear-gradient(180deg,#221104,#160b02)!important;color:#e8c87a!important}
+.card .cost{background:radial-gradient(circle at 35% 28%,#ffe9a8,#f0a83c 42%,#c97a14 74%,#7d4a08)!important;
+ border:2px solid #ffe9b0!important;color:#fff8e6!important;
+ box-shadow:0 0 10px rgba(255,180,60,.7),inset 0 -4px 8px rgba(90,45,0,.55)}
+.card.cant{filter:grayscale(.5) brightness(.72)}
+/* card glow: playable art breathes warm; hover/selected lift the frame */
+@keyframes r50CardGlow{from{opacity:.55}to{opacity:1}}
+.hand .card:not(.cant) .art::after{animation:r50CardGlow 2.8s ease-in-out infinite alternate}
+.hand .card:hover,.hand .card.sel{
+ box-shadow:0 14px 28px rgba(0,0,0,.7),0 0 20px rgba(244,190,90,.55),
+  inset 0 0 0 1px rgba(255,235,200,.42)}
+
+/* --- 5. end turn: amber gold, lit from the top-left, ivory text --- */
+.endturn,.turnbox .endturn,.btn.primary.endturn{
+ background:radial-gradient(120% 90% at 28% 0%,rgba(255,224,150,.55),transparent 55%),
+  linear-gradient(180deg,#d98a1e,#b96a08 52%,#8a4d04)!important;
+ border:1px solid #e0aa4e!important;color:#fff6e0!important;filter:none!important;
+ box-shadow:inset 0 1px 0 rgba(255,246,218,.75),inset 0 -12px 22px rgba(90,50,5,.5),
+  0 0 16px rgba(240,160,50,.35),0 6px 16px rgba(0,0,0,.65)!important;
+ text-shadow:0 1px 2px rgba(90,45,0,.7)}
+.endturn small,.turnbox .endturn small{color:#ffe9b8!important;font-weight:700}
+.endturn:hover,.turnbox .endturn:hover{
+ box-shadow:inset 0 1px 0 rgba(255,246,218,.85),inset 0 -12px 22px rgba(90,50,5,.45),
+  0 0 24px rgba(255,180,60,.55),0 6px 16px rgba(0,0,0,.65)!important}
+
+/* --- 6. stage light: window beams + stained-glass column glow.
+   R39 pinned opacity:.55 !important, so motion is a slow transform
+   drift over an oversized layer; blend back to screen (v28 set
+   normal). Sits under fighters (z2), never washes nameplates. --- */
+.stage::before{inset:-3%;z-index:2;pointer-events:none;mix-blend-mode:screen;
+ background:
+  radial-gradient(200px 170px at 86% 5%,rgba(255,196,80,.50),rgba(255,140,30,.16) 55%,transparent 74%),
+  radial-gradient(170px 140px at 50% 14%,rgba(255,222,140,.34),transparent 72%),
+  radial-gradient(120px 200px at 17% 46%,rgba(255,190,90,.26),transparent 72%),
+  radial-gradient(120px 200px at 34% 46%,rgba(255,170,70,.22),transparent 72%),
+  radial-gradient(120px 200px at 66% 46%,rgba(255,170,70,.22),transparent 72%),
+  radial-gradient(120px 200px at 83% 46%,rgba(255,190,90,.26),transparent 72%),
+  linear-gradient(112deg,transparent 16%,rgba(255,214,120,.18) 30%,transparent 44%),
+  linear-gradient(68deg,transparent 56%,rgba(255,200,100,.16) 69%,transparent 83%),
+  linear-gradient(180deg,rgba(24,80,44,.26),transparent 22%)!important;
+ opacity:.8!important;will-change:transform;
+ animation:r50Window 7s ease-in-out infinite alternate}
+@keyframes r50Window{from{transform:translateX(-7px)}to{transform:translateX(7px)}}
+/* candle halos along the floor + warm floor reflection, flickering
+   by opacity only; screen blend above fighters at low alpha */
+.stage::after{inset:0;z-index:6;pointer-events:none;mix-blend-mode:screen;
+ background:
+  radial-gradient(95px 72px at 8% 71%,rgba(255,176,64,.44),transparent 72%),
+  radial-gradient(85px 66px at 24% 76%,rgba(255,170,60,.34),transparent 72%),
+  radial-gradient(85px 66px at 41% 78%,rgba(255,180,70,.30),transparent 72%),
+  radial-gradient(85px 66px at 59% 78%,rgba(255,180,70,.30),transparent 72%),
+  radial-gradient(85px 66px at 76% 76%,rgba(255,170,60,.34),transparent 72%),
+  radial-gradient(95px 72px at 92% 71%,rgba(255,176,64,.44),transparent 72%),
+  radial-gradient(3px 3px at 22% 30%,rgba(255,240,190,.8),transparent 72%),
+  radial-gradient(2.5px 2.5px at 47% 22%,rgba(255,240,190,.75),transparent 72%),
+  radial-gradient(3px 3px at 68% 34%,rgba(255,225,160,.8),transparent 72%),
+  radial-gradient(2.5px 2.5px at 84% 26%,rgba(255,240,190,.75),transparent 72%),
+  linear-gradient(180deg,transparent 84%,rgba(255,170,80,.16) 97%)!important;
+ will-change:opacity;animation:r50Candle 3.4s ease-in-out infinite alternate}
+@keyframes r50Candle{from{opacity:.72}to{opacity:1}}
+/* low-HP warning vignette survives the candle layer */
+.stage:has(.fighter.hero.lowhp)::after{mix-blend-mode:normal;
+ background:radial-gradient(90% 85% at 50% 45%,transparent 52%,rgba(190,20,40,.42) 100%)!important}
+
+/* --- 7. character contour light: candle-side warm rim, faint cool
+   counter-rim, deep contact shadow (drop-shadow follows silhouette) --- */
+.stage .fighter .fig img,.stage .fighter .fig svg{
+ filter:saturate(1.16) contrast(1.12) brightness(1.03)
+  drop-shadow(6px 0 13px rgba(255,160,60,.38))
+  drop-shadow(-6px 0 11px rgba(140,190,255,.16))
+  drop-shadow(0 14px 16px rgba(0,0,0,.85))}
+.stage .fighter.hero .fig img,.stage .fighter.hero .fig svg{
+ filter:saturate(1.22) contrast(1.16) brightness(1.05)
+  drop-shadow(7px 0 16px rgba(240,144,48,.44))
+  drop-shadow(-7px 0 12px rgba(150,200,255,.20))
+  drop-shadow(-7px 12px 15px rgba(0,0,0,.85))}
+.stage .fighter.foe-crownless-god .fig img,.stage .fighter.foe-crownless-god .fig svg{
+ filter:saturate(1.02) contrast(1.2) brightness(1.03)
+  drop-shadow(-7px 0 15px rgba(176,127,232,.34))
+  drop-shadow(7px 0 14px rgba(255,160,60,.30))
+  drop-shadow(7px 14px 18px rgba(0,0,0,.88))}
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img,
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig svg{
+ filter:contrast(1.18) brightness(1.08) saturate(1.1)
+  drop-shadow(0 -6px 14px rgba(255,120,60,.30))
+  drop-shadow(6px 0 12px rgba(255,160,60,.26))
+  drop-shadow(0 15px 17px rgba(0,0,0,.9))}
+
+/* --- 8. energy breathing: orb scales a breath, halo ring swells;
+   transform/opacity only, label untouched --- */
+@keyframes r50Energy{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes r50Halo{0%,100%{opacity:.45;transform:scale(1)}
+ 50%{opacity:.9;transform:scale(1.14)}}
+.bbottom .energy-orb .orb,.orb{animation:r50Energy 2.6s ease-in-out infinite}
+.orb::after{content:"";position:absolute;inset:-7px;border-radius:50%;
+ pointer-events:none;
+ background:radial-gradient(circle,transparent 58%,rgba(255,176,64,.34) 74%,transparent 86%);
+ animation:r50Halo 2.6s ease-in-out infinite}
+
+/* --- 9. no truncation: every column row wraps/shrinks in place,
+   nothing ellipsised, panel content fully shown --- */
+.bcol .panel{line-height:1.22}
+.bcol .panel>*,.bcol .kv>*,.bcol .obj-row>*,.bcol .intent-row>*,
+.bcol .stat-cell>*,.bcol .chron-row>*,.bcol .tact-row>*{min-height:0;min-width:0}
+.bcol .ptitle,.bcol .kv,.bcol .obj-row,.bcol .chron-row,.bcol .tact-row,
+.bcol .mini-row,.bcol .attrbar,.bcol .rarity-row,.intent-row b,.intent-row small,
+.hs-foe b,.hs-foe small,.reso-preview,.nameplate .nm,.topbar .hud .val,
+.card .cname,.card .ctext,.card .cfoot{
+ white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word}
+.logbox .ptitle{white-space:nowrap}
+.card .ctype{white-space:nowrap;overflow:visible;text-overflow:clip}
+
+/* --- 10. reduced motion: new light layers hold still --- */
+html.ar-reduce-motion .stage::before,html.ar-reduce-motion .stage::after,
+html.ar-reduce-motion .orb,html.ar-reduce-motion .orb::after,
+html.ar-reduce-motion .hand .card .art::after{animation:none!important}
+@media (prefers-reduced-motion:reduce){
+ .stage::before,.stage::after,.orb,.orb::after,
+ .hand .card .art::after{animation:none!important}}
