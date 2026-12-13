@@ -4421,3 +4421,84 @@ html.ar-reduce-motion .stage .scene-bg::before{animation:none!important}
 .hand .card .ctext{font-size:11.5px;line-height:1.25;padding:4px 6px}
 .hand .card .ctype{font-size:10.5px;padding:2px 6px}
 .top-fill .hud[data-act="openChronicle"]{display:none}
+
+/* ===== v27: deep-brown night scene, equal nameplates, fps-safe glow ===== */
+/* scene colour temperature back to deep brown night sky; stained glass
+   and candle accents keep saturation so it stays dazzling, not washed */
+.stage .scene-bg>svg,.stage .scene-bg>img{
+ filter:saturate(1.22) brightness(.87) contrast(1.1) sepia(.3) hue-rotate(-8deg)}
+.stage{background:linear-gradient(180deg,#1d1208,#120806 58%,#0a0403)}
+.stage::before{opacity:.62}
+.stage .scene-bg::before{box-shadow:inset 0 0 0 2px rgba(255,205,110,.55),
+ inset 0 0 40px rgba(255,160,55,.3),inset 0 -30px 48px rgba(20,8,2,.55)}
+/* nameplates: exact equal height on one baseline, status area reserved
+   for two chip rows so hero/enemy/boss plates never differ in height */
+.stage .fighter .nameplate,.stage .fighter.enemy.boss-fig .nameplate,
+.stage .fighter.enemy.elite-fig .nameplate{
+ height:106px;min-height:106px;max-height:106px;box-sizing:border-box;
+ display:flex;flex-direction:column}
+.nameplate .nm,.nameplate .bar{flex:0 0 auto}
+.nameplate .status-row{flex:1 1 auto;min-height:0;height:52px;
+ align-content:flex-start;overflow:hidden}
+@media (max-width:1500px){
+ .stage .fighter .nameplate,.stage .fighter.enemy.boss-fig .nameplate,
+ .stage .fighter.enemy.elite-fig .nameplate{height:94px;min-height:94px;max-height:94px}}
+@media (max-height:800px){
+ .stage .fighter .nameplate,.stage .fighter.enemy.boss-fig .nameplate,
+ .stage .fighter.enemy.elite-fig .nameplate{height:90px;min-height:90px;max-height:90px}}
+/* fps: ambient beams animate opacity only (no large-gradient transform
+   repaint), paint containment on the stage, lighter fighter filter stack */
+@keyframes v26beam{from{opacity:.66}to{opacity:.96}}
+@keyframes v36beam{from{opacity:.68}to{opacity:.98}}
+.stage{contain:paint}
+.stage::before,.stage::after,.title-mid::before,.map-stage::before{
+ will-change:opacity;transform:none}
+.fighter .fig img,.fighter .fig svg{
+ filter:saturate(1.22) contrast(1.1) drop-shadow(0 0 14px rgba(255,205,110,.6))}
+.fighter .fig{will-change:transform}
+/* other screens share the deep-brown night + gold glow language */
+.title-mid::before,.map-stage::before{opacity:.8}
+.npc-stage{box-shadow:inset 0 0 64px rgba(24,10,2,.55),
+ inset 0 0 0 2px rgba(255,205,110,.4),0 0 22px rgba(240,150,50,.3)}
+html.ar-reduce-motion .stage::before,html.ar-reduce-motion .stage::after{
+ animation:none!important}
+
+/* ===== v27b: four bars unified deep brown-black base =====
+   Zone blacks were overdone (left forest / right cherry / top ink-blue
+   capsules / bottom coffee read as four different colours). All bars now
+   share one deep brown-black base at near-equal lightness, keeping only
+   a slight hue lean: left faint green, right faint red, top faint
+   charcoal, bottom faint coffee. */
+.topbar{background:linear-gradient(180deg,#1b130d,#140d09 72%,#100a07);
+ border-bottom:2px solid #8a5a2c}
+.topbar .hud,.topbar .hud:nth-child(even),.topbar .top-fill .hud:nth-child(odd){
+ background:linear-gradient(180deg,#2b1c11,#1e130c 54%,#150d08);
+ border-color:#a8702f;box-shadow:0 0 9px rgba(240,144,48,.35),
+  inset 0 1px 0 rgba(255,230,180,.35),inset 0 -6px 10px rgba(0,0,0,.5)}
+.bmid>.bcol:first-child .panel,.map-wrap>.map-side .panel,
+.reward-layout>.reward-rail:first-child .panel,.char-detail{
+ background:radial-gradient(120% 60% at 50% -12%,rgba(240,144,48,.09),transparent 62%),
+  linear-gradient(168deg,#211a11,#1a140d 58%,#130e09);
+ border-color:#8a5a2c;
+ box-shadow:inset 0 0 0 1px rgba(240,208,112,.12),
+  inset 3px 0 0 rgba(98,140,84,.35),inset 0 -16px 24px rgba(0,0,0,.5)}
+.bmid>.bcol:first-child .ptitle,.map-wrap>.map-side .ptitle,
+.reward-layout>.reward-rail:first-child .ptitle{
+ background:linear-gradient(90deg,rgba(52,64,40,.55),rgba(26,20,13,.85) 62%,transparent)}
+.bmid>.bcol:last-child .panel,.map-wrap>.map-side:last-child .panel,
+.title-right .panel,.reward-layout>.reward-rail:last-child .panel{
+ background:radial-gradient(120% 60% at 50% -12%,rgba(240,144,48,.1),transparent 62%),
+  linear-gradient(168deg,#231610,#1c120c 58%,#140d09);
+ border-color:#96682f}
+.panel{background:radial-gradient(120% 60% at 50% -12%,rgba(240,144,48,.1),transparent 62%),
+ linear-gradient(168deg,#211610,#1b120c 58%,#130c08)}
+.bbottom{background:
+ repeating-linear-gradient(45deg,rgba(240,208,112,.04) 0 2px,transparent 2px 26px),
+ repeating-linear-gradient(-45deg,rgba(240,208,112,.04) 0 2px,transparent 2px 26px),
+ radial-gradient(70% 120% at 50% 0%,rgba(240,144,48,.1),transparent 60%),
+ linear-gradient(180deg,#20140d,#1a110a 46%,#130c07);
+ border-top:3px solid #96682f}
+.pile,.hand-side{background:linear-gradient(168deg,#221610,#190f0a);border-color:#8a5a2c}
+.footbar{background:linear-gradient(180deg,#1a110a,#120b07)}
+/* fps: ambient glow layers without blend mode (full-screen blend repaint) */
+.stage::before,.stage::after,.title-mid::before,.map-stage::before{mix-blend-mode:normal}
