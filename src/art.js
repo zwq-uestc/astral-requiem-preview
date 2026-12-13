@@ -225,7 +225,7 @@ function r29Beast(ctx) {
        + ' Q300 236 256 254 Q190 272 104 268 Q50 266 40 252Z',
     ctx.grad('#453e44', '#141114', 0.78, 1), ' stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"');
   s += PO('M216 112 Q286 132 304 198 Q300 236 256 254 Q232 262 206 266 Q240 190 216 112Z', '#000000', 0.28);
-  s += EL(122, 172, 54, 44, '#ffffff', ' opacity=".07"');
+  s += PG([[66, 196], [92, 138], [150, 112], [132, 196], [92, 228]], '#8d7f88', ' opacity=".2"');
   s += P('M52 210 Q44 156 88 130 Q142 100 206 112', 'none',
       ' stroke="#8a7f88" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"');
   /* rump crack + head separation arc, as in the reference */
@@ -309,6 +309,15 @@ function r29Beast(ctx) {
       s += LN(x + t2 * 14 - 2, 304, x + t2 * 17 - 1, 314, '#ffffff', 2, 0.9);
     }
   });
+  /* pelt finish: short brush strokes down the flank, deep belly
+     shadow and a warm rim along the back (reference near-black body) */
+  for (var fu2 = 0; fu2 < 22; fu2++) {
+    var fx4 = 66 + (fu2 % 8) * 20, fy4 = 148 + Math.floor(fu2 / 8) * 34 + (fu2 % 3) * 7;
+    s += LN(fx4, fy4, fx4 + 9, fy4 + 15, fu2 % 3 ? '#0c090b' : '#7a6a72', 2.6, 0.55);
+  }
+  s += PO('M52 240 Q130 266 232 256 Q180 276 96 270 Q58 264 52 240Z', '#000000', 0.38);
+  s += P('M58 196 Q54 146 96 124 Q146 100 204 112', 'none',
+      ' stroke="#c9a88a" stroke-width="3" fill="none" opacity=".5" stroke-linecap="round"');
   return s;
 }
 function r29God(ctx) {
@@ -393,6 +402,17 @@ function r29God(ctx) {
         ' stroke="#C69A50" stroke-width="2.6" fill="none" opacity=".9"');
     s += CI(cx, 118, 6, '#C69A50', ' stroke="#7a4a12" stroke-width="1.4"');
   });
+  /* weathered-stone finish: chisel facets, pitting and a deeper
+     right-side shadow so the statue plates are not flat grey */
+  s += PO('M196 112 Q216 114 220 118 L214 206 Q198 218 184 222 Q198 166 196 112Z', '#000000', 0.2);
+  [[118, 138, 138, 132], [124, 188, 146, 182], [186, 140, 204, 146], [182, 192, 200, 186],
+   [122, 218, 144, 218], [182, 244, 202, 244]].forEach(function (ch) {
+    s += LN(ch[0], ch[1], ch[2], ch[3], '#211d18', 2.4, 0.55)
+       + LN(ch[0], ch[1] + 3, ch[2], ch[3] + 3, '#d8d2c2', 1.8, 0.4);
+  });
+  for (var sp3 = 0; sp3 < 14; sp3++)
+    s += CI(112 + (sp3 % 5) * 24, 128 + Math.floor(sp3 / 5) * 42 + (sp3 % 2) * 9,
+      2.6, sp3 % 3 ? '#2e2a24' : '#d8d2c2', ' opacity=".45"');
   /* Block 22 sun shield: plain grey field, red-brown rim, one small
      eight-ray gold sun — repainted over the shared emblem. */
   s += r42ShieldFace(ctx, 16, 176, 84, 122, '#9a958a', '#5d594f', '#8a3a2e');
@@ -490,7 +510,7 @@ function smilSteps(n, fn) {
   return 'values="' + v.join(';') + '" keyTimes="' + k.join(';') + '" calcMode="discrete"';
 }
 /* Per-entity idle layer (SMIL, runs inside data-URI <img> art too):
-   a slow-turning ground rune ring, rising motes and a breathing aura.
+   a slow-turning ground rune ring and rising motes (no body halo).
    Period/phase/mote layout derive from the entity seed, so no two
    entities idle in sync. Overlay only: the painted body stays static. */
 function idleLayer(seed, cx, feetY, rx, color) {
@@ -498,16 +518,10 @@ function idleLayer(seed, cx, feetY, rx, color) {
   /* one shared tick per entity: breathe+ring change on the tick,
      motes half a tick later, so repaints coalesce to 2 per tick */
   var tick = 0.65 + (h % 3) * 0.1, phase = (h % 40) / 10;
-  var ringDur = (72 * tick).toFixed(1), breathe = (12 * tick).toFixed(1);
+  var ringDur = (72 * tick).toFixed(1);
   var s = '<g class="ar-idle" data-anim="idle" pointer-events="none">';
-  /* breathing aura: 12 opacity steps per cycle (~0.5s/step) */
-  s += '<g>' + EL(cx, feetY - rx * 0.9, rx * 1.02, rx * 1.12, color, ' opacity=".07"')
-     + (gate.motion
-        ? '<animate attributeName="opacity" '
-          + smilSteps(12, function (t) { return (0.55 + 0.45 * Math.sin(t * Math.PI * 2 - Math.PI / 2)).toFixed(2); })
-          + ' dur="' + breathe + 's" begin="-' + phase + 's" repeatCount="indefinite"/>'
-        : '')
-     + '</g>';
+  /* no body halo ellipse: ground ring + motes only, so the painted
+     silhouette sits directly on the scene like the reference */
   /* ground rune ring: 5deg steps, seed-staggered begin */
   s += '<g transform="translate(' + cx + ' ' + feetY + ') scale(1 .26)"><g>'
      + (gate.motion
@@ -785,7 +799,7 @@ function heroArt(charId, growthStage, state) {
   var ctx = new Ctx('hero' + charId), s = '';
   if (charId === 'lunar') {
     /* pose: floating weaver, body swept left, staff hand raised right */
-    s += EL(150, 205, 122, 154, H11.ivory, ' opacity=".16"') + haloRays(150, 116, 104, H11.pale, 14);
+    s += haloRays(150, 116, 104, H11.pale, 14);
     s += CI(150, 116, 88, 'none', ' stroke="' + H11.gold + '" stroke-width="7" opacity=".9"') + CI(150, 116, 76, 'none', ' stroke="' + H11.ivory + '" stroke-width="3" stroke-dasharray="4 8" opacity=".9"') + ringTicks(150, 116, 90, 24, H11.pale, 8, 2.6, 0.95);
     s += P('M204 38 A82 82 0 1 0 204 194 A64 64 0 1 1 204 38Z', ctx.grad(H11.ivory, H11.gold, 0.7, 1), ' opacity=".94" stroke="' + H11.ink + '" stroke-width="2"');
     for (var i = 0; i < 6; i++) s += crystal(ctx, 40 + i * 11, 116 + (i % 3) * 52, 17, i % 2 ? H11.royal : H11.ivory, -28 + i * 13);
@@ -801,10 +815,11 @@ function heroArt(charId, growthStage, state) {
     s += headArt(ctx, 146, 100, 47, 'mask', H11.ivory, H11.gold, H11.pale);
     s += PO('M146 56 Q190 66 188 108 Q186 140 146 146Z', H11.royal, 0.72) + h11Face(146, 100, 47, H11.gold, 'mask');
     s += h11Emblem(ctx, 146, 60, 15, 'moon', H11.gold, H11.ruby) + h11Rim('M104 66 Q92 150 100 244', H11.pale, 3.4, 0.9);
+    s += PO('M186 150 Q204 260 196 390 L172 390 Q184 262 172 158Z', '#000000', 0.32) + P('M104 160 Q96 270 104 384', 'none', ' stroke="' + H11.pale + '" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"');
     s += sparkles(ctx, 26, 34, 248, 340, 24, [H11.pale, H11.ivory, H11.royal], 4);
   } else if (charId === 'void') {
     /* pose: hunched harbinger, huge right pauldron, claw hand low left */
-    s += EL(150, 205, 124, 156, H11.royal, ' opacity=".17"') + runeCircle(150, 192, 118, H11.royal, 0.55) + runeCircle(150, 192, 96, H11.gold, 0.4);
+    s += runeCircle(150, 192, 118, H11.royal, 0.55) + runeCircle(150, 192, 96, H11.gold, 0.4);
     s += tentacle(92, 258, 82, -1, H11.deep, H11.royal) + tentacle(208, 258, 82, 1, H11.deep, H11.royal) + tentacle(96, 166, 66, -1, H11.ink, H11.ruby) + tentacle(204, 166, 66, 1, H11.ink, H11.ruby);
     s += shadow(150, 400, 92) + h11Cloak3(ctx, 150, 128, 184, 268, H11.ink, H11.deep, mix(H11.royal, H11.deep, 0.45), H11.royal, 10);
     s += armoredLegs(ctx, 150, 268, 124, H11.brown, H11.royal, true);
@@ -820,10 +835,11 @@ function heroArt(charId, growthStage, state) {
     s += headArt(ctx, 150, 100, 47, 'hood', H11.deep, H11.royal, H11.pale);
     s += h11Face(150, 104, 40, H11.royal, 'hood') + P('M150 46 L180 94 L164 130 L150 90 L136 130 L120 94Z', ctx.grad(H11.brown, H11.ink, 0.7, 1), ' stroke="' + H11.ink + '" stroke-width="2.2"');
     s += crystal(ctx, 150, 52, 18, H11.royal, 0) + h11Gem(ctx, 150, 128, 9, H11.ruby) + h11Rim('M106 70 Q96 150 104 250', H11.royal, 3.6, 0.95);
+    s += PO('M190 160 Q206 270 198 390 L176 390 Q188 272 178 168Z', '#000000', 0.36) + P('M108 170 Q100 280 108 384', 'none', ' stroke="' + H11.royal + '" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"');
     s += sparkles(ctx, 24, 32, 252, 344, 26, [H11.royal, H11.ruby, H11.ivory], 4);
   } else if (charId === 'verdant') {
     /* pose: oracle mid-blessing, left hand raised with the seed, staff planted right */
-    s += EL(150, 205, 124, 156, H11.emerald, ' opacity=".16"') + haloRays(150, 118, 102, H11.pale, 14);
+    s += haloRays(150, 118, 102, H11.pale, 14);
     s += branch(ctx, 60, 396, 222, -25, H11.brown, H11.emerald) + branch(ctx, 242, 396, 236, 23, H11.brown, lite(H11.emerald, 0.25));
     s += shadow(150, 400, 90) + h11Cloak3(ctx, 150, 132, 174, 264, mix(H11.emerald, H11.ink, 0.45), H11.emerald, H11.ivory, H11.gold, 8);
     s += robeBody(ctx, 150, 144, 128, 248, mix(H11.emerald, H11.brown, 0.25), H11.pale, true);
@@ -841,6 +857,7 @@ function heroArt(charId, growthStage, state) {
     s += branch(ctx, 124, 70, 58, -40, H11.brown, lite(H11.emerald, 0.3)) + branch(ctx, 176, 70, 58, 40, H11.brown, lite(H11.emerald, 0.3));
     for (var j2 = 0; j2 < 8; j2++) s += CI(114 + j2 * 10.5, 64 - Math.sin(j2 / 7 * Math.PI) * 13, 5.2, j2 % 3 === 0 ? H11.ruby : (j2 % 2 ? H11.pale : H11.ivory), ' stroke="' + H11.ink + '" stroke-width="1.3"');
     s += h11Gem(ctx, 150, 56, 10, H11.emerald) + h11Rim('M104 72 Q94 160 102 258', H11.pale, 3.4, 0.9);
+    s += PO('M188 150 Q206 260 198 390 L174 390 Q186 262 174 158Z', '#000000', 0.32) + P('M106 160 Q98 270 106 384', 'none', ' stroke="' + H11.pale + '" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"');
     s += sparkles(ctx, 26, 36, 248, 344, 26, [H11.pale, H11.emerald, H11.ivory], 4);
   } else { /* dawn round34: silver-grey three-face armour like the reference
        blocks 11/18/19 — grey slit helm, tidy gold-left/red-right plume,
@@ -848,7 +865,7 @@ function heroArt(charId, growthStage, state) {
        gold oval knees over a deep-red cape. No flat white cartoon. */
     var SVL = '#d9dee6', SVM = '#9aa3ae', SVD = '#5f6873', SVX = '#39414b',
         GD = '#C69A50', GDL = '#F4CE83';
-    s += EL(150, 205, 112, 146, GDL, ' opacity=".06"') + '<g opacity=".38">' + haloRays(150, 118, 88, GDL, 16) + '</g>';
+    s += '<g opacity=".38">' + haloRays(150, 118, 88, GDL, 16) + '</g>';
     s += shadow(150, 400, 92);
     /* deep-red cape: side falls + centre fall, dark inner facet, gold edge */
     s += P('M102 146 Q72 252 64 394 L108 394 Q102 280 116 172Z', ctx.grad('#8a1f2e', '#47101c', 0.75, 1), ' stroke="' + INK + '" stroke-width="3"');
@@ -958,6 +975,19 @@ function heroArt(charId, growthStage, state) {
         + ' ' + pb[2] + ' ' + pb[3], 'none',
         ' stroke="#3d0d17" stroke-width="2.4" fill="none" opacity=".55" stroke-linecap="round"');
     });
+    /* material finish: deep right shadow on plates, warm candle rim
+       on the left edges, dent ticks — silver armour over deep-red
+       cape like the reference, no halo washing it out */
+    s += PO('M182 140 Q202 142 208 146 Q200 196 190 240 Q180 254 168 260 Q182 198 182 140Z', '#14181e', 0.34);
+    s += PO('M104 306 L112 306 L110 388 L100 388Z', '#000000', 0.28)
+       + PO('M190 306 L198 306 L200 388 L190 388Z', '#000000', 0.34);
+    s += P('M96 148 Q90 196 102 238', 'none', ' stroke="#F4CE83" stroke-width="3.2" fill="none" opacity=".6" stroke-linecap="round"')
+       + P('M64 210 Q62 300 68 390', 'none', ' stroke="#e88a5a" stroke-width="3" fill="none" opacity=".5" stroke-linecap="round"')
+       + P('M58 132 Q70 118 92 116', 'none', ' stroke="#F4CE83" stroke-width="3" fill="none" opacity=".55" stroke-linecap="round"');
+    [[118, 176, 134, 170], [172, 206, 188, 200], [122, 322, 138, 318], [168, 362, 184, 358]].forEach(function (dt) {
+      s += LN(dt[0], dt[1], dt[2], dt[3], '#39414b', 2.6, 0.7)
+         + LN(dt[0], dt[1] + 3, dt[2], dt[3] + 3, '#ffffff', 1.8, 0.55);
+    });
     s += sparkles(ctx, 30, 36, 240, 330, 12, [GDL, '#ffffff'], 3.2);
   }
   return boldInk(ctx.svg('-7.5 0 315 420', entityLayers('hero' + charId + stage, growthBack(ctx, stage, accent) + s + growthFront(ctx, stage, accent), { cx: 150, cy: 205, feetY: 402, rx: 96, w: 300, h: 420, dir: 1 }, state, accent), null, specAttr('hero') + ' class="ar-entity ar-hero"'), true);
@@ -968,7 +998,7 @@ function npcArt(def, state) {
   var c1 = a.c1 || '#723a43', c2 = a.c2 || H11.gold, s = '', g = '';
   /* keep every NPC inside the wine / molten-gold / ivory palette */
   var robeC = mix(c1, H11.deep, 0.28), trimC = H11.gold;
-  s += EL(130, 180, 106, 142, H11.ivory, ' opacity=".15"') + runeCircle(130, 168, 98, H11.gold, 0.42) + shadow(130, 346, 80);
+  s += runeCircle(130, 168, 98, H11.gold, 0.42) + shadow(130, 346, 80);
   var robe = true, head = 'hair', glow = H11.pale;
   var pose = { lean: 0, lax: 52, lay: 230, rax: 208, ray: 222, hx: 130 };
   var emblem = 'sun', emblemC = H11.ruby, pat = 'star', patC = H11.pale;
@@ -1039,7 +1069,7 @@ function npcArt(def, state) {
   } else if (id === 'silent_priestess') {
     g += haloRays(130, 90, 80, H11.gold, 16) + CI(130, 90, 58, 'none', ' stroke="' + H11.ivory + '" stroke-width="3" stroke-dasharray="3 7" opacity=".9"');
     g += wing(ctx, 92, 146, 86, -1, H11.ivory, H11.taupe) + wing(ctx, 168, 146, 86, 1, H11.ivory, H11.taupe);
-    g += EL(130, 240, 58, 50, H11.ivory, ' opacity=".24"') + crystal(ctx, 130, 240, 46, H11.ivory, 0) + h11Gem(ctx, 130, 240, 14, H11.pale);
+    g += crystal(ctx, 130, 240, 46, H11.ivory, 0) + h11Gem(ctx, 130, 240, 14, H11.pale);
     g += sparkles(ctx, 30, 54, 200, 268, 18, [H11.ivory, H11.pale], 3.8);
   } else if (id === 'wandering_duelist') {
     g += h11Cloak3(ctx, 172, 114, 104, 230, H11.deep, H11.ruby, H11.ivory, H11.gold, 18);
@@ -1129,7 +1159,7 @@ function summonArt(id, state) {
     s += P('M52 104 Q14 118 20 158 L48 150Z', ctx.grad('#5a4630', '#241408', 0.7, 1), ' stroke="' + INK + '" stroke-width="2.4"') + P('M148 104 Q186 118 180 158 L152 150Z', ctx.grad('#5a4630', '#241408', 0.7, 1), ' stroke="' + INK + '" stroke-width="2.4"');
     s += sparkles(ctx, 20, 26, 160, 140, 16, ['#cfe0b8', '#ffe9a8'], 3.6);
   } else {
-    s += shadow(100, 178, 64) + EL(100, 110, 76, 62, '#62b879', ' opacity=".14"');
+    s += shadow(100, 178, 64);
     s += P('M36 138 Q18 84 58 62 Q96 44 132 66 Q164 86 156 128 Q146 162 104 166 Q52 168 36 138Z', ctx.grad('#9fd08a', '#1f6b45', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.8"');
     s += PO('M104 50 Q150 70 156 128 Q146 162 104 166 Q122 108 104 50Z', '#000000', 0.24);
     s += P('M132 66 L176 44 L166 88 Q150 104 132 92Z', ctx.grad('#cfe0b8', '#2e8a5c', 0.7, 1), ' stroke="' + INK + '" stroke-width="2.4"');
@@ -1224,7 +1254,9 @@ function e11Detail(ctx, body, c1, c2, glow) {
      rivets — skipped for beast/god, whose big plain facets (blocks
      20/22) the vertical shadow band and gold line would slice up */
   if (body !== 'beast' && body !== 'god') {
-    s += PO('M214 116 Q238 190 226 288 L202 288 Q216 196 202 124Z', CO, 0.34);
+    s += PO('M214 116 Q238 190 226 288 L202 288 Q216 196 202 124Z', CO, 0.44);
+    s += PO('M104 262 Q160 282 220 262 L226 288 Q160 304 100 288Z', '#000000', 0.3);
+    [[122, 152, 144, 146], [118, 206, 140, 200], [186, 168, 206, 174]].forEach(function (sc2) { s += LN(sc2[0], sc2[1], sc2[2], sc2[3], '#f2ead2', 2, 0.4); });
     s += P('M104 118 Q92 196 102 286', 'none', ' stroke="' + GL + '" stroke-width="3" fill="none" opacity=".5" stroke-linecap="round"');
   }
   switch (body) {
@@ -1281,7 +1313,6 @@ function e11Phase(ctx, phase, body, c2, glow, boss) {
   }
   if (phase < 2) return s;
   /* phase 2: molten cracks split the armor and the core starts to leak light */
-  s += EL(160, 168, 92, 104, '#ff7a3a', ' opacity=".13"');
   s += e11Vein(160, 168, [[138, 126], [146, 92], [128, 58]], GL, 3.6);
   s += e11Vein(160, 168, [[188, 132], [214, 104], [206, 66]], '#ff7a3a', 3.4);
   s += e11Vein(160, 168, [[122, 196], [92, 226], [104, 268]], GL, 3.2);
@@ -1324,7 +1355,7 @@ function humanoid(ctx, o) {
   s += arm(ctx, 100, 152, o.handL ? o.handL[0] : 66, o.handL ? o.handL[1] : 224, o.c1, o.c2, !o.robe);
   s += arm(ctx, 220, 152, o.handR ? o.handR[0] : 254, o.handR ? o.handR[1] : 214, o.c1, o.c2, !o.robe);
   /* molten-gold segmented bands, ivory bone side plates, coffee shadow side */
-  s += PO('M196 124 Q220 196 208 292 L186 292 Q198 200 186 132Z', '#4a2c1c', 0.36);
+  s += PO('M196 124 Q220 196 208 292 L186 292 Q198 200 186 132Z', '#4a2c1c', 0.46);
   s += P('M112 126 Q100 204 110 288', 'none', ' stroke="#ffd97a" stroke-width="3.2" fill="none" opacity=".55" stroke-linecap="round"');
   s += e11Bone(ctx, 106, 146, 22, 52, false) + e11Bone(ctx, 214, 146, 22, 52, true);
   s += e11Fur(160, 116, 7, 118, 40, o.robe ? '#4a2c1c' : '#6e1c2e', 0);
@@ -1370,7 +1401,6 @@ function enemyArt(def, opts) {
   var glow = mix(a.glow || lite(c2, 0.5), hash(def.id || body) % 2 ? '#ff4a3a' : '#b28acf', 0.45);
   var phase = Math.max(1, Math.min(3, Math.round(opts.phase || 1)));
   var ctx = new Ctx('enemy' + (def.id || body) + phase), s = '';
-  s += EL(160, 162, 132, 138, glow, ' opacity=".12"');
   var H = function (o) { o.c1 = o.c1 || c1; o.c2 = o.c2 || c2; o.glow = glow; return humanoid(ctx, o); };
   /* block 20: hooded humanoids carry a beast shadow behind the robe */
   if (body === 'pilgrim' || body === 'phantom' || body === 'herald' || body === 'shade')
@@ -1437,10 +1467,10 @@ function enemyArt(def, opts) {
       }
       /* one round massive body */
       s += P('M62 244 Q48 158 104 118 Q160 84 222 106 Q272 126 282 180 Q288 230 238 250 Q176 268 104 260 Q68 254 62 240Z',
-        ctx.grad('#4d454c', '#1b171b', 0.78, 1), ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"');
-      s += EL(118, 158, 62, 46, '#ffffff', ' opacity=".07"');
+        ctx.grad('#3d363c', '#100d10', 0.78, 1), ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"');
+      s += PG([[70, 202], [96, 132], [158, 104], [140, 196], [96, 234]], '#9a8a94', ' opacity=".18"');
       s += P('M76 214 Q72 152 112 124 Q152 100 204 108 Q146 128 108 162 Q84 190 76 214Z', '#8d7f88', ' opacity=".16"');
-      s += PO('M222 106 Q272 126 282 180 Q288 238 240 264 Q220 272 196 276 Q232 192 222 106Z', '#000000', 0.3);
+      s += PO('M222 106 Q272 126 282 180 Q288 238 240 264 Q220 272 196 276 Q232 192 222 106Z', '#000000', 0.4);
       s += PO('M52 238 Q120 262 220 254 Q150 274 88 264 Q54 258 52 238Z', '#000000', 0.3);
       s += P('M78 206 Q74 152 110 124 Q152 98 210 108', 'none',
         ' stroke="#c9b8c0" stroke-width="3.4" fill="none" opacity=".55" stroke-linecap="round"');
@@ -1500,7 +1530,6 @@ function enemyArt(def, opts) {
         weapon: function (c) { return sword(c, 62, 228, 104, -52, '#f8f4ed', c2) + sword(c, 258, 218, 104, 52, '#f8f4ed', c2); } });
       break;
     case 'wisp': {
-      s += EL(160, 150, 96, 104, glow, ' opacity=".16"');
       s += P('M84 168 Q78 74 160 58 Q242 74 236 168 Q228 224 196 204 Q188 248 160 216 Q132 248 124 204 Q92 224 84 168Z', ctx.grad(lite(c1, 0.55), dark(c1, 0.35), 0.7, 1), ' stroke="' + INK + '" stroke-width="3" opacity=".94"');
       s += PO('M188 66 Q240 88 236 168 Q228 224 196 204 Q206 130 188 66Z', '#ffffff', 0.22);
       s += CI(160, 142, 38, ctx.rad('#ffffff', glow), ' stroke="' + INK + '" stroke-width="2.6"') + runeCircle(160, 142, 54, glow, 0.85);
@@ -1545,7 +1574,6 @@ function enemyArt(def, opts) {
       s += PG([[96, 226], [58, 262], [104, 256]], '#e8e2d4', ' stroke="' + INK + '" stroke-width="2"') + PG([[224, 226], [262, 262], [216, 256]], '#e8e2d4', ' stroke="' + INK + '" stroke-width="2"');
       break; }
     case 'eye': {
-      s += EL(160, 158, 118, 96, glow, ' opacity=".15"');
       for (var r3 = 0; r3 < 10; r3++) { var aa = r3 / 10 * Math.PI * 2; s += crystal(ctx, 160 + Math.cos(aa) * 122, 158 + Math.sin(aa) * 96, 15, c2, aa * 57); }
       s += EL(160, 158, 118, 82, ctx.grad('#fbf9f6', '#c0ad8d', 0.7, 1), ' stroke="' + INK + '" stroke-width="3.4"');
       for (var v = 0; v < 7; v++) s += P('M' + (66 + v * 16) + ' ' + (104 + (v % 3) * 12) + ' Q' + (110 + v * 12) + ' 142 146 150', 'none', ' stroke="#c24d63" stroke-width="2.2" fill="none" opacity=".75"');
@@ -1617,7 +1645,7 @@ function enemyArt(def, opts) {
          shards at the shoulders, grey shield with red rim + small gold
          sun, big silver sword, purple slit eyes, gem crown band. */
       var GRL = '#a79c8c', GRM = '#6b6257', GRD = '#3a352f', GRX = '#211d1a';
-      s += EL(160, 160, 130, 140, '#b07fe8', ' opacity=".10"') + shadow(160, 308, 108);
+      s += shadow(160, 308, 108);
       for (var ci3 = 0; ci3 < 4; ci3++) { /* claw shards behind shoulders */
         s += PG([[104, 104 + ci3 * 22], [42 - ci3 * 2, 120 + ci3 * 24], [102, 134 + ci3 * 22]],
           ctx.grad('#9a958a', GRD, 0.7, 1), ' stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"');
@@ -1638,7 +1666,7 @@ function enemyArt(def, opts) {
       });
       /* barrel breastplate: lit left / mid centre / shadow right */
       s += P('M94 112 Q160 92 226 112 L219 208 Q160 230 101 208Z',
-        ctx.grad('#847b6c', '#3d3831', 0.78, 1), ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"');
+        ctx.grad('#756c5e', '#2c2822', 0.78, 1), ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"');
       s += PG([[100, 116], [144, 104], [138, 214], [104, 206]], '#d8d2c2', ' opacity=".38"');
       s += PG([[144, 104], [178, 102], [176, 220], [138, 214]], GRL, ' opacity=".22"');
       s += PO('M188 100 Q214 104 226 112 L219 208 Q200 220 180 224 Q196 162 188 100Z', '#000000', 0.3);
@@ -1714,6 +1742,13 @@ function enemyArt(def, opts) {
       }
       s += P('M122 130 L136 162 L126 196 M204 124 L192 158 L206 190 M150 232 L162 252', 'none',
         ' stroke="#211d18" stroke-width="2.6" fill="none" opacity=".65" stroke-linecap="round"');
+      /* chisel facets + warm left rim: carved stone, not flat fill */
+      [[112, 142, 136, 136], [118, 190, 142, 184], [190, 138, 210, 144], [188, 196, 208, 190]].forEach(function (ch2) {
+        s += LN(ch2[0], ch2[1], ch2[2], ch2[3], '#171310', 2.6, 0.6)
+           + LN(ch2[0], ch2[1] + 3, ch2[2], ch2[3] + 3, '#e8e0cc', 1.8, 0.45);
+      });
+      s += P('M100 126 Q94 170 102 206', 'none',
+          ' stroke="#F4CE83" stroke-width="3" fill="none" opacity=".45" stroke-linecap="round"');
       break; }
     case 'herald':
       s += H({ robe: true, head: 'hood', pauldrons: false,
