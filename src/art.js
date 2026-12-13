@@ -3388,15 +3388,15 @@ function r46Scene(ctx, cfg, chapterIdx, bossBool) {
       + PG([[0, 0], [190, 0], [80, 620], [0, 620]], '#12071c', ' opacity=".16"')
       + PG([[1200, 0], [1010, 0], [1120, 620], [1200, 620]], '#12071c', ' opacity=".16"');
   }
-  var GLASS = ['#e02030', '#ff7a1a', '#ffc21e', '#1fae4e', '#ff9a1e', '#d90429', '#ffb703', '#2a9d3f'];
+  var GLASS = ['#b83a1e', '#e08a24', '#e8b83a', '#4a7d33', '#d96f1e', '#9c2418', '#e0a83a', '#5c8a3a']; /* R37 amber gem panes */
   /* --- purple night sky, cloud banks, bats, sparse stars (block15) --- */
-  s += RC(0, 0, 1200, 176, ctx.grad('#3a1c4e', '#170a26', 0.3, 1));
+  s += RC(0, 0, 1200, 176, ctx.grad('#2a1718', '#12090c', 0.3, 1));
   [[150, 52, 190, 34], [470, 34, 230, 30], [820, 48, 210, 32], [1090, 36, 170, 28], [300, 104, 150, 24], [940, 110, 160, 24]]
     .forEach(function (c) {
-      s += EL(c[0], c[1], c[2], c[3], '#2a1438', ' opacity=".85"')
-         + EL(c[0] - c[2] * 0.3, c[1] - 8, c[2] * 0.55, c[3] * 0.8, '#45245e', ' opacity=".55"')
+      s += EL(c[0], c[1], c[2], c[3], '#1d1014', ' opacity=".85"')
+         + EL(c[0] - c[2] * 0.3, c[1] - 8, c[2] * 0.55, c[3] * 0.8, '#33201c', ' opacity=".55"')
          + P('M' + (c[0] - c[2] * 0.8) + ' ' + (c[1] + c[3] * 0.55) + 'q' + (c[2] * 0.8) + ' ' + (c[3] * 0.7) + ' ' + (c[2] * 1.6) + ' 0',
-             'none', ' stroke="#5c3484" stroke-width="2.4" fill="none" opacity=".5" stroke-linecap="round"');
+             'none', ' stroke="#4a2c22" stroke-width="2.4" fill="none" opacity=".5" stroke-linecap="round"');
     });
   for (i = 0; i < 42; i++)
     s += (i % 4 === 0)
@@ -3421,7 +3421,7 @@ function r46Scene(ctx, cfg, chapterIdx, bossBool) {
     var x0 = g[0], x1 = g[1], peakY = g[2], cx = (x0 + x1) / 2, eaveY = 156,
         half = (x1 - x0) / 2, slope = (eaveY - peakY) / half,
         fills = ['', '', '', ''], seams = '', hi = '', tn = gi * 31;
-    s += PG([[x0, eaveY], [cx, peakY], [x1, eaveY]], ctx.grad('#552a14', '#2c140a', 0.3, 1),
+    s += PG([[x0, eaveY], [cx, peakY], [x1, eaveY]], ctx.grad('#3d1e12', '#1e0f09', 0.3, 1),
       ' stroke="' + INK + '" stroke-width="3.4"');
     for (var yy = eaveY - 8; yy > peakY + 16; yy -= 27) {
       var ins = (eaveY - yy) / slope;
@@ -3439,10 +3439,10 @@ function r46Scene(ctx, cfg, chapterIdx, bossBool) {
         tx += tw - 3;
       }
     }
-    s += P(fills[0], '#5a2c16', ' opacity=".96"') + P(fills[1], '#46200f', ' opacity=".96"')
-       + P(fills[2], '#66351b', ' opacity=".94"') + P(fills[3], '#3a1a0c', ' opacity=".97"')
+    s += P(fills[0], '#402012', ' opacity=".96"') + P(fills[1], '#30160c', ' opacity=".96"')
+       + P(fills[2], '#4a2413', ' opacity=".94"') + P(fills[3], '#261108', ' opacity=".97"')
        + P(seams, 'none', ' stroke="#120602" stroke-width="3.4" fill="none" opacity=".88" stroke-linecap="round"')
-       + P(hi, 'none', ' stroke="#9c6238" stroke-width="1.8" fill="none" opacity=".42" stroke-linecap="round"')
+       + P(hi, 'none', ' stroke="#7a4a28" stroke-width="1.8" fill="none" opacity=".36" stroke-linecap="round"')
        + P('M' + x0 + ' ' + eaveY + ' L' + cx + ' ' + peakY + ' L' + x1 + ' ' + eaveY, 'none',
            ' stroke="#8a5a24" stroke-width="4" fill="none" opacity=".9" stroke-linecap="round"')
        + PG([[cx, peakY], [x1, eaveY], [cx, eaveY]], '#000000', ' opacity=".14"')
@@ -3497,7 +3497,7 @@ function r46Scene(ctx, cfg, chapterIdx, bossBool) {
   /* --- tall saturated stained-glass windows (blocks 10/12/15) --- */
   function tallWindow(cx, seed) {
     var x = cx - 49, y = 190, w = 98, h = 274, out = '';
-    out += EL(cx, y + h * 0.52, 78, 158, '#f09030', ' opacity=".13"');
+    out += EL(cx, y + h * 0.52, 78, 158, '#e08a24', ' opacity=".09"');
     out += P('M' + (x - 11) + ' ' + (y + h + 4) + ' L' + (x - 11) + ' ' + (y + 74) +
         ' Q' + (x - 11) + ' ' + (y - 16) + ' ' + cx + ' ' + (y - 20) +
         ' Q' + (x + w + 11) + ' ' + (y - 16) + ' ' + (x + w + 11) + ' ' + (y + 74) +
@@ -3524,7 +3524,7 @@ function r46Scene(ctx, cfg, chapterIdx, bossBool) {
         out += RC(px, ry, 29, 28, col, ' stroke="#140a06" stroke-width="3.2"');
         if ((c * 7 + r * 3 + seed) % 4 === 0)
           out += PG([[px + 3, ry + 24], [px + 15, ry + 3], [px + 26, ry + 3], [px + 13, ry + 24]],
-            '#ffffff', ' opacity=".26"');
+            '#ffe9c0', ' opacity=".15"');
       }
     }
     out += PG([[x + 8, y + h], [x + 42, y + 30], [x + 66, y + 30], [x + 34, y + h]], '#ffffff', ' opacity=".13"')
