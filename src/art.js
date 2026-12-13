@@ -1425,8 +1425,10 @@ function enemyArt(def, opts) {
           s += PG([[x + fc * 14 - 7, 301], [x + fc * 14 + 7, 301], [x + fc * 17, 317]],
             ctx.grad('#ffffff', '#c9b896', 0.7, 1), ' stroke="#4a3826" stroke-width="1.4" stroke-linejoin="round"');
       });
-      for (var si2 = 0; si2 < 6; si2++) { /* back crystals behind the body */
-        var bx2 = 78 + si2 * 31, bt = 52 - Math.sin(si2 / 5 * Math.PI) * 18, bb = 128 - Math.sin(si2 / 5 * Math.PI) * 20;
+      for (var si2 = 0; si2 < 7; si2++) { /* R47 side profile: spikes arc
+           along the back from rump (left) toward the head (right),
+           leaning right, tallest mid-back like the reference */
+        var bx2 = 66 + si2 * 29, bt = 66 - Math.sin(si2 / 6 * Math.PI) * 30, bb = 132 - Math.sin(si2 / 6 * Math.PI) * 24;
         s += PG([[bx2 - 17, bb], [bx2 + 4, bt], [bx2 + 19, bb - 2]], ctx.grad('#c46a8d', '#5d2340', 0.7, 1),
           ' stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"');
         s += PG([[bx2 - 17, bb], [bx2 + 4, bt], [bx2 + 2, bb - 4]], '#f6c3d4', ' opacity=".42"');
@@ -1457,16 +1459,21 @@ function enemyArt(def, opts) {
       }
       for (var fh = 0; fh < 9; fh++)
         s += PG([[86 + fh * 19, 252], [96 + fh * 19, 252], [90 + fh * 19, 268]], '#171216', ' opacity=".85"');
-      /* round head merged at the right, heavy brow, orange slit eyes */
-      s += EL(248, 150, 32, 11, '#ff7a1a', ' opacity=".2"');
-      s += LN(218, 144, 244, 152, INK, 4.6) + LN(280, 144, 256, 152, INK, 4.6);
-      s += EL(250,160,38,13,'#ff7a1a',' opacity=".25"') + P('M218 152 L246 161 L222 170Z', '#ff8a2a') + P('M282 152 L254 161 L278 170Z', '#ff8a2a');
-      s += CI(233, 159, 2.2, '#fff3c4') + CI(267, 159, 2.2, '#fff3c4');
-      s += EL(272, 182, 5.5, 4, '#171216', ' opacity=".85"');
-      /* wide mouth, big white fangs */
-      s += P('M220 200 Q250 188 282 200 Q276 234 246 234 Q226 222 220 200Z', '#16040a', ' stroke="' + INK + '" stroke-width="3.4"');
-      for (var fi2 = 0; fi2 < 5; fi2++) s += PG([[234 + fi2 * 9.5, 201], [241 + fi2 * 9.5, 201], [237.5 + fi2 * 9.5, 217]], '#ffffff', ' stroke="#4a3826" stroke-width="1.2" stroke-linejoin="round"');
-      for (var fj2 = 0; fj2 < 4; fj2++) s += PG([[238 + fj2 * 9.5, 226], [244 + fj2 * 9.5, 226], [241 + fj2 * 9.5, 213]], '#f6efdc', ' stroke="#4a3826" stroke-width="1.2" stroke-linejoin="round"');
+      /* R47 SIDE PROFILE head (reference): snout thrust to the right
+         edge, ONE orange slit eye, brow ridge, nostril at the muzzle,
+         mouth along the right-bottom jaw with fangs hanging down —
+         no frontal symmetric face */
+      s += P('M226 122 Q272 118 296 152 Q308 182 298 208 Q286 232 252 234 Q228 220 222 184 Q218 146 226 122Z',
+        ctx.grad('#554b55', '#241e24', 0.75, 1), ' stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"');
+      s += P('M238 134 Q268 128 288 150 Q262 140 240 148Z', '#a89aa2', ' opacity=".35"');
+      s += EL(266, 158, 20, 9, '#ff7a1a', ' opacity=".28"');
+      s += LN(242, 146, 282, 154, INK, 5);
+      s += P('M246 154 L288 161 L250 172Z', '#ff8a2a') + CI(272, 161, 2.4, '#fff3c4');
+      s += EL(293, 188, 5, 3.6, '#0c090b', ' opacity=".9"');
+      s += P('M244 206 Q274 196 300 202 Q296 230 268 234 Q250 224 244 206Z', '#16040a', ' stroke="' + INK + '" stroke-width="3.2"');
+      for (var fi2 = 0; fi2 < 5; fi2++) s += PG([[254 + fi2 * 9.5, 202], [262 + fi2 * 9.5, 202], [258 + fi2 * 9.5, 222 - fi2]], '#ffffff', ' stroke="#4a3826" stroke-width="1.2" stroke-linejoin="round"');
+      for (var fj2 = 0; fj2 < 3; fj2++) s += PG([[262 + fj2 * 10, 228], [268 + fj2 * 10, 228], [265 + fj2 * 10, 216]], '#f6efdc', ' stroke="#4a3826" stroke-width="1.2" stroke-linejoin="round"');
+      s += P('M232 176 Q246 196 240 220', 'none', ' stroke="#0e0a0e" stroke-width="3" fill="none" opacity=".7" stroke-linecap="round"');
       /* near legs: thick, lit front edge, shadow back, big claws */
       [128, 232].forEach(function (x) {
         s += EL(x, 250, 24, 20, ctx.grad('#403a40', '#211d21', 0.75, 1));
@@ -3712,13 +3719,32 @@ function r43FinalScene(ctx, chapterIdx) {
   if ((chapterIdx || 0) !== 0) return '';
   var s = '', i, r, c;
   var GL = ['#b83a1e', '#e08a24', '#e8b83a', '#4a7d33', '#d96f1e', '#9c2418', '#c99a3e', '#5c7038'];
-  s += RC(0, 170, 1200, 304, ctx.grad('#6e2c18', '#421c0e', 0.35, 1));
-  var mortar = '';
+  s += RC(0, 170, 1200, 304, ctx.grad('#5e2814', '#38180c', 0.35, 1));
+  /* R48 brick texture: varied hand-laid brick faces (4 red-brown tones,
+     jittered joints), pale top-edge catch-light, dark mortar, sparse
+     moss + hairline cracks -- not a uniform orange grid */
+  var mortar = '', brickF = ['', '', '', ''], brickHi = '', bn2 = 11;
   for (r = 0; r < 12; r++) {
-    mortar += 'M0 ' + (182 + r * 25) + 'L1200 ' + (180 + r * 25);
-    for (c = 0; c < 14; c++) mortar += 'M' + ((c * 92 + (r % 2) * 46) % 1200) + ' ' + (182 + r * 25) + 'L' + ((c * 92 + (r % 2) * 46) % 1200 + 2) + ' ' + (207 + r * 25);
+    var byy = 182 + r * 25;
+    mortar += 'M0 ' + byy + 'L1200 ' + (byy - 2);
+    for (c = 0; c < 14; c++) {
+      bn2++;
+      var bxx = ((c * 92 + (r % 2) * 46) % 1200) - 46, bw2 = 84 + ((bn2 * 29) % 13) - 6,
+          jy2 = ((bn2 * 17) % 5) - 2;
+      mortar += 'M' + (bxx + bw2 + 4) + ' ' + byy + 'L' + (bxx + bw2 + 6) + ' ' + (byy + 25);
+      brickF[bn2 % 4] += 'M' + (bxx + 3) + ' ' + (byy + 3 + jy2) + 'L' + (bxx + bw2) + ' ' + (byy + 2) +
+        'L' + (bxx + bw2 - 2) + ' ' + (byy + 22) + 'L' + (bxx + 5) + ' ' + (byy + 23 + jy2) + 'Z';
+      if (bn2 % 3 === 0) brickHi += 'M' + (bxx + 7) + ' ' + (byy + 5 + jy2) + 'L' + (bxx + bw2 - 8) + ' ' + (byy + 4);
+    }
   }
-  s += P(mortar, 'none', ' stroke="#200a04" stroke-width="2.4" fill="none" opacity=".5" stroke-linecap="round"');
+  s += P(brickF[0], '#74361a', ' opacity=".34"') + P(brickF[1], '#4c2010', ' opacity=".42"')
+     + P(brickF[2], '#65301a', ' opacity=".36"') + P(brickF[3], '#7d4020', ' opacity=".26"')
+     + P(mortar, 'none', ' stroke="#1c0903" stroke-width="2.8" fill="none" opacity=".62" stroke-linecap="round"')
+     + P(brickHi, 'none', ' stroke="#c98a52" stroke-width="1.7" fill="none" opacity=".34" stroke-linecap="round"')
+     + P('M210 250l26 18l-12 22l30 14M980 300l-24 20l14 20M520 400l28 12l-10 24M760 230l22 16l-12 20',
+         'none', ' stroke="#160702" stroke-width="2.4" fill="none" opacity=".55" stroke-linejoin="round"')
+     + EL(246, 452, 74, 13, '#2a4426', ' opacity=".18"') + EL(954, 452, 74, 13, '#2a4426', ' opacity=".18"')
+     + EL(600, 466, 150, 14, '#1c0c05', ' opacity=".35"');
   [300, 600, 900].forEach(function (px) {
     s += RC(px - 18, 170, 36, 304, ctx.grad('#5e2a16', '#381a0e', 0.8, 1), ' stroke="' + INK + '" stroke-width="2.6" opacity=".97"')
        + RC(px - 24, 170, 48, 15, '#7a5224', ' stroke="' + INK + '" stroke-width="2.2"');
@@ -3775,9 +3801,9 @@ function r43FinalScene(ctx, chapterIdx) {
      on the wall up-left of the beast, so centre (485,190) keeps the
      whole compass rose visible in the hero/beast gap, cast shadow
      on the wall proving it floats in front of it. */
-  var rcx = 522, rcy = 208, rr = 42; /* R46 disc in hero/beast gap, whole */
-  s += EL(rcx + 14, rcy + 18, 72, 72, '#000000', ' opacity=".42"')
-     + EL(rcx, rcy, 76, 76, '#e88a2e', ' opacity=".16"')
+  var rcx = 606, rcy = 112, rr = 44; /* R48 whole disc above the beast: bottom edge clears its back spikes, mint core fully visible */
+  s += EL(rcx + 18, rcy + 24, 108, 108, '#000000', ' opacity=".42"')
+     + EL(rcx, rcy, 112, 112, '#e88a2e', ' opacity=".16"')
      + rays(rcx, rcy, rr + 6, rr + 18, 18, '#b98a3c', 0.7)
      + CI(rcx, rcy, rr + 10, '#7a5224', ' stroke="' + INK + '" stroke-width="4"')
      + CI(rcx, rcy, rr + 4, ctx.rad('#e8a83a', '#b85a14'), ' stroke="#c69a50" stroke-width="3"');
@@ -3792,7 +3818,7 @@ function r43FinalScene(ctx, chapterIdx) {
   }
   s += PG([[rcx, rcy - rr - 2], [rcx + 11, rcy], [rcx, rcy + rr + 2], [rcx - 11, rcy]], '#e8b85a', ' opacity=".85"')
      + PG([[rcx - rr - 2, rcy], [rcx, rcy - 11], [rcx + rr + 2, rcy], [rcx, rcy + 11]], '#c46a24', ' opacity=".8"')
-     + CI(rcx, rcy, 17, ctx.rad('#d8f2e2', '#5cb894'), ' stroke="' + INK + '" stroke-width="3"')
+     + CI(rcx, rcy, 16, ctx.rad('#d8f2e2', '#5cb894'), ' stroke="' + INK + '" stroke-width="3.2"')
      + CI(rcx - 4, rcy - 5, 4.5, '#ffffff', ' opacity=".85"');
   return s;
 }
