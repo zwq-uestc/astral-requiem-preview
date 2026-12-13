@@ -4203,3 +4203,221 @@ html.ar-reduce-motion .title-mid::before,html.ar-reduce-motion .map-stage::befor
 .hand .card .art{height:108px!important;flex:0 0 108px!important;overflow:hidden}
 .card .art svg{transform:none}
 .hand .card .chead{position:relative;z-index:3;background:linear-gradient(180deg,rgba(29,20,10,.92),rgba(29,20,10,.55))}
+
+/* ===== v26 overlay: capsule topbar, solid aligned nameplates,
+   full-bleed glowing stage, dark typed card heads (append-only) ===== */
+
+/* ---------- 1. topbar: deep blue/purple-black capsules ---------- */
+@media (min-width:1501px) and (min-height:801px){
+ .battle{grid-template-rows:48px minmax(0,1fr) 210px}}
+.topbar{gap:4px;padding:3px 6px;
+ background:linear-gradient(180deg,#0b0e1e,#07060f 70%,#0d0714);
+ border-bottom:2px solid #b96a1e;
+ box-shadow:0 3px 14px rgba(0,0,0,.75),0 1px 0 rgba(255,190,90,.35)}
+.topbar .hud{gap:5px;padding:2px 11px 2px 6px;border-radius:999px;
+ border:1.5px solid #e88a2e;color:#fff;
+ background:linear-gradient(180deg,#232c52,#111733 52%,#080b1e);
+ box-shadow:0 0 11px rgba(240,144,48,.5),inset 0 1px 0 rgba(255,230,180,.45),
+  inset 0 -6px 10px rgba(0,0,0,.55)}
+.topbar .hud:nth-child(even),.topbar .top-fill .hud:nth-child(odd){
+ background:linear-gradient(180deg,#3a1c52,#1d0f33 52%,#0e0619)}
+button.hud:hover{border-color:#ffd98a;
+ box-shadow:0 0 17px rgba(255,175,60,.85),inset 0 1px 0 rgba(255,240,200,.6)}
+.topbar .hud .ic{width:29px;height:29px;margin:-2px 0;
+ filter:saturate(1.55) brightness(1.18) drop-shadow(0 0 6px rgba(255,180,60,.85))}
+.topbar .hud .lab{display:none}
+.topbar .hud .val,.topbar .hud b{color:#fff;font-size:15.5px;font-weight:900;
+ line-height:1.05;letter-spacing:-.01em;font-variant-numeric:tabular-nums;
+ text-shadow:0 1px 3px #000,0 0 8px rgba(255,210,130,.35)}
+.topbar .hud.hp b{color:#ffe3e7}.topbar .hud.gold b{color:#fff3cf}
+.topbar .hud .ava{width:39px;height:39px;margin:-3px 1px -3px -4px;
+ border:2.5px solid #f0a83c;background:#2a0f1e;
+ box-shadow:0 0 12px rgba(240,160,50,.75),inset 0 0 0 1.5px rgba(255,240,200,.55)}
+.topbar .hud .ava svg,.topbar .hud .ava img{width:100%;height:100%;object-fit:cover;
+ filter:saturate(1.35) brightness(1.1)}
+.topbar .mini-slots .mslot{width:29px;height:29px;border-color:#e88a2e;
+ box-shadow:0 0 9px rgba(240,144,48,.55)}
+.topbar .mini-slots .mslot .ic{width:21px;height:21px;margin:0}
+.topbar .chap-dots i{width:16px;height:16px;border-color:#e88a2e}
+@media (max-width:1500px){
+ .topbar{gap:3px;padding:3px 5px}
+ .topbar .hud{padding:2px 8px 2px 5px}
+ .topbar .hud .ic{width:24px;height:24px}
+ .topbar .hud .val,.topbar .hud b{font-size:14px}
+ .topbar .hud .ava{width:34px;height:34px}
+ .topbar .hide-narrow,.top-fill .hide-narrow{display:none}}
+@media (max-height:800px){
+ .topbar .hud .ic{width:23px;height:23px}
+ .topbar .hud .val,.topbar .hud b{font-size:13.5px}
+ .topbar .hud .ava{width:32px;height:32px}}
+
+/* ---------- 2. nameplates: opaque black-green, one queue baseline ---------- */
+.stage .fighter.hero,.stage .fighter.enemy{bottom:5%}
+.stage .fighter.enemy.elite-fig{bottom:5%}
+.stage .fighter.enemy.boss-fig{bottom:2.2%}
+.stage .fighter .nameplate,.stage .fighter.enemy.boss-fig .nameplate,
+.stage .fighter.enemy.elite-fig .nameplate{
+ width:min(300px,15.5vw);min-height:92px;margin:0 0 0 50%;
+ transform:translateX(-50%);padding:6px 10px 7px;border-radius:10px;
+ background:linear-gradient(180deg,#0e2115,#050d08 58%,#020604);
+ border:1.5px solid #c69a50;
+ box-shadow:0 6px 18px rgba(0,0,0,.8),0 0 13px rgba(198,154,80,.35),
+  inset 0 1px 0 rgba(255,235,190,.4),inset 0 0 22px rgba(20,70,40,.35)}
+.stage .fighter.np-up .nameplate{transform:translateX(-50%)}
+.nameplate .nm{font-family:var(--sans);font-size:15.5px;font-weight:900;
+ color:#fff;letter-spacing:.01em;line-height:1.15;
+ text-shadow:0 1px 3px #000,0 0 9px rgba(120,255,180,.22)}
+.nameplate .bar{height:16px;margin-top:3px;border-radius:999px;
+ background:#1c0409;border:1px solid #000;outline:1px solid rgba(198,154,80,.85);
+ box-shadow:inset 0 2px 5px rgba(0,0,0,.85),0 0 9px rgba(224,40,74,.4)}
+.nameplate .bar>i,.nameplate .bar.hp>i{
+ background:linear-gradient(90deg,#7d0a1e,#c81436 45%,#ee3a5e 72%,#ff8fab);
+ box-shadow:inset 0 1px 0 rgba(255,220,228,.75)}
+.nameplate .bar span{justify-content:flex-start;padding-left:12px;gap:6px;
+ font-size:12px;font-weight:900;color:#fff;font-variant-numeric:tabular-nums;
+ text-shadow:0 1px 3px #000,0 0 6px rgba(0,0,0,.9)}
+.nameplate .status-row{min-height:24px;margin-top:4px;align-items:center;
+ justify-content:center}
+.nameplate .status-chip,.hand-side .hs-status .status-chip{
+ padding:2px 9px 2px 3px;border-radius:999px;font-size:11.5px;font-weight:800;
+ background:linear-gradient(180deg,#16281b,#060d08);
+ box-shadow:0 2px 7px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,240,200,.22)}
+.nameplate .status-chip .ic{width:18px;height:18px;
+ filter:saturate(1.55) brightness(1.15) drop-shadow(0 0 5px currentColor)}
+.nameplate .status-chip .st-n,.hand-side .hs-status .status-chip .st-n{
+ position:static;margin-left:4px;min-width:0;padding:0 2px;border:none;
+ background:none;box-shadow:none;font-size:11.5px;font-weight:900;color:#fff}
+@media (max-width:1500px){
+ .stage .fighter .nameplate,.stage .fighter.enemy.boss-fig .nameplate,
+ .stage .fighter.enemy.elite-fig .nameplate{width:min(262px,17.5vw);min-height:86px}
+ .nameplate .nm{font-size:14.5px}}
+@media (max-height:800px){
+ .stage .fighter .nameplate{min-height:82px}
+ .nameplate .nm{font-size:14px}}
+
+/* ---------- 3. stage: full-bleed scene, window/candle/particle light ---------- */
+.stage{border:2.5px solid #d99a3c;
+ box-shadow:inset 0 0 0 2px rgba(30,16,6,.9),inset 0 0 64px rgba(40,18,4,.5),
+  0 0 26px rgba(240,150,50,.4),0 8px 26px rgba(0,0,0,.65)}
+.stage .scene-bg{inset:-2.5%}
+.stage .scene-bg>svg,.stage .scene-bg>img{width:100%;height:100%;
+ object-fit:cover;display:block;transform:scale(1.07);transform-origin:50% 42%}
+.stage .scene-bg>svg{filter:saturate(1.42) brightness(1.07) contrast(1.07)}
+.stage .scene-bg::before{content:"";position:absolute;inset:2.4%;z-index:3;
+ pointer-events:none;border-radius:7px;
+ box-shadow:inset 0 0 0 2px rgba(255,205,110,.65),
+  inset 0 0 46px rgba(255,170,60,.38),inset 0 -34px 54px rgba(255,150,50,.28);
+ animation:v26edge 3.4s ease-in-out infinite alternate}
+@keyframes v26edge{from{opacity:.45}to{opacity:1}}
+.stage::before{background:
+  radial-gradient(230px 180px at 86% 4%,rgba(255,196,80,.72),rgba(255,140,30,.24) 55%,transparent 74%),
+  radial-gradient(200px 165px at 50% 13%,rgba(255,222,140,.46),transparent 72%),
+  radial-gradient(150px 210px at 18% 46%,rgba(255,190,90,.34),transparent 72%),
+  radial-gradient(150px 210px at 82% 46%,rgba(255,190,90,.34),transparent 72%),
+  linear-gradient(112deg,transparent 14%,rgba(255,214,120,.26) 29%,transparent 43%),
+  linear-gradient(68deg,transparent 54%,rgba(255,200,100,.24) 68%,transparent 82%),
+  linear-gradient(180deg,rgba(24,80,44,.4),transparent 24%),
+  radial-gradient(150px 110px at 11% 7%,rgba(70,230,135,.3),transparent 72%),
+  radial-gradient(150px 110px at 68% 5%,rgba(70,230,135,.24),transparent 72%);
+ animation:v26beam 7s ease-in-out infinite alternate}
+@keyframes v26beam{from{opacity:.7;transform:translateX(-7px)}
+ to{opacity:1;transform:translateX(7px)}}
+.stage::after{background:
+  radial-gradient(115px 88px at 7% 71%,rgba(255,176,64,.58),transparent 72%),
+  radial-gradient(115px 88px at 29% 77%,rgba(255,176,64,.46),transparent 72%),
+  radial-gradient(115px 88px at 54% 79%,rgba(255,186,76,.42),transparent 72%),
+  radial-gradient(115px 88px at 78% 77%,rgba(255,176,64,.5),transparent 72%),
+  radial-gradient(115px 88px at 95% 71%,rgba(255,176,64,.58),transparent 72%),
+  radial-gradient(3.5px 3.5px at 18% 26%,rgba(255,244,200,1),transparent 72%),
+  radial-gradient(3px 3px at 34% 16%,rgba(255,244,200,.95),transparent 72%),
+  radial-gradient(3.5px 3.5px at 47% 34%,rgba(255,232,170,1),transparent 72%),
+  radial-gradient(3px 3px at 62% 20%,rgba(255,244,200,.95),transparent 72%),
+  radial-gradient(3.5px 3.5px at 76% 38%,rgba(255,232,170,1),transparent 72%),
+  radial-gradient(3px 3px at 88% 24%,rgba(255,244,200,.95),transparent 72%),
+  radial-gradient(2.5px 2.5px at 27% 52%,rgba(255,240,190,.9),transparent 72%),
+  radial-gradient(2.5px 2.5px at 69% 56%,rgba(255,240,190,.9),transparent 72%),
+  linear-gradient(180deg,transparent 79%,rgba(255,170,80,.3) 94%,rgba(255,205,115,.46));
+ animation:v26flicker 3.2s ease-in-out infinite alternate}
+@keyframes v26flicker{from{opacity:.72}to{opacity:1}}
+.stage-floor{box-shadow:inset 0 0 0 3px rgba(255,215,140,.7),
+ inset 0 22px 36px rgba(255,180,90,.5),0 -8px 34px rgba(255,160,60,.35)}
+html.ar-no-flash .stage::before,html.ar-no-flash .stage::after,
+html.ar-no-flash .stage .scene-bg::before{opacity:.3;animation:none!important}
+html.ar-reduce-motion .stage::before,html.ar-reduce-motion .stage::after,
+html.ar-reduce-motion .stage .scene-bg::before{animation:none!important}
+@media (prefers-reduced-motion:reduce){
+ .stage::before,.stage::after,.stage .scene-bg::before{animation:none!important}}
+
+/* ---------- 4. cards: dark typed heads, orange cost, deep-brown text ---------- */
+.card .inner{background:linear-gradient(180deg,#33200f,#1c1107 72%)}
+.card .chead{align-items:center;gap:5px;padding:2px 6px;
+ background:linear-gradient(180deg,#2c1a0c,#170d05);
+ border-bottom:1.5px solid rgba(240,180,90,.65);
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.3)}
+.card.type-attack .chead{background:linear-gradient(180deg,#57121f,#2a070e)}
+.card.type-skill .chead{background:linear-gradient(180deg,#4d3310,#241604)}
+.card.type-power .chead,.card.type-ritual .chead{
+ background:linear-gradient(180deg,#3d1d5c,#1c0b30)}
+.card.type-summon .chead{background:linear-gradient(180deg,#17452e,#081f13)}
+.card.type-curse .chead,.card.type-status .chead{
+ background:linear-gradient(180deg,#33284a,#171126)}
+.card.attr-solar .chead{background:linear-gradient(180deg,#5c3410,#2c1704)}
+.card.attr-lunar .chead{background:linear-gradient(180deg,#4d1a30,#240a16)}
+.card.attr-void .chead{background:linear-gradient(180deg,#431d5e,#1e0a30)}
+.card.attr-nature .chead{background:linear-gradient(180deg,#14402a,#071f12)}
+.card.attr-astral .chead{background:linear-gradient(180deg,#1d3350,#0a1626)}
+.card.attr-wild .chead{background:linear-gradient(100deg,#4d3310,#431d5e 58%,#14402a)}
+.card .cname{font-family:var(--sans);color:#fff;font-weight:900}
+.card .cname b{color:#fff;font-weight:900;
+ text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.85)}
+.hand .card .cname b{font-size:14.5px}
+.card .cname small{color:#f4d9a0;text-shadow:0 1px 2px #000}
+.card .cost{width:29px;height:29px;flex:0 0 29px;font-size:16px;color:#fff;
+ border:2px solid #ffd98a;
+ background:radial-gradient(circle at 36% 28%,#ffc46b,#f07d1e 55%,#c24e08 82%,#8a3404);
+ box-shadow:0 0 13px rgba(255,150,40,.9),inset 0 1px 0 rgba(255,250,230,.85),
+  inset 0 -4px 7px rgba(90,30,0,.6);text-shadow:0 1px 3px rgba(90,30,0,.9)}
+.card .art{flex:1 1 auto;min-height:54px;
+ border-top:1px solid rgba(240,190,100,.55);
+ border-bottom:1px solid rgba(240,190,100,.55)}
+.hand .card .art{height:110px!important;flex:0 0 110px!important}
+@media (min-width:1501px) and (min-height:801px){.hand .card{height:194px}}
+.card.lg .art{height:152px;flex:none}
+.card.sm .art{min-height:58px}
+.card .art img{width:100%;height:100%;object-fit:cover;display:block}
+.card .art svg{width:100%;height:100%;transform:scale(1.08);
+ filter:saturate(1.42) brightness(1.14) contrast(1.07)}
+.card[class*="type-"] .ctype,.card .ctype{padding:2px 4px;font-size:10.5px;
+ font-weight:900;letter-spacing:.08em;color:#38240a;
+ background:linear-gradient(90deg,#c99a4e,#f4dc9e 30%,#ffeec0 50%,#f4dc9e 70%,#c99a4e);
+ border-top:1px solid rgba(255,240,200,.8);
+ border-bottom:1px solid rgba(120,80,30,.75);
+ text-shadow:0 1px 0 rgba(255,250,230,.8)}
+.card .ctext{padding:4px 8px 3px;color:#fff8ec;font-weight:600;
+ background:linear-gradient(180deg,#3d2411,#261406 70%,#1c0f04);
+ text-shadow:0 1px 2px rgba(0,0,0,.9)}
+.card .ctext b{color:#ffd98a}
+.card .cfoot{background:#1c0f04;color:#e8c88a;padding-top:2px}
+@media (max-width:1500px){
+ .hand .card .art{height:92px!important;flex:0 0 92px!important}
+ .card .cost{width:27px;height:27px;flex-basis:27px;font-size:15px}}
+@media (max-height:800px){
+ .hand .card .art{height:88px!important;flex:0 0 88px!important}}
+
+/* ===== v26b parent fix: topbar overflow / card head clip / status clip ===== */
+.topbar .hud[data-hud="seedInfo"]{display:none}
+.topbar{gap:4px}
+.topbar .hud{padding:2px 9px}
+.top-fill{min-width:0;overflow:hidden}
+.top-fill .hud{min-width:0}
+.top-fill .hud .val{overflow:hidden;text-overflow:ellipsis}
+.hand .card .chead{position:relative;z-index:3;min-height:34px}
+.hand .card .cname{line-height:1.08;padding-top:2px}
+.hand .card .art{margin-top:0}
+.hand-side .hs-status{display:flex;flex-wrap:wrap;gap:3px;overflow:hidden}
+.hand-side .status-chip{max-width:100%}
+/* v26c: card text fit + topbar constellation visible */
+.hand .card .art{height:92px!important;flex:0 0 92px!important}
+.hand .card .ctext{font-size:11.5px;line-height:1.25;padding:4px 6px}
+.hand .card .ctype{font-size:10.5px;padding:2px 6px}
+.top-fill .hud[data-act="openChronicle"]{display:none}
