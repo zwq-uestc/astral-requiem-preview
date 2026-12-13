@@ -6053,3 +6053,55 @@ body,.battle{background:#171310}
  background:radial-gradient(120% 55% at 18% 0%,rgba(46,92,58,.16),transparent 58%),
   linear-gradient(168deg,#131a12,#0d130e 55%,#080d09)!important}
 .bcol .ptitle{background:linear-gradient(90deg,rgba(58,30,20,.5),rgba(30,26,16,.3) 55%,transparent)!important}
+
+/* ===== R45: beast paws clear of plate, layered palette everywhere ===== */
+/* raise the beast so all four legs + white claws sit above the nameplate */
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img{
+ transform:scale(.95,.97) translateY(-6%);transform-origin:50% 100%}
+/* character finish: warm rim from the candle side, cool shadow side */
+.stage .fighter.hero .fig img{filter:saturate(1.14) contrast(1.08) brightness(1.03)
+ drop-shadow(-6px 10px 14px rgba(0,0,0,.8)) drop-shadow(6px 0 16px rgba(240,144,48,.30))}
+.stage .fighter.foe-crownless-god .fig img{filter:saturate(.94) contrast(1.12) brightness(1.01)
+ drop-shadow(6px 12px 16px rgba(0,0,0,.85)) drop-shadow(-6px 0 14px rgba(176,127,232,.20))}
+/* layered palette, other screens: deep green-black panels, burgundy
+   title rows, antique-gold borders — same language as the battle HUD */
+.screen .panel,.title-right .panel,.map-wrap .panel,.char-detail,
+.reward-layout .panel,.shop-grid .shop-item,.event-choices .event-opt{
+ background:radial-gradient(120% 55% at 18% 0%,rgba(46,92,58,.15),transparent 58%),
+  linear-gradient(168deg,#131a12,#0d130e 55%,#080d09)!important;
+ border-color:#6e4f24!important;
+ box-shadow:inset 0 1px 0 rgba(255,225,160,.22),inset 0 -14px 24px rgba(0,0,0,.5),0 5px 16px rgba(0,0,0,.6)}
+.screen .ptitle,.title-right .ptitle,.map-wrap .ptitle{
+ background:linear-gradient(90deg,rgba(58,30,20,.55),rgba(30,26,16,.32) 55%,transparent)!important;
+ color:#e8c87a!important}
+/* map parchment darkened toward the reference floor tones */
+.map-stage{filter:brightness(.88) saturate(1.12) sepia(.18) hue-rotate(-6deg)}
+.title-mid{filter:saturate(1.1) contrast(1.04) sepia(.1) hue-rotate(-4deg)}
+/* no truncation: panel rows wrap inside their column, never clipped
+   mid-line; columns keep their flex share instead of overflowing */
+.bcol .panel,.screen .panel{min-height:0}
+.bcol .panel>*{min-height:0}
+.stat-grid,.tactbox,.chron-list,.log-list{overflow:visible}
+.panel .ptitle{white-space:normal;overflow:visible;text-overflow:clip}
+/* R45 shop fit at short viewports: compress, never clip the bottom row */
+@media (max-height:780px){
+ .shop-grid{gap:6px}
+ .shop-item{padding:4px 6px 8px;gap:1px}
+ .shop-item .big-ic{width:54px;height:54px}
+ .shop-grid .shop-item .item-art{min-height:44px}
+ .shop-item .desc,.shop-item small{font-size:11px;line-height:1.25}
+ .shop-item .price{font-size:14px}
+ .potion-panel .shop-grid>*{min-height:0}
+ .potion-panel .shop-item{padding-bottom:8px}
+ .potion-panel .shop-item .btn{margin-bottom:2px}
+}
+@media (max-height:780px){
+ .shop-scroll{gap:5px}
+ .shop .card.sm{width:112px;height:146px}
+ .shop .card.sm .art{min-height:38px;height:38px}
+ .shop .card.sm .cname{font-size:12px}
+ .shop .mini-row{padding:2px 0;font-size:11.5px}
+ .shop .mini-row .ic{width:20px;height:20px}
+ .shop-fill{padding:4px 6px}
+}
+@media (max-height:780px){.shop .card.sm{width:126px}.shop .card.sm .cname{font-size:11px;white-space:normal;line-height:1.1}}
