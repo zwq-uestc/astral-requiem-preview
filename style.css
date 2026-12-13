@@ -4623,3 +4623,192 @@ html.ar-reduce-motion .slot-origin::before,html.ar-reduce-motion .slot-origin::a
 .turnbox .tool-btn{font-size:9.5px;line-height:1.12;padding:3px 1px;white-space:normal}
 .turnbox .tool-btn .ic{width:19px;height:19px}
 .turnbox .endturn small{font-size:10.5px}
+
+/* ===== v41c round29 line C: equal nameplates / ground / reso / intent =====
+   Blocks 14/26/29/37/39/43/44. Ref plates ~338x86, one chip row, plate
+   bottom ~100px above stage bottom, dark-green stone + red carpet below. */
+/* --- nameplates: exact equal height, one baseline for hero/enemy/boss --- */
+.stage .fighter.hero,.stage .fighter.enemy,.stage .fighter.enemy.elite-fig,
+.stage .fighter.enemy.boss-fig{bottom:15%}
+.stage .fighter .nameplate,.stage .fighter.enemy.boss-fig .nameplate,
+.stage .fighter.enemy.elite-fig .nameplate{
+ width:min(338px,17.8vw);height:86px;min-height:86px;max-height:86px;
+ box-sizing:border-box;padding:5px 9px 6px;display:flex;flex-direction:column;
+ overflow:hidden}
+.stage:has(>.rg[data-region="fighters"]>.fighter.enemy:nth-child(4)) .fighter .nameplate{
+ width:min(262px,17vw)}
+.nameplate .nm{flex:0 0 auto;text-align:center;font-size:15px;line-height:1.15;
+ white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nameplate .bar{flex:0 0 auto;height:17px;margin-top:3px}
+.nameplate .bar span{justify-content:center;padding-left:0}
+/* status strip sits directly under the HP bar, always one row: many
+   statuses shrink/ellipsize inside the plate, never grow it */
+.nameplate .status-row.plate-status{flex:0 0 24px;height:24px;min-height:24px;
+ display:flex;flex-wrap:nowrap;gap:3px;margin-top:4px;align-items:center;
+ justify-content:center;overflow:hidden}
+.nameplate .plate-status .status-chip{flex:0 1 auto;min-width:0;min-height:22px;
+ height:22px;padding:1px 6px 1px 2px;font-size:10px;white-space:nowrap;
+ overflow:hidden;text-overflow:ellipsis}
+.nameplate .plate-status .status-chip .ic{width:14px;height:14px;flex:none}
+.nameplate .plate-status .status-chip .st-n{font-size:10.5px;margin-left:3px}
+/* intent badge clear of crown crystals (block 14) */
+.stage .intent-badge,.stage .intent-banner{top:-46px}
+/* --- ground / nameplate zone: dark-green cracked stone, red carpet --- */
+.stage-floor{left:0;right:0;bottom:0;height:27%;clip-path:none;border-radius:0;
+ z-index:1;pointer-events:none;
+ background:
+  repeating-linear-gradient(97deg,rgba(0,0,0,.38) 0 2px,transparent 2px 92px),
+  repeating-linear-gradient(4deg,rgba(0,0,0,.30) 0 2px,transparent 2px 46px),
+  radial-gradient(340px 90px at 12% 78%,rgba(77,155,115,.34),transparent 72%),
+  radial-gradient(340px 90px at 88% 78%,rgba(77,155,115,.30),transparent 72%),
+  radial-gradient(520px 120px at 50% 30%,rgba(120,90,40,.20),transparent 74%),
+  linear-gradient(180deg,#26381f,#17260f 46%,#0c1709);
+ box-shadow:inset 0 3px 0 rgba(198,154,80,.55),inset 0 16px 26px rgba(0,0,0,.55),
+  inset 0 -18px 30px rgba(0,0,0,.6)}
+.stage-floor::before{content:"";position:absolute;left:24%;right:24%;top:5%;
+ bottom:0;clip-path:polygon(19% 0,81% 0,100% 100%,0 100%);
+ background:
+  repeating-linear-gradient(45deg,rgba(244,206,131,.13) 0 2px,transparent 2px 30px),
+  repeating-linear-gradient(-45deg,rgba(244,206,131,.09) 0 2px,transparent 2px 30px),
+  radial-gradient(46% 62% at 50% 58%,transparent 62%,rgba(244,206,131,.20) 63%,transparent 66%),
+  linear-gradient(180deg,#6d0f24,#8c142e 52%,#5c0a1c);
+ filter:drop-shadow(0 0 3px rgba(244,206,131,.8))}
+/* flower / crystal clusters in both front corners; the right cluster is
+   the crystal seam directly above the hand-side intent panel (block 39) */
+.stage-floor::after{content:"";position:absolute;left:0;right:0;bottom:0;height:82%;
+ background:
+  radial-gradient(52px 40px at 3.5% 88%,#ff7ac2 0 34%,#c2187a 58%,transparent 72%),
+  radial-gradient(44px 36px at 7.5% 96%,#ffb1dc 0 30%,#d6338f 56%,transparent 72%),
+  radial-gradient(38px 34px at 1.8% 70%,#f4a259 0 30%,#b85c1e 58%,transparent 72%),
+  radial-gradient(58px 34px at 6% 108%,rgba(77,155,115,.85) 0 40%,transparent 72%),
+  radial-gradient(56px 46px at 96.5% 86%,#c084fc 0 32%,#7c3aed 58%,transparent 72%),
+  radial-gradient(46px 40px at 92.5% 97%,#e9d5ff 0 28%,#9333ea 56%,transparent 72%),
+  radial-gradient(40px 36px at 98.4% 66%,#f4ce83 0 30%,#b9823f 58%,transparent 72%),
+  radial-gradient(62px 36px at 94% 110%,rgba(77,155,115,.8) 0 40%,transparent 72%),
+  radial-gradient(90px 60px at 11% 62%,rgba(255,176,64,.34),transparent 72%),
+  radial-gradient(90px 60px at 89% 62%,rgba(255,176,64,.34),transparent 72%)}
+/* --- resonance copy: larger type, fixed line count (block 43) --- */
+.reso-preview{font-size:12px;line-height:1.3;padding:4px 7px;white-space:normal}
+.reso-preview small{display:block;font-size:10.5px;color:var(--mut)}
+.hand-side .hs-slots{margin:0}
+.hand-side .hs-reso{max-height:none;font-size:12px;line-height:1.3;padding:4px 7px;margin-top:2px}
+.hand-side .hs-reso b{font-size:13px}
+.hand-side .hs-reso small{font-size:11px;line-height:1.3}
+/* --- intent panel: status strip one row, compact danger line --- */
+.intentbox .intent-strip{flex-wrap:nowrap;overflow:hidden;gap:3px;padding:2px 0}
+.intentbox .intent-strip .status-chip,.intentbox .intent-strip .chip{
+ flex:0 1 auto;min-width:0;min-height:21px;height:21px;padding:1px 6px 1px 2px;
+ font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.intentbox .intent-strip .status-chip .ic{width:14px;height:14px;flex:none}
+.intentbox .danger{font-size:11.5px;padding:3px 6px}
+/* my-status strips: all chips visible (left box one row, hand side 2x2) */
+.statusbox .status-row{display:flex;flex-wrap:nowrap;gap:3px;overflow:hidden}
+.statusbox .status-row .status-chip{flex:0 1 auto;min-width:0;font-size:10px;
+ min-height:22px;padding:1px 6px 1px 2px;white-space:nowrap;overflow:hidden;
+ text-overflow:ellipsis}
+.statusbox .status-row .status-chip .ic{width:14px;height:14px;flex:none}
+.hand-side .hs-status{display:flex;flex-wrap:wrap;gap:3px;overflow:hidden}
+.hand-side .hs-status .status-chip{flex:1 1 42%;min-width:0;justify-content:center;
+ font-size:10px;padding:1px 5px 1px 2px;white-space:nowrap;overflow:hidden;
+ text-overflow:ellipsis}
+.hand-side .hs-status .status-chip .ic{width:14px;height:14px;flex:none}
+/* --- card type/description: ref-size type, desc one line where it fits --- */
+.hand .card .art{height:84px!important;flex:0 0 84px!important}
+.hand .card .ctype{font-size:11px;padding:3px 4px}
+.hand .card .ctext{font-size:12.5px;line-height:1.25;padding:4px 7px 3px}
+.hand .card .cfoot{font-size:10.5px}
+@media (max-width:1500px){
+ .stage .fighter .nameplate,.stage .fighter.enemy.boss-fig .nameplate,
+ .stage .fighter.enemy.elite-fig .nameplate{width:min(300px,19vw);height:80px;
+  min-height:80px;max-height:80px}
+ .stage .fighter.hero,.stage .fighter.enemy{bottom:13%}}
+@media (max-height:800px){
+ .stage .fighter .nameplate,.stage .fighter.enemy.boss-fig .nameplate,
+ .stage .fighter.enemy.elite-fig .nameplate{height:78px;min-height:78px;max-height:78px}
+ .stage .fighter.hero,.stage .fighter.enemy{bottom:12%}}
+
+/* v41c2: chip numbers must show; ground seam/crystals; card desc fit */
+.nameplate .plate-status .st-temp,.intentbox .intent-strip .st-temp,
+.statusbox .status-row .st-temp,.hand-side .hs-status .st-temp{display:none}
+.nameplate .plate-status{gap:2px}
+.nameplate .plate-status .status-chip{font-size:9.8px;padding:1px 5px 1px 2px;letter-spacing:-.01em}
+.nameplate .plate-status .status-chip .ic{width:13px;height:13px}
+.nameplate .plate-status .status-chip .st-n{font-size:10px;margin-left:2px}
+.intentbox .intent-strip .status-chip{font-size:9.8px;padding:1px 5px 1px 2px}
+.intentbox .intent-strip .status-chip .ic{width:13px;height:13px}
+.statusbox .status-row{flex-wrap:wrap}
+.statusbox .status-row .status-chip{flex:1 1 42%;justify-content:center}
+.stage-floor{height:25%;-webkit-mask-image:linear-gradient(180deg,transparent,#000 14%);
+ mask-image:linear-gradient(180deg,transparent,#000 14%);
+ background:
+  repeating-linear-gradient(97deg,rgba(0,0,0,.42) 0 2px,transparent 2px 84px),
+  repeating-linear-gradient(4deg,rgba(0,0,0,.34) 0 2px,transparent 2px 42px),
+  radial-gradient(300px 80px at 12% 80%,rgba(77,155,115,.26),transparent 72%),
+  radial-gradient(300px 80px at 88% 80%,rgba(77,155,115,.24),transparent 72%),
+  linear-gradient(180deg,#1e2c17,#12200d 48%,#0a1508)}
+.stage-floor::before{left:29%;right:29%;top:8%;
+ background:
+  repeating-linear-gradient(45deg,rgba(244,206,131,.16) 0 2px,transparent 2px 26px),
+  repeating-linear-gradient(-45deg,rgba(244,206,131,.11) 0 2px,transparent 2px 26px),
+  radial-gradient(44% 60% at 50% 60%,transparent 60%,rgba(244,206,131,.28) 62%,transparent 65%),
+  linear-gradient(180deg,#5c0d20,#7a1228 52%,#4c0817)}
+.stage-floor::after{height:72%;background:
+  radial-gradient(30px 24px at 3% 86%,#ff9fd2 0 42%,#a4136b 64%,transparent 74%),
+  radial-gradient(24px 20px at 5.6% 96%,#ffc4e4 0 40%,#c2187a 64%,transparent 74%),
+  radial-gradient(22px 20px at 1.6% 68%,#f7b267 0 40%,#9a4a12 64%,transparent 74%),
+  radial-gradient(20px 17px at 7.6% 80%,#ff7ac2 0 42%,#8e0f5c 64%,transparent 74%),
+  radial-gradient(46px 22px at 5% 106%,rgba(61,125,88,.9) 0 46%,transparent 74%),
+  radial-gradient(32px 26px at 97% 84%,#d8b4fe 0 40%,#6d28d9 64%,transparent 74%),
+  radial-gradient(25px 21px at 94.4% 96%,#ede9fe 0 38%,#7c3aed 64%,transparent 74%),
+  radial-gradient(23px 20px at 98.5% 64%,#fde68a 0 40%,#a16207 64%,transparent 74%),
+  radial-gradient(20px 17px at 92.4% 78%,#c084fc 0 42%,#5b21b6 64%,transparent 74%),
+  radial-gradient(48px 22px at 95% 106%,rgba(61,125,88,.9) 0 46%,transparent 74%),
+  radial-gradient(80px 52px at 11% 58%,rgba(255,176,64,.30),transparent 72%),
+  radial-gradient(80px 52px at 89% 58%,rgba(255,176,64,.30),transparent 72%)}
+.hand .card .art{height:80px!important;flex:0 0 80px!important}
+.hand .card .ctext{font-size:12px;line-height:1.22}
+
+/* v41c3: left status 2x2 fits panel, intent numbers, crystal height, desc */
+.statusbox .status-row{gap:2px}
+.statusbox .status-row .status-chip{min-height:18px;height:18px;font-size:9.5px;padding:0 5px 0 2px}
+.statusbox .status-row .status-chip .ic{width:12px;height:12px}
+.intentbox .intent-strip{gap:2px}
+.intentbox .intent-strip .status-chip,.intentbox .intent-strip .chip{font-size:9.2px;padding:1px 4px 1px 2px;letter-spacing:-.02em}
+.intentbox .intent-strip .status-chip .ic{width:12px;height:12px}
+.stage-floor::before{filter:drop-shadow(0 0 5px rgba(244,206,131,.95));
+ background:
+  repeating-linear-gradient(45deg,rgba(244,206,131,.22) 0 2px,transparent 2px 24px),
+  repeating-linear-gradient(-45deg,rgba(244,206,131,.15) 0 2px,transparent 2px 24px),
+  radial-gradient(120px 54px at 50% 76%,transparent 58%,rgba(244,206,131,.55) 62%,rgba(244,206,131,.18) 68%,transparent 72%),
+  radial-gradient(60px 28px at 50% 76%,rgba(244,206,131,.30),transparent 72%),
+  linear-gradient(180deg,#5c0d20,#7a1228 52%,#4c0817)}
+.stage-floor::after{height:88%;background:
+  radial-gradient(26px 21px at 3% 72%,#ff9fd2 0 42%,#a4136b 64%,transparent 74%),
+  radial-gradient(21px 18px at 5.6% 84%,#ffc4e4 0 40%,#c2187a 64%,transparent 74%),
+  radial-gradient(19px 17px at 1.6% 54%,#f7b267 0 40%,#9a4a12 64%,transparent 74%),
+  radial-gradient(17px 15px at 7.6% 66%,#ff7ac2 0 42%,#8e0f5c 64%,transparent 74%),
+  radial-gradient(42px 20px at 5% 94%,rgba(61,125,88,.9) 0 46%,transparent 74%),
+  radial-gradient(28px 23px at 97% 70%,#d8b4fe 0 40%,#6d28d9 64%,transparent 74%),
+  radial-gradient(22px 19px at 94.4% 84%,#ede9fe 0 38%,#7c3aed 64%,transparent 74%),
+  radial-gradient(20px 18px at 98.5% 50%,#fde68a 0 40%,#a16207 64%,transparent 74%),
+  radial-gradient(17px 15px at 92.4% 64%,#c084fc 0 42%,#5b21b6 64%,transparent 74%),
+  radial-gradient(44px 20px at 95% 94%,rgba(61,125,88,.9) 0 46%,transparent 74%),
+  radial-gradient(76px 50px at 11% 48%,rgba(255,176,64,.30),transparent 72%),
+  radial-gradient(76px 50px at 89% 48%,rgba(255,176,64,.30),transparent 72%)}
+.hand .card .art{height:76px!important;flex:0 0 76px!important}
+.hand .card .ctext{padding:3px 7px 2px}
+/* v41c4: status panel tall enough for 2x2 chips */
+.bcol .statusbox{flex:.74}
+.bcol .chronbox{flex:.84}
+/* v41c5: chip numbers inline everywhere; gentler status panel growth */
+.bcol .statusbox{flex:.68}
+.bcol .chronbox{flex:.90}
+.statusbox .status-row .status-chip{justify-content:flex-start;font-size:9.3px}
+.statusbox .status-row .status-chip .ic{width:11px;height:11px}
+.statusbox .status-row .status-chip .st-n,.intentbox .intent-strip .status-chip .st-n{
+ position:static;margin-left:2px;min-width:0;padding:0 1px;border:none;
+ background:none;box-shadow:none;font-size:9.5px;font-weight:900;color:#fff}
+.hand-side .hs-status .status-chip{justify-content:flex-start}
+/* v41c6: chronicle third row back in frame */
+.bcol .statusbox{flex:.66}
+.bcol .chronbox .chron-row{padding:1px 0;font-size:10.5px;line-height:1.35}
