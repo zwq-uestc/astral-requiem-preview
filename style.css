@@ -6027,3 +6027,14 @@ body,.battle{background:#171310}
 .card .art img,.card .art-img{filter:brightness(1.08) saturate(1.42) contrast(1.1) sepia(.14) hue-rotate(-5deg)!important}
 .card .art svg{filter:brightness(1.05) saturate(1.38) contrast(1.08) sepia(.1)!important}
 .card.attr-astral .art img,.card.attr-astral .art-img{filter:brightness(.94) saturate(1.25) contrast(1.12) hue-rotate(10deg)!important}
+
+/* ===== R43: beast frontal round, god cone narrow/tall ===== */
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img{
+ transform:scale(.98,.94) translateY(-4%);transform-origin:50% 100%}
+.cr-spire{left:36%;width:28%;top:-25%;aspect-ratio:.8}
+.cr-banner{left:19%;width:62%}
+.cr-crown{left:27%;width:46%}
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img{
+ transform:scale(.94,.9) translateY(-8%)}
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img{
+ transform:scale(.9,.86) translateY(-2%)}
