@@ -6127,3 +6127,59 @@ body,.battle{background:#171310}
 .bcol .panel{line-height:1.24}
 .bcol .log-list,.bcol .tactbox{font-size:11px;line-height:1.25}
 .card .cname,.card .ctext{overflow:visible;text-overflow:clip}
+
+/* ===== R47: beast side profile, disc enlarged right, character
+   texture, layered palette columns, no truncation ===== */
+.stage .fighter.hero .fig img{filter:saturate(1.18) contrast(1.14) brightness(1.05)
+ drop-shadow(-7px 12px 15px rgba(0,0,0,.85)) drop-shadow(7px 0 18px rgba(240,144,48,.34))}
+.stage .fighter.foe-crownless-god .fig img{filter:saturate(.98) contrast(1.18) brightness(1.03)
+ drop-shadow(7px 14px 18px rgba(0,0,0,.88)) drop-shadow(-7px 0 16px rgba(176,127,232,.24))}
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img{
+ transform:scale(1.04,1.0) translateY(-4%);transform-origin:50% 100%;
+ filter:contrast(1.16) brightness(1.06) saturate(1.05) drop-shadow(0 15px 17px rgba(0,0,0,.9))}
+/* palette columns: left green-black, right black-brown, bottom coffee */
+.bmid>.bcol:first-child .panel{background:radial-gradient(120% 55% at 18% 0%,rgba(46,92,58,.22),transparent 58%),
+ linear-gradient(168deg,#101a11,#0b120c 55%,#060b07)!important;border-color:#6e5a28!important}
+.bmid>.bcol:last-child .panel{background:radial-gradient(120% 55% at 82% 0%,rgba(120,40,40,.16),transparent 58%),
+ linear-gradient(168deg,#171009,#100b06 55%,#080503)!important;border-color:#7a5a28!important}
+.bbottom{background:linear-gradient(180deg,#1c1208,#120b04 60%,#0a0602)!important}
+.bcol .ptitle{background:linear-gradient(90deg,rgba(94,18,32,.55),rgba(40,26,14,.35) 55%,transparent)!important;color:#eecf8a!important}
+.stage .fighter .nameplate,.nameplate{background:linear-gradient(180deg,#2a0d14,#16060a)!important;
+ border-color:#8a6535!important;box-shadow:inset 0 1px 0 rgba(255,225,160,.3),0 6px 16px rgba(0,0,0,.65)}
+/* no truncation */
+.bcol .panel{line-height:1.22}
+.bcol .panel>*{min-height:0}
+.card .cname,.card .ctext,.card .ctype{overflow:visible;text-overflow:clip;white-space:normal}
+
+/* ===== R48: whole star disc above beast (art.js), brick wall texture
+   (art.js), character finish, palette columns, no truncation ===== */
+/* hero shield dome: keep the warm glow, drop the hard oval ring the
+   reference does not have */
+.stage .fighter.hero .shield-dome{opacity:.5;border-color:rgba(244,206,131,.28);
+ box-shadow:0 0 30px rgba(244,206,131,.32),inset 0 0 34px rgba(244,206,131,.20)}
+/* character texture: candle-side rim, deep contact shadow, saturated
+   armour/cloth; beast charcoal body lifted just enough to read spikes */
+.stage .fighter.hero .fig img{filter:saturate(1.2) contrast(1.16) brightness(1.05)
+ drop-shadow(-7px 12px 15px rgba(0,0,0,.85)) drop-shadow(7px 0 18px rgba(240,144,48,.36))}
+.stage .fighter.foe-crownless-god .fig img{filter:saturate(1.0) contrast(1.2) brightness(1.03)
+ drop-shadow(7px 14px 18px rgba(0,0,0,.88)) drop-shadow(-7px 0 16px rgba(176,127,232,.26))}
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img{
+ filter:contrast(1.18) brightness(1.08) saturate(1.08) drop-shadow(0 15px 17px rgba(0,0,0,.9))}
+/* palette columns vs reference: left + right panels both deep
+   green-black (right was black-brown), red-brown title strips,
+   bottom strip dark coffee, top bar near-black plum-brown */
+.bmid>.bcol:last-child .panel{background:radial-gradient(120% 55% at 82% 0%,rgba(46,92,58,.18),transparent 58%),
+ linear-gradient(168deg,#101a11,#0b120c 55%,#060b07)!important;border-color:#6e5a28!important}
+.bcol .ptitle{background:linear-gradient(90deg,rgba(94,18,32,.55),rgba(40,26,14,.35) 55%,transparent)!important;color:#eecf8a!important}
+.bbottom{background:linear-gradient(180deg,#1c1208,#120b04 60%,#0a0602)!important}
+.topbar{background:linear-gradient(180deg,#171014,#0e0a0c 72%,#090607)!important}
+/* card art warm brown like reference, not beige-bright */
+.card .art img,.card .art-img{filter:brightness(.98) saturate(1.38) contrast(1.12) sepia(.22) hue-rotate(-5deg)!important}
+.card.attr-astral .art img,.card.attr-astral .art-img{filter:brightness(.96) saturate(1.3) contrast(1.12) hue-rotate(10deg)!important}
+/* no truncation: every panel row fully shown inside its column */
+.bcol .panel{line-height:1.22}
+.bcol .panel>*{min-height:0}
+.card .cname,.card .ctext,.card .ctype{overflow:visible;text-overflow:clip;white-space:normal}
+/* R48b: beast intent badge sits right of the star disc (reference),
+   not over its mint core */
+.stage .fighter.foe-sunshard-beast .intent-badge{left:74%}
