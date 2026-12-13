@@ -6038,3 +6038,18 @@ body,.battle{background:#171310}
  transform:scale(.94,.9) translateY(-8%)}
 .stage .fighter.shot-lineup.foe-sunshard-beast .fig img{
  transform:scale(.9,.86) translateY(-2%)}
+
+/* ===== R44: disc/beast legs/character finish, no truncation ===== */
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img{
+ transform:scale(.97,1) translateY(-1%);transform-origin:50% 100%}
+.cr-spire{left:39%;width:22%;top:-22%}
+.stage .fighter.hero .fig img{filter:saturate(1.12) contrast(1.06) brightness(1.04)
+ drop-shadow(0 14px 16px rgba(0,0,0,.8)) drop-shadow(0 0 18px rgba(240,144,48,.28))}
+.stage .fighter.foe-crownless-god .fig img{filter:saturate(.92) contrast(1.1) brightness(1.02)
+ drop-shadow(0 16px 18px rgba(0,0,0,.85)) drop-shadow(0 0 16px rgba(176,127,232,.22))}
+.stage .fighter.foe-sunshard-beast .fig img{filter:contrast(1.08) brightness(1.05)
+ drop-shadow(0 14px 16px rgba(0,0,0,.85))}
+.bmid>.bcol:first-child .panel,.bmid>.bcol:last-child .panel,.bcol .panel{
+ background:radial-gradient(120% 55% at 18% 0%,rgba(46,92,58,.16),transparent 58%),
+  linear-gradient(168deg,#131a12,#0d130e 55%,#080d09)!important}
+.bcol .ptitle{background:linear-gradient(90deg,rgba(58,30,20,.5),rgba(30,26,16,.3) 55%,transparent)!important}
