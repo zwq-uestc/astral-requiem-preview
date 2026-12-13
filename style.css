@@ -4955,3 +4955,289 @@ html.ar-reduce-motion .slot-origin::before,html.ar-reduce-motion .slot-origin::a
 .stage-floor{opacity:.92}
 .stage-floor{opacity:.62}
 .stage-floor::before{opacity:1}
+
+/* ===== v45 round34 line C: cards / nameplates / side panels =====
+   Reference: card art full-bleed painterly, deep-brown frame with
+   thick gold edge, parchment description; nameplate near-black with
+   a thin red HP bar; side panels deep ground, thick gold border,
+   large saturated icons. Scene filters untouched (other line). */
+/* --- cards: deep-brown body, thick gold frame, parchment text --- */
+.card{border:3px solid #c69a50;padding:4px;border-radius:11px;
+ background:linear-gradient(165deg,#4a2c14,#241203 55%,#170c04);
+ box-shadow:0 10px 22px rgba(0,0,0,.75),0 0 16px rgba(198,154,80,.45),
+  inset 0 0 0 2px #120802,inset 0 1px 0 rgba(255,235,190,.65)}
+.card .inner{border:2px solid rgba(244,206,131,.85);border-radius:8px;
+ background:linear-gradient(180deg,#3a2210,#1c0f04 72%);
+ box-shadow:inset 0 0 0 1px rgba(18,8,2,.9),inset 0 0 18px rgba(0,0,0,.55)}
+.card .chead{background:linear-gradient(180deg,#2e1a08,#170c04);
+ border-bottom:2.5px solid #c69a50;
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.45)}
+.card .cost{width:32px;height:32px;flex:0 0 32px;font-size:17px;
+ border:2.5px solid #ffe9b0;
+ background:radial-gradient(circle at 35% 28%,#ffe9b0,#f4a83c 48%,#c96a12 78%,#7a3c06);
+ box-shadow:0 0 14px rgba(255,170,50,.95),inset 0 1px 0 rgba(255,250,230,.9),
+  inset 0 -5px 8px rgba(90,30,0,.65)}
+.card .attr{width:24px;height:24px;
+ filter:saturate(1.7) brightness(1.2) drop-shadow(0 0 6px currentColor)}
+.card .art{border-top:2.5px solid #c69a50;border-bottom:2.5px solid #c69a50;
+ background:#1c0f04;box-shadow:inset 0 0 22px rgba(0,0,0,.6)}
+.card .art svg{transform:scale(1.1);
+ filter:saturate(1.55) brightness(1.13) contrast(1.09) drop-shadow(0 4px 6px rgba(0,0,0,.55))}
+.card .ctype{border-top:1.5px solid rgba(255,240,200,.9);
+ border-bottom:1.5px solid #6e4a16}
+.card .ctext{color:#38240a;font-weight:700;text-shadow:0 1px 0 rgba(255,246,218,.7);
+ background:
+  radial-gradient(90% 70% at 50% 0%,rgba(255,246,218,.75),transparent 70%),
+  repeating-linear-gradient(3deg,rgba(120,84,32,.10) 0 2px,transparent 2px 9px),
+  linear-gradient(180deg,#ecd9ab,#dcc08a 55%,#c3a066);
+ box-shadow:inset 0 2px 6px rgba(90,58,16,.45),inset 0 -6px 10px rgba(90,58,16,.35)}
+.card .ctext b{color:#8c1e10}
+.card .kw{color:#5c2b7a}
+.card .cfoot{background:linear-gradient(180deg,#c3a066,#a37f47);color:#38240a;
+ font-weight:800;border-top:1.5px solid rgba(110,74,22,.7)}
+.card.r-rare,.card.r-legendary{border-color:#f4ce83;
+ box-shadow:0 10px 24px rgba(0,0,0,.8),0 0 24px rgba(244,206,131,.75),
+  inset 0 0 0 2px #120802}
+/* --- nameplates: near-black plate, thin red HP bar --- */
+.stage .fighter .nameplate,.stage .fighter.enemy.boss-fig .nameplate,
+.stage .fighter.enemy.elite-fig .nameplate{
+ background:linear-gradient(180deg,#14100c,#050403 58%,#000);
+ border:2px solid #8a6428;border-radius:8px;
+ box-shadow:0 7px 18px rgba(0,0,0,.85),inset 0 0 0 1px rgba(0,0,0,.95),
+  inset 0 1px 0 rgba(255,235,190,.35)}
+.nameplate .nm{color:#fff;text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.9)}
+.nameplate .bar{height:11px;margin-top:4px;border-radius:999px;
+ background:#1a0508;border:1px solid #000;outline:1px solid rgba(138,100,40,.8);
+ box-shadow:inset 0 2px 4px rgba(0,0,0,.9)}
+.nameplate .bar>i,.nameplate .bar.hp>i{
+ background:linear-gradient(180deg,#ff8fab,#e02030 45%,#8c0f22);
+ box-shadow:inset 0 1px 0 rgba(255,220,228,.8)}
+.nameplate .bar.sh>i,.nameplate .bar.block>i{
+ background:linear-gradient(180deg,#ffe9b0,#c69a50 55%,#8a6428)}
+.nameplate .bar span{font-size:10.5px;color:#fff;
+ text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.95)}
+.nameplate .status-chip{background:linear-gradient(180deg,#1c1712,#070504);
+ border:1px solid rgba(198,154,80,.55)}
+/* --- side panels: deep ground, thick gold border, saturated icons --- */
+.bcol .panel,.hand-side,.pile{
+ border:2.5px solid #a97c34;border-radius:8px;
+ background:radial-gradient(120% 55% at 50% -10%,rgba(240,144,48,.14),transparent 62%),
+  linear-gradient(168deg,#1e130b,#130b06 58%,#0b0603);
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,235,190,.4),
+  inset 0 -16px 26px rgba(0,0,0,.55),0 5px 16px rgba(0,0,0,.65)}
+.bcol .ptitle{font-size:12.5px;color:#f4ce83;
+ border-bottom:1.5px solid rgba(198,154,80,.65);
+ text-shadow:0 1px 3px #000,0 0 8px rgba(198,154,80,.45)}
+.bcol .ptitle .ic{width:20px;height:20px}
+.bcol .ic,.hand-side .ic{
+ filter:saturate(1.65) brightness(1.18) drop-shadow(0 0 5px rgba(244,206,131,.35))}
+.bcol .obj-row .ic,.bcol .stat-cell .ic,.bcol .tact-row .ic{width:23px;height:23px}
+.bcol .intent-row .thumb{border:2px solid #a97c34;border-radius:7px;
+ box-shadow:0 3px 9px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,235,190,.4)}
+.bcol .relic-cell{border:1.5px solid rgba(198,154,80,.65);
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.35),0 3px 8px rgba(0,0,0,.6)}
+.bcol .relic-cell svg{filter:saturate(1.6) brightness(1.16)
+ drop-shadow(0 0 6px rgba(244,206,131,.4))}
+.bcol .chip{border:1.5px solid rgba(198,154,80,.6);
+ background:linear-gradient(180deg,#2a1a0e,#140b05)}
+
+/* ===== v45 round34b line C: per-block vs reference tiles ===== */
+/* block 1 profile: deep-green-black panel, gold-framed big portrait */
+.bcol .profile{background:radial-gradient(110% 60% at 18% 0%,rgba(77,155,115,.22),transparent 62%),
+ linear-gradient(168deg,#14231a,#0a140d 58%,#050a06)}
+.profile .portrait{border:2.5px solid #c69a50;border-radius:8px;overflow:hidden;
+ background:radial-gradient(90% 90% at 50% 30%,#3d5a3a,#14231a 72%);
+ box-shadow:inset 0 0 0 1px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,235,190,.5),
+  0 4px 12px rgba(0,0,0,.7)}
+.profile .portrait svg,.profile .portrait img{transform:scale(1.22) translateY(-1%);
+ filter:saturate(1.5) brightness(1.14) drop-shadow(0 4px 7px rgba(0,0,0,.7))}
+.profile .pname{color:#f0e4cc;font-weight:900;
+ text-shadow:0 1px 3px #000,0 0 9px rgba(244,206,131,.35)}
+/* block 9 relics: big saturated icons on jewel grounds, gold cells */
+.bcol .relic-cell{background:radial-gradient(circle at 50% 30%,rgba(244,206,131,.34),#1c0f04 78%)}
+.bcol .relic-grid .relic-cell:nth-child(4n+1){background:radial-gradient(circle at 50% 30%,rgba(217,77,88,.55),#2a0a12 78%)}
+.bcol .relic-grid .relic-cell:nth-child(4n+2){background:radial-gradient(circle at 50% 30%,rgba(244,206,131,.55),#2a1a04 78%)}
+.bcol .relic-grid .relic-cell:nth-child(4n+3){background:radial-gradient(circle at 50% 30%,rgba(152,100,189,.55),#1c0a2a 78%)}
+.bcol .relic-grid .relic-cell:nth-child(4n){background:radial-gradient(circle at 50% 30%,rgba(77,155,115,.55),#07231a 78%)}
+.bcol .relic-cell svg,.bcol .relic-cell img{width:40px;height:40px;
+ filter:saturate(1.75) brightness(1.22) drop-shadow(0 3px 6px rgba(0,0,0,.75))}
+.bcol .relic-cell small{color:#f0e4cc;font-weight:700;text-shadow:0 1px 2px #000}
+/* block 16 constellation: gold rounded slots, glowing celestial icons */
+.resobox .slot{border:2.5px solid #c69a50;border-radius:12px;
+ background:radial-gradient(circle at 50% 38%,#2a1a2e,#0d0608 78%);
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.45),inset 0 0 16px rgba(0,0,0,.65),
+  0 4px 12px rgba(0,0,0,.7)}
+.resobox .slot .ic{width:30px;height:30px;
+ filter:saturate(1.7) brightness(1.25) drop-shadow(0 0 8px currentColor)}
+.resobox .slot small{color:#f4ce83;font-weight:800;text-shadow:0 1px 2px #000}
+/* block 24 right column: thin red foe HP bars on black tracks */
+.foe-hp .bar{height:11px;background:#1a0508;border:1px solid #000;
+ outline:1px solid rgba(138,100,40,.75);border-radius:999px}
+.foe-hp .bar>i{background:linear-gradient(180deg,#ff8fab,#e02030 45%,#8c0f22)}
+.foe-hp .thumb{border:2px solid #a97c34;border-radius:7px;
+ box-shadow:0 3px 9px rgba(0,0,0,.7)}
+/* blocks 35/36/38 card heads: deep brown for every attr (ref), big
+   gold cost coin, ivory name over the sunburst art */
+.card[class*="attr-"] .chead,.card[class*="type-"] .chead{
+ background:linear-gradient(180deg,#3a2210,#1c0f04);
+ border-bottom:2.5px solid #c69a50}
+.hand .card .cname b{font-size:15px;color:#fff;
+ text-shadow:0 1px 3px #000,0 0 8px rgba(0,0,0,.85)}
+.hand .card .cname small{color:#f4d9a0;font-size:10.5px}
+/* block 44: type strip deep brown / ivory text, parchment body,
+   gold-star affinity footer (reference description zone) */
+.card[class*="type-"] .ctype,.card .ctype{
+ background:linear-gradient(180deg,#3a2210,#241203);color:#f0e4cc;
+ border-top:2px solid #c69a50;border-bottom:1.5px solid rgba(198,154,80,.7);
+ text-shadow:0 1px 2px #000;letter-spacing:.04em}
+.card .cfoot{justify-content:center;gap:5px;color:#38240a;
+ background:linear-gradient(180deg,#dcc08a,#b9975c)}
+/* block 48 potion belt + tool grid: gold-brown cells, big saturated
+   bottle/backpack icons, ivory labels */
+.turnbox .potion-slot.belt{border:2.5px solid #a97c34;
+ background:radial-gradient(circle at 50% 32%,rgba(244,206,131,.4),#241203 78%);
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.5),0 4px 12px rgba(0,0,0,.7)}
+.turnbox .potion-slot.belt img,.turnbox .potion-slot.belt svg{
+ filter:saturate(1.65) brightness(1.2) drop-shadow(0 3px 6px rgba(0,0,0,.75))
+  drop-shadow(0 0 10px rgba(244,206,131,.55))}
+.turnbox .tool-btn{border:2px solid rgba(169,124,52,.85);border-radius:8px;
+ background:linear-gradient(168deg,#241610,#120a05);color:#f0e4cc;font-weight:700;
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.35),0 3px 9px rgba(0,0,0,.65)}
+.turnbox .tool-btn .ic{width:23px;height:23px;
+ filter:saturate(1.7) brightness(1.22) drop-shadow(0 0 6px rgba(244,206,131,.45))}
+
+/* R34 color alignment: sampled reference medians topbar #2f211c left #181912 right #1b1914 bottom #3a2816 scene #4c2317 cards #54331c */
+body,.battle{background:#171310}
+.topbar{background:linear-gradient(180deg,#352620,#2a1e19);border-bottom:2px solid #8a6535}
+.hud{background:linear-gradient(180deg,#3a2a20,#2c2019);border-color:#9a743f}
+.panel{background:linear-gradient(168deg,#201d15,#171711 58%,#12120d)}
+.hand-zone,.battle .bottom-zone{background:linear-gradient(180deg,#3d2b18,#2e2012)}
+.stage .scene-bg>svg{filter:brightness(.8) saturate(1.12) sepia(.28) hue-rotate(-7deg) contrast(1.05)}
+.stage::after{background:radial-gradient(85% 75% at 50% 42%,rgba(120,50,28,.10),rgba(60,24,16,.30) 100%)}
+
+/* R34 equal spacing: hero/beast/god centers equidistant */
+.fighter.hero{left:18%!important;width:24%;transform:translateX(-50%)}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))) .fighter.enemy:not(.dead):not(.fighter.enemy:not(.dead) ~ .fighter.enemy){left:50%!important}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)):not(:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead))) .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead){left:82%!important}
+.stage:has(.fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead) ~ .fighter.enemy:not(.dead)) .fighter.hero{left:14%!important}
+
+/* R34 color pass2: panels/cards sampled alignment */
+.topbar{background:linear-gradient(180deg,#2e201b,#241914)!important}
+.panel{background:linear-gradient(168deg,#1b1a13,#14140f 58%,#0f0f0b)!important}
+.hand-zone{background:linear-gradient(180deg,#332414,#261a0f)!important}
+.card{background:linear-gradient(180deg,#4a2e18,#38220f)!important}
+.card .card-art,.card-art{filter:brightness(.72) saturate(1.25) contrast(1.08)}
+.card .card-desc,.card-desc{background:linear-gradient(180deg,#c9a86f,#a9824f)!important;color:#2e1c0e!important}
+
+/* R34 color pass3 */
+.card .art svg{filter:brightness(.68) saturate(1.3) contrast(1.1)!important}
+.card .ctext{background:linear-gradient(180deg,#b28c52,#8f6c38)!important}
+.card .cfoot{background:linear-gradient(180deg,#8f6c38,#6e5228)!important}
+.bcol .panel,.hand-side,.pile{background:linear-gradient(168deg,#171710,#10100c 58%,#0b0b08)!important}
+.bcol .ic,.hand-side .ic{filter:saturate(1.3) brightness(.92)!important}
+.hud{background:linear-gradient(180deg,#2c2019,#211812)!important}
+
+/* R34 color pass4 */
+.card .art svg{filter:brightness(.55) saturate(1.35) contrast(1.12)!important}
+.card .ctext{background:linear-gradient(180deg,#96703e,#75552a)!important}
+.card .cfoot{background:linear-gradient(180deg,#75552a,#573d1c)!important}
+.hand-zone{background:linear-gradient(180deg,#2b1d0f,#1f150a)!important}
+
+/* ===== R35 palette alignment pass1: sampled medians vs reference =====
+   ref top #291f1e left #101711 right #141612 bottom #352313 cards #55311a
+   v46 cur top #3e291b left #2c2116 right #2a1f17 bottom #594427 cards #79592f
+   Darken chrome/panels/cards only; scene already within diff<10. */
+.topbar{background:linear-gradient(180deg,#211713,#17100b)!important;border-bottom-color:#6e4f24!important}
+.hud,.topbar .hud{background:linear-gradient(180deg,#251a14,#1a110c)!important;border-color:#6e4f24!important}
+.topbar .hud .ic,.topbar .hud .ava{filter:saturate(1.15) brightness(.82)}
+.bcol .panel{background:linear-gradient(168deg,#12120d,#0d0d09 58%,#080806)!important;border-color:#6e4f24!important}
+.bcol .profile{background:radial-gradient(110% 60% at 18% 0%,rgba(77,155,115,.12),transparent 62%),linear-gradient(168deg,#0e1710,#080f09 58%,#050805)!important}
+.profile .portrait{background:radial-gradient(90% 90% at 50% 30%,#24351f,#0e1710 72%)}
+.profile .portrait svg,.profile .portrait img{filter:saturate(1.25) brightness(.88)}
+.bcol .ic,.hand-side .ic{filter:saturate(1.25) brightness(.78)!important}
+.bcol .relic-cell{background:radial-gradient(circle at 50% 30%,rgba(244,206,131,.16),#120a03 78%)!important;border-color:rgba(140,100,45,.55)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n+1){background:radial-gradient(circle at 50% 30%,rgba(217,77,88,.28),#18060b 78%)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n+2){background:radial-gradient(circle at 50% 30%,rgba(244,206,131,.28),#180f02 78%)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n+3){background:radial-gradient(circle at 50% 30%,rgba(152,100,189,.28),#10061a 78%)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n){background:radial-gradient(circle at 50% 30%,rgba(77,155,115,.28),#04140e 78%)!important}
+.bcol .relic-cell svg,.bcol .relic-cell img{filter:saturate(1.4) brightness(.9)}
+.bcol .chip,.status-chip{background:linear-gradient(180deg,#1a140d,#0d0906)!important;border-color:rgba(140,100,45,.5)!important}
+.bbottom{background:linear-gradient(180deg,#241809,#170e05)!important}
+.pile,.hand-side{background:linear-gradient(168deg,#171008,#100a05 58%,#0a0603)!important;border-color:#6e4f24!important}
+.hand-zone{background:linear-gradient(180deg,#201406,#150d04)!important}
+.card{background:linear-gradient(165deg,#33200f,#201204 55%,#140a02)!important;border-color:#8a6428!important}
+.card .inner{background:linear-gradient(180deg,#2a1a0a,#150b02 72%)!important;border-color:rgba(190,150,85,.65)!important}
+.card .chead,.card[class*="attr-"] .chead,.card[class*="type-"] .chead{background:linear-gradient(180deg,#241203,#120801)!important;border-bottom-color:#8a6428!important}
+.card .art{background:#120801!important;border-color:#8a6428!important}
+.card .art svg{filter:brightness(.42) saturate(1.25) contrast(1.12)!important}
+.card .ctype,.card[class*="type-"] .ctype{background:linear-gradient(180deg,#241203,#170c02)!important;border-color:#8a6428!important}
+.card .ctext{background:linear-gradient(180deg,#7d5c30,#5f4420)!important;color:#1f1204!important}
+.card .cfoot{background:linear-gradient(180deg,#5f4420,#463014)!important;color:#e8d5a8!important}
+.card .cost{filter:brightness(.82) saturate(1.1)}
+.endturn,.turnbox .endturn{filter:brightness(.78) saturate(1.05)}
+.energy-orb,.energy-disc,.orb{filter:brightness(.8) saturate(1.1)}
+.turnbox .potion-slot.belt{background:radial-gradient(circle at 50% 32%,rgba(244,206,131,.18),#170c02 78%)!important;border-color:#6e4f24!important}
+.turnbox .tool-btn{background:linear-gradient(168deg,#1a1008,#0d0703)!important;border-color:rgba(140,100,45,.6)!important}
+
+/* R35 palette pass2 */
+.topbar{background:linear-gradient(180deg,#26201d,#1c1613)!important}
+.hud,.topbar .hud{background:linear-gradient(180deg,#2a211c,#1e1713)!important}
+.bcol .panel{background:linear-gradient(168deg,#0e120c,#0a0d08 58%,#060705)!important}
+.stat-cell,.chron-row,.tact-row,.obj-row,.kv,.mini-row{background:linear-gradient(90deg,rgba(0,0,0,.28),rgba(0,0,0,.10))!important}
+.bcol .ic,.hand-side .ic{filter:saturate(1.2) brightness(.70)!important}
+.bcol .ptitle{color:#d9b878}
+.bbottom{background:linear-gradient(180deg,#1c1206,#120b04)!important}
+.pile,.hand-side{background:linear-gradient(168deg,#120b05,#0c0703 58%,#070402)!important}
+.hand-zone{background:linear-gradient(180deg,#180f04,#100a03)!important}
+.card{background:linear-gradient(165deg,#2a1a0c,#1a0f03 55%,#100702)!important}
+.card .art svg{filter:brightness(.36) saturate(1.22) contrast(1.12)!important}
+.card .ctext{background:linear-gradient(180deg,#654a26,#4e381a)!important;color:#140b02!important}
+.card .cfoot{background:linear-gradient(180deg,#4e381a,#38260f)!important}
+.endturn,.turnbox .endturn{filter:brightness(.68) saturate(1.05)}
+.energy-orb,.energy-disc,.orb{filter:brightness(.70) saturate(1.1)}
+.resobox .slot{background:radial-gradient(circle at 50% 38%,#1c121e,#080405 78%)!important}
+.stage .scene-bg>svg{filter:brightness(.74) saturate(1.12) sepia(.28) hue-rotate(-7deg) contrast(1.05)}
+
+/* R35 palette pass3 */
+.bcol .panel{background:linear-gradient(168deg,#0a0f0a,#080b07 58%,#050605)!important;border-color:#5d4526!important}
+.bcol .ptitle{color:#c8a55e}
+.bcol .relic-cell svg,.bcol .relic-cell img{filter:saturate(1.35) brightness(.82)}
+.bbottom{background:linear-gradient(180deg,#170e04,#0e0802)!important}
+.pile .ic,.hand-side .ic,.turnbox .ic{filter:saturate(1.2) brightness(.72)!important}
+.card .art svg{filter:brightness(.32) saturate(1.2) contrast(1.12)!important}
+.card .ctext{background:linear-gradient(180deg,#543a1c,#3f2a12)!important;color:#0f0801!important}
+.card .cfoot{background:linear-gradient(180deg,#3f2a12,#2c1c09)!important}
+.endturn,.turnbox .endturn{filter:brightness(.62) saturate(1.05)}
+.stage .scene-bg>svg,.stage .scene-bg>img{filter:brightness(.70) saturate(1.12) sepia(.28) hue-rotate(-7deg) contrast(1.05)!important}
+
+/* R35 palette pass4: exact-median fine tune */
+.topbar{background:linear-gradient(180deg,#221c19,#181210)!important}
+.hud,.topbar .hud{background:linear-gradient(180deg,#251d19,#1a1310)!important}
+.bcol .panel{background:linear-gradient(168deg,#091009,#070b07 58%,#040604)!important}
+.card .art svg{filter:brightness(.30) saturate(1.2) contrast(1.12)!important}
+.card .ctext{background:linear-gradient(180deg,#4a3218,#36240f)!important}
+.card .cfoot{background:linear-gradient(180deg,#36240f,#251806)!important}
+.endturn,.turnbox .endturn{filter:brightness(.58) saturate(1.05)}
+
+/* R35 palette pass5: bottom/cards green channel */
+.card{background:linear-gradient(165deg,#241605,#160d02 55%,#0e0601)!important}
+.card .art svg{filter:brightness(.26) saturate(1.08) contrast(1.12)!important}
+.card .ctext{background:linear-gradient(180deg,#423014,#30200d)!important}
+.card .cfoot{background:linear-gradient(180deg,#30200d,#201503)!important}
+.pile .ic,.hand-side .ic,.turnbox .ic{filter:saturate(1.15) brightness(.65)!important}
+.endturn,.turnbox .endturn{filter:brightness(.54) saturate(1.02)}
+
+/* R35 palette pass6: readable parchment + uniform bottom dim */
+.bcol .panel{background:linear-gradient(168deg,#080e08,#060a06 58%,#030503)!important}
+.card .ctext{background:linear-gradient(180deg,#6e4f28,#543a1c)!important;color:#140b02!important}
+.bbottom{filter:brightness(.90) saturate(1.05)}
+
+/* R35 element drawing: fighter rim light / contrast, card art presence */
+.fighter .fig img,.fighter .fig svg{filter:saturate(1.16) contrast(1.09) drop-shadow(0 10px 14px rgba(0,0,0,.75)) drop-shadow(0 0 16px rgba(255,170,60,.22))}
+.card .art svg{transform:scale(1.16)}
+.bcol .relic-cell svg,.bcol .relic-cell img{filter:saturate(1.45) brightness(.88) drop-shadow(0 2px 4px rgba(0,0,0,.7))}
+
+/* R35 palette pass7: zone brightness coefficients to median diff<=10 */
+.bbottom{filter:brightness(.82) saturate(1.06)}
+.bcol{filter:brightness(.94)}
+.bcol{filter:brightness(.90) saturate(1.04)}
