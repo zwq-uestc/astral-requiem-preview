@@ -4812,3 +4812,39 @@ html.ar-reduce-motion .slot-origin::before,html.ar-reduce-motion .slot-origin::a
 /* v41c6: chronicle third row back in frame */
 .bcol .statusbox{flex:.66}
 .bcol .chronbox .chron-row{padding:1px 0;font-size:10.5px;line-height:1.35}
+
+/* ===== v42 scene: narrow carpet, dark stone flanks, purple night =====
+   Reference: the red runner is a slim perspective trapezoid and most of
+   the floor is dark stone; the top band is violet night sky beyond the
+   roof eaves. Append-only overrides; geometry/colour only. */
+/* purple night wash replaces the old green top wash/glows; the warm sun
+   glow and window beams stay so the scene keeps its candlelit centre */
+.stage::before{background:
+  radial-gradient(300px 200px at 6% 2%,rgba(106,61,150,.62),rgba(75,42,110,.28) 56%,transparent 76%),
+  radial-gradient(300px 200px at 94% 2%,rgba(106,61,150,.62),rgba(75,42,110,.28) 56%,transparent 76%),
+  radial-gradient(420px 150px at 50% -4%,rgba(92,52,132,.5),transparent 74%),
+  linear-gradient(180deg,rgba(71,42,102,.52),rgba(71,42,102,.16) 17%,transparent 30%),
+  radial-gradient(230px 180px at 86% 4%,rgba(255,196,80,.62),rgba(255,140,30,.2) 55%,transparent 74%),
+  radial-gradient(200px 165px at 50% 13%,rgba(255,222,140,.4),transparent 72%),
+  radial-gradient(150px 210px at 18% 46%,rgba(255,190,90,.3),transparent 72%),
+  radial-gradient(150px 210px at 82% 46%,rgba(255,190,90,.3),transparent 72%),
+  linear-gradient(112deg,transparent 14%,rgba(255,214,120,.22) 29%,transparent 43%),
+  linear-gradient(68deg,transparent 54%,rgba(255,200,100,.2) 68%,transparent 82%)}
+/* lighter sepia so the violet sky and fired-clay tiles survive the filter */
+.stage .scene-bg>svg,.stage .scene-bg>img{
+ filter:saturate(1.3) brightness(.92) contrast(1.08) sepia(.16) hue-rotate(-4deg)}
+/* dark stone floor: near-black brown-green slabs, joints both ways, only
+   a faint moss sheen at the front corners (was a washed olive field) */
+.stage-floor{background:
+  repeating-linear-gradient(97deg,rgba(0,0,0,.5) 0 2px,transparent 2px 84px),
+  repeating-linear-gradient(83deg,rgba(0,0,0,.34) 0 2px,transparent 2px 118px),
+  repeating-linear-gradient(4deg,rgba(0,0,0,.42) 0 2px,transparent 2px 42px),
+  radial-gradient(300px 80px at 12% 80%,rgba(77,155,115,.15),transparent 72%),
+  radial-gradient(300px 80px at 88% 80%,rgba(77,155,115,.14),transparent 72%),
+  radial-gradient(460px 110px at 50% 6%,rgba(0,0,0,.5),transparent 74%),
+  linear-gradient(180deg,#1c2118,#121a10 48%,#090f08)}
+/* narrow perspective runner: bottom 28% of stage (was 42%), top ~15%
+   (was ~26%), so dark stone shows on both flanks; weave/medallion
+   background from the v41c3 layer above is kept unchanged */
+.stage-floor::before{left:36%;right:36%;
+ clip-path:polygon(23% 0,77% 0,100% 100%,0 100%)}
