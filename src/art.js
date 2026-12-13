@@ -2910,15 +2910,15 @@ function r44Scene(ctx, cfg) {
         topY = 220 - peak, slope = (170 - topY) / half,
         fills = ['', '', '', '', ''], inkW = ['', '', ''], hi = '', hi2 = '',
         moss = '', warm = '', tn = gi * 71, yy = 166, r = 0;
-    var rowH = [17, 15, 18, 16, 15, 17, 16, 15, 18, 16];
-    while (yy > topY + 16 && r < 10) {
+    var rowH = [12, 11, 13, 11, 12, 11, 13, 11, 12, 11, 12, 11];
+    while (yy > topY + 10 && r < 14) {
       var rh = rowH[r % rowH.length], ins = (170 - yy) / slope + 3;
       if (ins > half - 22) break;
       var tx = x0 + ins - ((r % 2) * 15) + ((tn * 7) % 5) - 2;
       while (tx < x1 - ins - 18) {
         tn++;
-        var tw = 27 + ((tn * 37) % 12), jy = ((tn * 17) % 5) - 2,
-            dep = 6 + ((tn * 13) % 5), sl = ((tn * 7) % 5) - 2;
+        var tw = 17 + ((tn * 37) % 9), jy = ((tn * 17) % 5) - 2,
+            dep = 4 + ((tn * 13) % 4), sl = ((tn * 7) % 5) - 2;
         if (tx + tw > x1 - ins + 4) tw = x1 - ins + 4 - tx;
         if (tw < 16) break;
         var shape = 'M' + f(tx) + ' ' + (yy + jy) + 'q' + f(tw / 2 + sl) + ' ' + (dep + 4) + ' ' + f(tw) + ' ' + ((tn % 3) - 1) +
@@ -2937,27 +2937,27 @@ function r44Scene(ctx, cfg) {
       }
       yy -= rh; r++;
     }
-    s += P(fills[0], '#8a3a16', ' opacity=".4"') + P(fills[1], '#b85c26', ' opacity=".35"')
-       + P(fills[2], '#5e2008', ' opacity=".43"') + P(fills[3], '#a84a1e', ' opacity=".37"')
-       + P(fills[4], '#c96a2e', ' opacity=".31"')
-       + P(warm, '#f2b06a', ' opacity=".3"')
+    s += P(fills[0], '#4a2a1a', ' opacity=".55"') + P(fills[1], '#6e4026', ' opacity=".5"')
+       + P(fills[2], '#33200f', ' opacity=".58"') + P(fills[3], '#5c3420', ' opacity=".52"')
+       + P(fills[4], '#7a4a2a', ' opacity=".46"')
+       + P(warm, '#c98a4a', ' opacity=".18"')
        + P(inkW[0], 'none', ' stroke="#240c03" stroke-width="1.7" fill="none" opacity=".55" stroke-linecap="round"')
        + P(inkW[1], 'none', ' stroke="#240c03" stroke-width="2.5" fill="none" opacity=".62" stroke-linecap="round"')
        + P(inkW[2], 'none', ' stroke="#1a0802" stroke-width="3.4" fill="none" opacity=".66" stroke-linecap="round"')
-       + P(hi, 'none', ' stroke="#f2b06a" stroke-width="2.2" fill="none" opacity=".5" stroke-linecap="round"')
-       + P(hi2, 'none', ' stroke="#ffd9a0" stroke-width="1.5" fill="none" opacity=".45" stroke-linecap="round"')
+       + P(hi, 'none', ' stroke="#c98a4a" stroke-width="1.6" fill="none" opacity=".38" stroke-linecap="round"')
+       + P(hi2, 'none', ' stroke="#e8c078" stroke-width="1.2" fill="none" opacity=".32" stroke-linecap="round"')
        + P(moss, '#4d7a3a', ' opacity=".6"');
     /* round eave tile-ends (wadang): varied radius, inner ring, centre dot */
     var caps = '', capsIn = '', dots = '', ex = x0 + 12, en = gi * 19;
     while (ex < x1 - 16) {
       en++;
-      var cr = 10 + ((en * 13) % 5), cyE = 172 + ((en * 7) % 3) - 1;
+      var cr = 7 + ((en * 13) % 4), cyE = 172 + ((en * 7) % 3) - 1;
       caps += 'M' + ex + ' ' + cyE + 'a' + cr + ' ' + (cr - 2) + ' 0 0 1 ' + (cr * 2) + ' 0Z';
       capsIn += 'M' + (ex + 5) + ' ' + cyE + 'a' + (cr - 5) + ' ' + (cr - 7) + ' 0 0 1 ' + (cr * 2 - 10) + ' 0';
       dots += 'M' + (ex + cr - 2) + ' ' + (cyE - 4) + 'h4v4h-4Z';
       ex += cr * 2 + 3 + ((en * 11) % 4);
     }
-    s += P(caps, '#7a3410', ' opacity=".95" stroke="#2a0e04" stroke-width="2.2"')
+    s += P(caps, '#4a2a1a', ' opacity=".95" stroke="#2a0e04" stroke-width="2.2"')
        + P(capsIn, 'none', ' stroke="#e8a85a" stroke-width="1.8" fill="none" opacity=".75"')
        + P(dots, '#f0c860', ' opacity=".45"');
     /* ridge caps marching up both slopes */
@@ -3033,8 +3033,8 @@ function r44Scene(ctx, cfg) {
     });
     return out;
   }
-  s += goldWing(398, 164, 0.8, 1) + goldWing(802, 164, 0.8, 1);
-  s += goldWing(93, 238, 0.62, 1) + goldWing(1107, 238, 0.62, 1);
+  s += goldWing(398, 158, 1.12, 1.15) + goldWing(802, 158, 1.12, 1.15);
+  s += goldWing(93, 232, 0.85, 1.1) + goldWing(1107, 232, 0.85, 1.1);
   /* --- faceted crystal clusters (block39): big purple left, orange
          upper right, pink crystal and pink flowers, sharp facet lines,
          no soft dots. Top-right cluster + bottom-right foreground. --- */
@@ -3091,6 +3091,58 @@ function r44Scene(ctx, cfg) {
      + ST(1090, 452, 6.5, '#ffffff', 0.95) + ST(1194, 446, 5, '#ffe9a8', 0.9);
   return s;
 }
+/* Round45: opaque small dark-brown hand tiles over bright scallops (block4);
+   large visible gold wing + wall brush (block10). */
+function r45Scene(ctx, cfg) {
+  var s = '', i, r, tn = 7;
+  [[16,330,190],[330,870,230],[870,1184,190]].forEach(function(g, gi){
+    var x0=g[0],x1=g[1],peak=g[2],cx=(x0+x1)/2,half=(x1-x0)/2,topY=220-peak,slope=(176-topY)/half;
+    s += PG([[x0,178],[cx,topY-6],[x1,178]], '#3a2416', ' opacity=".97"');
+    var fills=['','','',''], ink='', hi='', yy=172;
+    for(r=0;r<16 && yy>topY+8;r++){
+      var ins=(176-yy)/slope+2; if(ins>half-14) break;
+      var tx=x0+ins-((r%2)*9);
+      while(tx<x1-ins-10){ tn++;
+        var tw=15+((tn*37)%8), jy=((tn*17)%3)-1, dep=3+((tn*13)%3);
+        if(tx+tw>x1-ins+2) tw=x1-ins+2-tx; if(tw<9) break;
+        var sh='M'+f(tx)+' '+(yy+jy)+'q'+f(tw/2)+' '+(dep+3)+' '+f(tw)+' 0l-2 -10q'+f(-tw/2+2)+' 4 '+f(-tw+4)+' 0Z';
+        fills[tn%4]+=sh; ink+=sh;
+        hi+='M'+f(tx+3)+' '+(yy+jy+1)+'q'+f(tw/2-3)+' '+dep+' '+f(tw-6)+' -1';
+        tx+=tw-1;
+      }
+      yy-=11+((r*7)%3);
+    }
+    s += P(fills[0],'#4a2e1c',' opacity=".95"')+P(fills[1],'#5c3a22',' opacity=".92"')
+       + P(fills[2],'#38220f',' opacity=".96"')+P(fills[3],'#6e4628',' opacity=".88"')
+       + P(ink,'none',' stroke="#1c0e05" stroke-width="1.5" fill="none" opacity=".8" stroke-linecap="round"')
+       + P(hi,'none',' stroke="#a87c4a" stroke-width="1.2" fill="none" opacity=".55" stroke-linecap="round"');
+    s += P('M'+x0+' 178 L'+cx+' '+(topY-6)+' L'+x1+' 178','none',' stroke="#8a6224" stroke-width="4" fill="none" opacity=".9" stroke-linecap="round"');
+  });
+  /* pennants + sun redraw */
+  s += P('M330 186 Q600 222 870 186','none',' stroke="#2a1608" stroke-width="2.6" fill="none" opacity=".9"');
+  for(i=0;i<13;i++){ var px=352+i*42, py=186+Math.sin(i/12*Math.PI)*20;
+    s += PG([[px,py],[px+20,py+1],[px+10,py+23]],['#c22e3a','#e88a2e','#3e7a4a','#d9a84f'][i%4],' opacity=".97" stroke="'+INK+'" stroke-width="1.8"'); }
+  s += rays(600,94,27,40,16,'#e89a3a',0.5)+CI(600,94,24,ctx.rad('#eec27a','#c96a1e'),' stroke="#5c2408" stroke-width="3.6"')
+     + CI(600,94,14,'none',' stroke="#a82e10" stroke-width="3" opacity=".85"')+ST(600,94,10,'#e8b85a',0.95);
+  /* block10: big gold wing feathers fanning left of hero + wall brush */
+  var tones=['#f0d070','#e8c078','#f4ce83','#d9a84f','#eec27a','#c69a50'];
+  for(i=0;i<7;i++){
+    var bx=430-i*6, by=210+i*13, len=150-i*13, wid=26-i*2, ang=-52+i*13;
+    s += '<g transform="translate('+bx+' '+by+') rotate('+ang+') scale(-1 1)">'
+      + P('M0 0 Q'+f(len*0.45)+' '+(-wid)+' '+len+' 0 Q'+f(len*0.52)+' '+f(wid*0.78)+' 0 '+f(wid*0.38)+'Z',tones[i%6],' stroke="'+INK+'" stroke-width="3" opacity=".98"')
+      + P('M4 '+f(wid*0.1)+' Q'+f(len*0.5)+' '+f(-wid*0.1)+' '+f(len*0.96)+' 0','none',' stroke="#5c3a08" stroke-width="3" fill="none" opacity=".9"')
+      + P('M'+f(len*0.3)+' '+f(-wid*0.4)+'l'+f(len*0.14)+' '+f(wid*0.7)+'M'+f(len*0.55)+' '+f(-wid*0.32)+'l'+f(len*0.13)+' '+f(wid*0.62)+'M'+f(len*0.78)+' '+f(-wid*0.2)+'l'+f(len*0.11)+' '+f(wid*0.5),'none',' stroke="#7d5210" stroke-width="2" fill="none" opacity=".7"')
+      + '</g>';
+  }
+  s += CI(438,232,17,ctx.rad('#ffe9a8','#c69a50'),' stroke="'+INK+'" stroke-width="3"')+ST(438,232,9,'#901030',0.95);
+  /* wall brush strokes around arch window */
+  var brush='';
+  for(i=0;i<26;i++){ var wx=180+((i*67)%300), wy=190+((i*43)%230);
+    brush+='M'+wx+' '+wy+'q18 '+(((i*7)%9)-4)+' 38 '+(((i*11)%7)-3); }
+  s += P(brush,'none',' stroke="#8a5a34" stroke-width="3.4" fill="none" opacity=".4" stroke-linecap="round"');
+  return s;
+}
+
 function sceneArt(chapterIdx, bossBool, phase) {
   var CFGS = [
     { sky1: '#3d2044', sky2: '#1d1026', far: '#4a2748', mid: '#7e492c', stone: '#624838', accent: '#d09050', glow: '#f0d070', floor1: '#33291a', floor2: '#1d140a', glass: ['#ff7a1a', '#ffd23e', '#e02030', '#28a745'], banner: '#701018' },
@@ -3254,6 +3306,7 @@ function sceneArt(chapterIdx, bossBool, phase) {
   s += r29Scene(ctx, cfg, chapterIdx, bossBool);
   s += r43Scene(ctx, cfg);
   s += r44Scene(ctx, cfg);
+  s += r45Scene(ctx, cfg);
   return ctx.svg('0 0 1200 620', s, 'xMidYMid slice', specAttr('scene'));
 }
 
