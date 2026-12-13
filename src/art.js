@@ -1398,10 +1398,13 @@ function enemyArt(def, opts) {
          lit/mid/shadow faces, faceted pink-violet back crystals, round
          head, orange slit eyes, big fangs, thick stubby legs. */
       s += EL(160, 309, 120, 12, '#000000', ' opacity=".5"');
-      [104, 204].forEach(function (x) { /* far legs, darker */
+      [84, 176].forEach(function (x) { /* far legs, darker */
         s += P('M' + (x - 19) + ' 240 L' + (x + 19) + ' 240 L' + (x + 16) + ' 296 L' + (x - 16) + ' 296Z',
-          ctx.grad('#2e2a2e', '#121013', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"');
-        s += EL(x, 297, 21, 10, ctx.grad('#353035', '#171418', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.6"');
+          ctx.grad('#453e45', '#1c181c', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"');
+        s += EL(x, 297, 21, 10, ctx.grad('#453e45', '#1c181c', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.6"');
+        for (var fc = -1; fc <= 1; fc++)
+          s += PG([[x + fc * 14 - 7, 301], [x + fc * 14 + 7, 301], [x + fc * 17, 317]],
+            ctx.grad('#ffffff', '#c9b896', 0.7, 1), ' stroke="#4a3826" stroke-width="1.4" stroke-linejoin="round"');
       });
       for (var si2 = 0; si2 < 6; si2++) { /* back crystals behind the body */
         var bx2 = 78 + si2 * 31, bt = 52 - Math.sin(si2 / 5 * Math.PI) * 18, bb = 128 - Math.sin(si2 / 5 * Math.PI) * 20;
@@ -1412,12 +1415,12 @@ function enemyArt(def, opts) {
         s += LN(bx2 + 4, bt, bx2 + 2, bb - 6, '#ffe3ee', 2.2, 0.8);
       }
       /* one round massive body */
-      s += P('M62 244 Q48 158 104 118 Q160 84 222 106 Q272 126 282 180 Q288 238 240 264 Q176 286 104 274 Q68 268 62 244Z',
+      s += P('M62 244 Q48 158 104 118 Q160 84 222 106 Q272 126 282 180 Q288 230 238 250 Q176 268 104 260 Q68 254 62 240Z',
         ctx.grad('#4d454c', '#1b171b', 0.78, 1), ' stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"');
       s += EL(118, 158, 62, 46, '#ffffff', ' opacity=".07"');
       s += P('M76 214 Q72 152 112 124 Q152 100 204 108 Q146 128 108 162 Q84 190 76 214Z', '#8d7f88', ' opacity=".16"');
       s += PO('M222 106 Q272 126 282 180 Q288 238 240 264 Q220 272 196 276 Q232 192 222 106Z', '#000000', 0.3);
-      s += PO('M44 246 Q120 278 220 268 Q150 292 84 276 Q48 268 44 246Z', '#000000', 0.32);
+      s += PO('M52 238 Q120 262 220 254 Q150 274 88 264 Q54 258 52 238Z', '#000000', 0.3);
       s += P('M78 206 Q74 152 110 124 Q152 98 210 108', 'none',
         ' stroke="#c9b8c0" stroke-width="3.4" fill="none" opacity=".55" stroke-linecap="round"');
       s += P('M100 150 L116 186 L102 224', 'none', ' stroke="#171216" stroke-width="3" fill="none" opacity=".8" stroke-linecap="round"');
@@ -1434,10 +1437,10 @@ function enemyArt(def, opts) {
       for (var fi2 = 0; fi2 < 5; fi2++) s += PG([[234 + fi2 * 9.5, 201], [241 + fi2 * 9.5, 201], [237.5 + fi2 * 9.5, 217]], '#ffffff', ' stroke="#4a3826" stroke-width="1.2" stroke-linejoin="round"');
       for (var fj2 = 0; fj2 < 4; fj2++) s += PG([[238 + fj2 * 9.5, 226], [244 + fj2 * 9.5, 226], [241 + fj2 * 9.5, 213]], '#f6efdc', ' stroke="#4a3826" stroke-width="1.2" stroke-linejoin="round"');
       /* near legs: thick, lit front edge, shadow back, big claws */
-      [122, 222].forEach(function (x) {
+      [128, 232].forEach(function (x) {
         s += EL(x, 250, 24, 20, ctx.grad('#403a40', '#211d21', 0.75, 1));
-        s += P('M' + (x - 25) + ' 240 L' + (x + 25) + ' 240 L' + (x + 21) + ' 298 L' + (x - 21) + ' 298Z',
-          ctx.grad('#453e45', '#1e1a1e', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.9" stroke-linejoin="round"');
+        s += P('M' + (x - 27) + ' 232 L' + (x + 27) + ' 232 L' + (x + 22) + ' 298 L' + (x - 22) + ' 298Z',
+          ctx.grad('#5c525c', '#282228', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.9" stroke-linejoin="round"');
         s += PG([[x - 23, 243], [x - 7, 243], [x - 9, 295], [x - 19, 295]], '#a89aa2', ' opacity=".4"');
         s += PO('M' + (x + 8) + ' 240 L' + (x + 25) + ' 240 L' + (x + 21) + ' 298 L' + (x + 8) + ' 298Z', '#000000', 0.32);
         s += EL(x, 299, 28, 12, ctx.grad('#4d454d', '#262126', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.6"');
@@ -3726,7 +3729,7 @@ function r43FinalScene(ctx, chapterIdx) {
     });
   });
   /* star disk: orange compass rose, mint core, centre-top */
-  var rcx = 600, rcy = 112, rr = 46;
+  var rcx = 600, rcy = 124, rr = 62;
   s += EL(rcx, rcy, 78, 78, '#e88a2e', ' opacity=".14"')
      + rays(rcx, rcy, rr + 6, rr + 18, 18, '#b98a3c', 0.7)
      + CI(rcx, rcy, rr + 10, '#7a5224', ' stroke="' + INK + '" stroke-width="4"')
@@ -3737,7 +3740,7 @@ function r43FinalScene(ctx, chapterIdx) {
              [rcx + Math.cos(a + 0.04) * (rr + 2), rcy + Math.sin(a + 0.04) * (rr + 2)],
              [rcx + Math.cos(a + 0.48) * (rr + 2), rcy + Math.sin(a + 0.48) * (rr + 2)],
              [rcx + Math.cos(a + 0.52) * rr * 0.16, rcy + Math.sin(a + 0.52) * rr * 0.16]],
-      ['#c46a24', '#c99a3e', '#5c7038', '#b85a20', '#8e2c22', '#cfa64a'][i % 6],
+      ['#d9761e', '#e8b83a', '#7a8a3a', '#c44a1e', '#a82c22', '#e8c84a'][i % 6],
       ' stroke="#140a06" stroke-width="2.4"');
   }
   s += PG([[rcx, rcy - rr - 2], [rcx + 11, rcy], [rcx, rcy + rr + 2], [rcx - 11, rcy]], '#e8b85a', ' opacity=".85"')
