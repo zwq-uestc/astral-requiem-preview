@@ -942,6 +942,22 @@ function heroArt(charId, growthStage, state) {
     s += LN(136, 98, 146, 98, GDL, 3, 0.9) + LN(154, 98, 164, 98, GDL, 3, 0.9);
     [138, 146, 154, 162].forEach(function (vx) { s += LN(vx, 112, vx, 127, SVX, 3.6, 0.95); });
     s += LN(150, 78, 150, 90, SVL, 2.6, 0.8) + LN(126, 82, 128, 128, '#ffffff', 3, 0.55);
+    /* R45 hand-painted finish: brushed scratches on the plates, cape
+       fold strokes, plume feather barbs — breaks the clean vector fill */
+    [[112, 164, 132, 158], [118, 206, 140, 200], [168, 176, 190, 170], [160, 222, 182, 216],
+     [104, 132, 122, 128], [186, 140, 202, 136]].forEach(function (sc) {
+      s += LN(sc[0], sc[1], sc[2], sc[3], '#eef2f8', 2, 0.5);
+    });
+    [[92, 200, 84, 330], [104, 210, 98, 360], [208, 200, 218, 330], [196, 214, 202, 356]].forEach(function (cf) {
+      s += P('M' + cf[0] + ' ' + cf[1] + ' Q' + ((cf[0] + cf[2]) / 2 - 6) + ' ' + ((cf[1] + cf[3]) / 2)
+        + ' ' + cf[2] + ' ' + cf[3], 'none',
+        ' stroke="#2c0810" stroke-width="3" fill="none" opacity=".6" stroke-linecap="round"');
+    });
+    [[96, 44, 122, 66], [112, 36, 134, 62], [204, 40, 178, 64], [188, 34, 168, 60]].forEach(function (pb) {
+      s += P('M' + pb[0] + ' ' + pb[1] + ' Q' + ((pb[0] + pb[2]) / 2) + ' ' + (pb[1] + 16)
+        + ' ' + pb[2] + ' ' + pb[3], 'none',
+        ' stroke="#3d0d17" stroke-width="2.4" fill="none" opacity=".55" stroke-linecap="round"');
+    });
     s += sparkles(ctx, 30, 36, 240, 330, 12, [GDL, '#ffffff'], 3.2);
   }
   return boldInk(ctx.svg('-7.5 0 315 420', entityLayers('hero' + charId + stage, growthBack(ctx, stage, accent) + s + growthFront(ctx, stage, accent), { cx: 150, cy: 205, feetY: 402, rx: 96, w: 300, h: 420, dir: 1 }, state, accent), null, specAttr('hero') + ' class="ar-entity ar-hero"'), true);
@@ -1398,10 +1414,13 @@ function enemyArt(def, opts) {
          lit/mid/shadow faces, faceted pink-violet back crystals, round
          head, orange slit eyes, big fangs, thick stubby legs. */
       s += EL(160, 309, 120, 12, '#000000', ' opacity=".5"');
-      [84, 176].forEach(function (x) { /* far legs, darker */
-        s += P('M' + (x - 19) + ' 240 L' + (x + 19) + ' 240 L' + (x + 16) + ' 296 L' + (x - 16) + ' 296Z',
-          ctx.grad('#453e45', '#1c181c', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"');
-        s += EL(x, 297, 21, 10, ctx.grad('#453e45', '#1c181c', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.6"');
+      [80, 196].forEach(function (x) { /* R45 far legs: offset well clear
+           of the near pair (128/232) so all four legs read, darker than
+           near legs but with a warm rim so they do not vanish */
+        s += P('M' + (x - 20) + ' 236 L' + (x + 20) + ' 236 L' + (x + 17) + ' 296 L' + (x - 17) + ' 296Z',
+          ctx.grad('#554b55', '#241e24', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"');
+        s += PG([[x - 18, 240], [x - 6, 240], [x - 8, 293], [x - 15, 293]], '#c9a88a', ' opacity=".34"');
+        s += EL(x, 297, 22, 10, ctx.grad('#554b55', '#241e24', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.6"');
         for (var fc = -1; fc <= 1; fc++)
           s += PG([[x + fc * 14 - 7, 301], [x + fc * 14 + 7, 301], [x + fc * 17, 317]],
             ctx.grad('#ffffff', '#c9b896', 0.7, 1), ' stroke="#4a3826" stroke-width="1.4" stroke-linejoin="round"');
@@ -1426,6 +1445,18 @@ function enemyArt(def, opts) {
       s += P('M100 150 L116 186 L102 224', 'none', ' stroke="#171216" stroke-width="3" fill="none" opacity=".8" stroke-linecap="round"');
       s += P('M228 124 Q208 178 228 234', 'none', ' stroke="#171216" stroke-width="3.4" fill="none" opacity=".75" stroke-linecap="round"');
       s += ST(150, 198, 6, '#F4CE83', 0.75) + ST(192, 156, 5, '#F4CE83', 0.65);
+      /* R45 pelt texture: short hand-brush strokes following the body
+         curve, lit on the shoulder, dark in the belly shadow, plus a
+         ragged fur hem so the silhouette is not a clean vector arch */
+      for (var fu = 0; fu < 26; fu++) {
+        var fx3 = 82 + (fu % 9) * 21 + (fu > 17 ? 8 : 0),
+            fy3 = 138 + Math.floor(fu / 9) * 38 + (fu % 3) * 7;
+        s += P('M' + fx3 + ' ' + fy3 + ' q10 7 22 4', 'none',
+          ' stroke="' + (fy3 < 180 ? '#a89aa2' : '#0e0a0e') + '" stroke-width="2.6" fill="none" opacity="'
+          + (fy3 < 180 ? '.4' : '.55') + '" stroke-linecap="round"');
+      }
+      for (var fh = 0; fh < 9; fh++)
+        s += PG([[86 + fh * 19, 252], [96 + fh * 19, 252], [90 + fh * 19, 268]], '#171216', ' opacity=".85"');
       /* round head merged at the right, heavy brow, orange slit eyes */
       s += EL(248, 150, 32, 11, '#ff7a1a', ' opacity=".2"');
       s += LN(218, 144, 244, 152, INK, 4.6) + LN(280, 144, 256, 152, INK, 4.6);
@@ -1667,6 +1698,15 @@ function enemyArt(def, opts) {
         s += CI(gx2, 46, 8, ctx.rad(lite(gc, 0.55), dark(gc, 0.3)), ' stroke="' + INK + '" stroke-width="2"')
            + CI(gx2 - 2.4, 42.6, 2, '#ffffff', ' opacity=".95"');
       });
+      /* R45 stone texture: pitted speckles + hairline cracks on the
+         statue plates so the god reads as weathered stone, not plastic */
+      for (var sp2 = 0; sp2 < 22; sp2++) {
+        var sx2 = 108 + (sp2 % 6) * 20 + (sp2 > 11 ? 7 : 0),
+            sy2 = 122 + Math.floor(sp2 / 6) * 34 + (sp2 % 3) * 6;
+        s += EL(sx2, sy2, 3.4, 2.2, sp2 % 3 ? '#2e2a24' : '#d8d2c2', ' opacity=".45"');
+      }
+      s += P('M122 130 L136 162 L126 196 M204 124 L192 158 L206 190 M150 232 L162 252', 'none',
+        ' stroke="#211d18" stroke-width="2.6" fill="none" opacity=".65" stroke-linecap="round"');
       break; }
     case 'herald':
       s += H({ robe: true, head: 'hood', pauldrons: false,
@@ -3728,9 +3768,16 @@ function r43FinalScene(ctx, chapterIdx) {
          + flame(cx2, 468 - hh, 21, '#f08c2e', '#ffe9a8');
     });
   });
-  /* star disk: orange compass rose, mint core, centre-top */
-  var rcx = 600, rcy = 124, rr = 62;
-  s += EL(rcx, rcy, 78, 78, '#e88a2e', ' opacity=".14"')
+  /* R45 star disk floating in FRONT of the wall: the stage slice-crops
+     the scene vertically, so centre y124 was clipped into a half-disc
+     behind the roofline; centre x600 then hid behind the beast (the
+     DOM fighter layer is above the scene). The reference disc floats
+     on the wall up-left of the beast, so centre (485,190) keeps the
+     whole compass rose visible in the hero/beast gap, cast shadow
+     on the wall proving it floats in front of it. */
+  var rcx = 485, rcy = 190, rr = 54;
+  s += EL(rcx + 14, rcy + 18, 72, 72, '#000000', ' opacity=".42"')
+     + EL(rcx, rcy, 76, 76, '#e88a2e', ' opacity=".16"')
      + rays(rcx, rcy, rr + 6, rr + 18, 18, '#b98a3c', 0.7)
      + CI(rcx, rcy, rr + 10, '#7a5224', ' stroke="' + INK + '" stroke-width="4"')
      + CI(rcx, rcy, rr + 4, ctx.rad('#e8a83a', '#b85a14'), ' stroke="#c69a50" stroke-width="3"');
