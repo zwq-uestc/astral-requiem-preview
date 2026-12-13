@@ -1449,12 +1449,12 @@ function enemyArt(def, opts) {
       [72, 188].forEach(function (x) { /* R45 far legs: offset well clear
            of the near pair (128/232) so all four legs read, darker than
            near legs but with a warm rim so they do not vanish */
-        s += P('M' + (x - 25) + ' 236 L' + (x + 25) + ' 236 L' + (x + 21) + ' 296 L' + (x - 21) + ' 296Z',
-          ctx.grad('#554b55', '#241e24', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"');
-        s += PG([[x - 18, 240], [x - 6, 240], [x - 8, 293], [x - 15, 293]], '#c9a88a', ' opacity=".34"');
-        s += EL(x, 297, 22, 10, ctx.grad('#554b55', '#241e24', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.6"');
+        s += P('M' + (x - 18) + ' 236 L' + (x + 18) + ' 236 L' + (x + 16) + ' 296 L' + (x - 16) + ' 296Z',
+          ctx.grad('#3d373d', '#1c181c', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"');
+        s += PG([[x - 13, 240], [x - 5, 240], [x - 6, 293], [x - 11, 293]], '#c9a88a', ' opacity=".3"');
+        s += EL(x, 297, 17, 8, ctx.grad('#3d373d', '#1c181c', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.6"');
         for (var fc = -1; fc <= 1; fc++)
-          s += PG([[x + fc * 14 - 7, 301], [x + fc * 14 + 7, 301], [x + fc * 17, 317]],
+          s += PG([[x + fc * 10 - 4, 301], [x + fc * 10 + 4, 301], [x + fc * 11, 312]],
             ctx.grad('#ffffff', '#c9b896', 0.7, 1), ' stroke="#4a3826" stroke-width="1.4" stroke-linejoin="round"');
       });
       for (var si2 = 0; si2 < 7; si2++) { /* R47 side profile: spikes arc
@@ -1510,14 +1510,14 @@ function enemyArt(def, opts) {
       /* near legs: thick, lit front edge, shadow back, big claws */
       [116, 228].forEach(function (x) {
         s += EL(x, 250, 24, 20, ctx.grad('#403a40', '#211d21', 0.75, 1));
-        s += P('M' + (x - 34) + ' 230 L' + (x + 34) + ' 230 L' + (x + 23) + ' 298 L' + (x - 23) + ' 298Z',
-          ctx.grad('#4a424a', '#1c181c', 0.75, 1), ' stroke="' + INK + '" stroke-width="3.6" stroke-linejoin="round"');
-        s += PG([[x - 23, 243], [x - 7, 243], [x - 9, 295], [x - 19, 295]], '#a89aa2', ' opacity=".4"');
-        s += PO('M' + (x + 8) + ' 240 L' + (x + 25) + ' 240 L' + (x + 21) + ' 298 L' + (x + 8) + ' 298Z', '#000000', 0.32);
-        s += EL(x, 299, 34, 13, ctx.grad('#4d454d', '#262126', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.6"');
+        s += P('M' + (x - 22) + ' 230 L' + (x + 22) + ' 230 L' + (x + 20) + ' 298 L' + (x - 20) + ' 298Z',
+          ctx.grad('#3a343a', '#171417', 0.75, 1), ' stroke="' + INK + '" stroke-width="3.6" stroke-linejoin="round"');
+        s += PG([[x - 16, 243], [x - 6, 243], [x - 7, 295], [x - 14, 295]], '#a89aa2', ' opacity=".35"');
+        s += PO('M' + (x + 6) + ' 240 L' + (x + 19) + ' 240 L' + (x + 17) + ' 298 L' + (x + 6) + ' 298Z', '#000000', 0.32);
+        s += EL(x, 299, 22, 10, ctx.grad('#3d373d', '#1e1a1e', 0.75, 1), ' stroke="' + INK + '" stroke-width="2.6"');
         s += LN(x - 8, 292, x - 8, 305, '#0c090b', 2.4, 0.9) + LN(x + 8, 292, 8 + x, 305, '#0c090b', 2.4, 0.9);
         for (var tc = -1; tc <= 1; tc++)
-          s += PG([[x + tc * 19 - 10, 302], [x + tc * 19 + 10, 302], [x + tc * 24, 319]],
+          s += PG([[x + tc * 13 - 5, 302], [x + tc * 13 + 5, 302], [x + tc * 14, 314]],
             ctx.grad('#ffffff', '#c9b896', 0.7, 1), ' stroke="#4a3826" stroke-width="1.5" stroke-linejoin="round"');
       });
       s += sparkles(ctx, 36, 44, 248, 220, 10, ['#F4CE83', '#ffffff'], 3);
@@ -4087,9 +4087,9 @@ function sceneArt(chapterIdx, bossBool, phase) {
       + CI(1072, 88, 26, ctx.rad('#fff3c4', '#f2a541'), ' stroke="#b85a14" stroke-width="2.6"')
       + ST(1072, 88, 17, '#fff6da', 0.95) + CI(1072, 88, 5.5, '#c96a1e', ' stroke="' + INK + '" stroke-width="1.8"');
     /* deep red-brown brick wall, tinted courses + mortar */
-    s += RC(0, 176, 1200, 300, ctx.grad('#3d1a0f', '#1e0c07', 0.55, 1)); /* R63 wall pressed dark red-brown vs ref */
+    s += RC(0, 176, 1200, 300, ctx.grad('#381307', '#1a0903', 0.55, 1)); /* R63 wall pressed dark red-brown vs ref */
     for (i62 = 0; i62 < 11; i62++) for (j62 = 0; j62 < 16; j62++)
-      if ((i62 * 11 + j62 * 7) % 6 === 0) s += RC(j62 * 76 + (i62 % 2) * 34 - 20, 182 + i62 * 26, 68, 22, (i62 + j62) % 2 ? '#572a16' : '#3a190d', ' opacity=".42"');
+      if ((i62 * 11 + j62 * 7) % 6 === 0) s += RC(j62 * 76 + (i62 % 2) * 34 - 20, 182 + i62 * 26, 68, 22, (i62 + j62) % 2 ? '#4c1e0c' : '#331205', ' opacity=".42"');
     for (i62 = 0; i62 < 12; i62++) {
       s += LN(0, 196 + i62 * 26, 1200, 196 + i62 * 26, '#24100a', 2.4, 0.55);
       for (j62 = 0; j62 < 16; j62++) s += LN(j62 * 76 + (i62 % 2) * 38, 182 + i62 * 26, j62 * 76 + (i62 % 2) * 38, 208 + i62 * 26, '#24100a', 1.8, 0.42);
@@ -4097,7 +4097,7 @@ function sceneArt(chapterIdx, bossBool, phase) {
     s += EL(600, 330, 540, 210, '#f09030', ' opacity=".04"');
     /* pilasters with capitals */
     [84, 260, 435, 765, 940, 1116].forEach(function (px) {
-      s += RC(px - 13, 198, 26, 276, ctx.grad('#552c16', '#2a140a', 1, 0.12), ' stroke="' + INK + '" stroke-width="2.2"')
+      s += RC(px - 13, 198, 26, 276, ctx.grad('#471d0c', '#240e05', 1, 0.12), ' stroke="' + INK + '" stroke-width="2.2"')
         + RC(px - 19, 192, 38, 15, mix(s11GOLD, '#80552c', 0.3), ' stroke="' + INK + '" stroke-width="2.2"')
         + RC(px - 19, 458, 38, 16, mix(s11GOLD, '#80552c', 0.3), ' stroke="' + INK + '" stroke-width="2.2"')
         + LN(px - 6, 212, px - 6, 454, '#f0c860', 2.4, 0.4);
@@ -4105,7 +4105,7 @@ function sceneArt(chapterIdx, bossBool, phase) {
     /* three dark-brown gables, dense small scallop tiles */
     [[36, 404, 90], [796, 1164, 90], [322, 878, 60]].forEach(function (g) {
       var cx = (g[0] + g[1]) / 2, half = (g[1] - g[0]) / 2, peak = g[2], eave = 186, tp = '', th = '', yy, hw, xx;
-      s += PG([[g[0], eave], [cx, peak], [g[1], eave]], ctx.grad('#4c2814', '#221006', 0.35, 1), ' stroke="' + INK + '" stroke-width="4"');
+      s += PG([[g[0], eave], [cx, peak], [g[1], eave]], ctx.grad('#3f1a09', '#1d0b03', 0.35, 1), ' stroke="' + INK + '" stroke-width="4"');
       for (yy = eave - 14; yy > peak + 14; yy -= 14) {
         hw = half * (yy - peak) / (eave - peak) - 10;
         for (xx = cx - hw; xx < cx + hw - 18; xx += 24) tp += 'M' + f(xx) + ' ' + yy + 'Q' + f(xx + 12) + ' ' + (yy - 10) + ' ' + f(xx + 24) + ' ' + yy;
@@ -4125,7 +4125,7 @@ function sceneArt(chapterIdx, bossBool, phase) {
         + archWindow(ctx, dx - 17, 118, 34, 54, AMB, true);
     });
     /* eave beam + dentils + small bunting on both sides */
-    s += RC(0, 180, 1200, 17, ctx.grad('#4a2410', '#2a1208', 0.3, 1), ' stroke="' + INK + '" stroke-width="2.6"')
+    s += RC(0, 180, 1200, 17, ctx.grad('#3e1808', '#220d04', 0.3, 1), ' stroke="' + INK + '" stroke-width="2.6"')
       + LN(0, 183, 1200, 183, '#f0c860', 2.4, 0.75);
     for (i62 = 0; i62 < 40; i62++) s += RC(10 + i62 * 30, 188, 13, 8, '#8a5a28', ' opacity=".85"');
     for (i62 = 0; i62 < 35; i62++) {
