@@ -6105,3 +6105,25 @@ body,.battle{background:#171310}
  .shop-fill{padding:4px 6px}
 }
 @media (max-height:780px){.shop .card.sm{width:126px}.shop .card.sm .cname{font-size:11px;white-space:normal;line-height:1.1}}
+
+/* ===== R46: disc/wall/character finish, layered palette, no truncation ===== */
+.stage .fighter.hero .shield-dome{opacity:.32}
+.stage .fighter .fig img{filter:saturate(1.08) contrast(1.1) brightness(1.02)
+ drop-shadow(0 14px 16px rgba(0,0,0,.85))}
+.stage .fighter.hero .fig img{transform:scale(1.06);transform-origin:50% 100%}
+.stage .fighter.foe-crownless-god .fig img{transform:scale(1.05);transform-origin:50% 100%;
+ filter:saturate(.95) contrast(1.14) brightness(1.0) drop-shadow(0 16px 18px rgba(0,0,0,.88))}
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img{
+ transform:scale(1.0,.98) translateY(-5%);transform-origin:50% 100%;
+ filter:contrast(1.12) brightness(1.04) drop-shadow(0 14px 16px rgba(0,0,0,.88))}
+/* layered palette: panel inner rows, title rows, card inner layers */
+.bcol .panel{background:radial-gradient(120% 55% at 18% 0%,rgba(46,92,58,.18),transparent 58%),
+ linear-gradient(168deg,#141b12,#0d130e 55%,#080d09)!important;border-color:#7a5a28!important;
+ box-shadow:inset 0 1px 0 rgba(255,225,160,.25),inset 0 -14px 24px rgba(0,0,0,.55),0 5px 16px rgba(0,0,0,.6)}
+.bcol .ptitle{color:#e8c87a!important}
+.card .chead{background:linear-gradient(180deg,#3a2c1c,#241a10)!important}
+.card .ctext{background:linear-gradient(180deg,#2e2012,#1c1208)!important;color:#f0e4cc!important}
+/* no truncation: compress rows so content fits its panel */
+.bcol .panel{line-height:1.24}
+.bcol .log-list,.bcol .tactbox{font-size:11px;line-height:1.25}
+.card .cname,.card .ctext{overflow:visible;text-overflow:clip}
