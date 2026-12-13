@@ -4502,3 +4502,124 @@ html.ar-reduce-motion .stage::before,html.ar-reduce-motion .stage::after{
 .footbar{background:linear-gradient(180deg,#1a110a,#120b07)}
 /* fps: ambient glow layers without blend mode (full-screen blend repaint) */
 .stage::before,.stage::after,.title-mid::before,.map-stage::before{mix-blend-mode:normal}
+
+/* ===== v28 line A: 48-tile fixes (blocks 3/9/41/42/47/48) ===== */
+/* block 3: topbar chapter/room capsules — icon locked to the same box and
+   baseline as every other hud icon, shortened names never wrap/clip */
+.topbar .hud{align-items:center}
+.topbar .hud>.ic{flex:none;align-self:center;display:flex;align-items:center;justify-content:center}
+.topbar .hud[data-hud="chapterInfo"] .ic,.topbar .hud[data-hud="roomInfo"] .ic{
+ width:29px;height:29px;margin:-2px 0}
+.topbar .hud[data-hud="chapterInfo"] .ic svg,.topbar .hud[data-hud="roomInfo"] .ic svg,
+.topbar .hud[data-hud="chapterInfo"] .ic img,.topbar .hud[data-hud="roomInfo"] .ic img{
+ width:100%;height:100%;display:block}
+.topbar .hud[data-hud="chapterInfo"] .val,.topbar .hud[data-hud="roomInfo"] .val{
+ white-space:nowrap;overflow:visible;text-overflow:clip}
+@media (max-width:1500px){
+ .topbar .hud[data-hud="chapterInfo"] .ic,.topbar .hud[data-hud="roomInfo"] .ic{
+  width:24px;height:24px}}
+@media (max-height:800px){
+ .topbar .hud[data-hud="chapterInfo"] .ic,.topbar .hud[data-hud="roomInfo"] .ic{
+  width:23px;height:23px}}
+
+/* block 9: Relic Vault — short name under every icon, shown in full
+   (nowrap + visible overflow, never ellipsis). 6 cols so a name fits;
+   denser tiers only when the vault holds many relics. */
+.relicvault .relic-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;
+ align-content:start;overflow:visible}
+.relicvault .relic-strip .relic-cell{height:38px;min-height:38px;padding:2px 0 1px;
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+ overflow:visible;position:relative}
+.relicvault .relic-strip .relic-cell svg,.relicvault .relic-strip .relic-cell img{
+ width:22px;height:22px;flex:none}
+.relicvault .relic-strip .relic-cell small.relic-short{display:block;width:100%;
+ font-size:8px;font-weight:700;line-height:1.08;letter-spacing:-.02em;text-align:center;
+ white-space:nowrap;overflow:visible;text-overflow:clip;color:#f0e4cc;
+ text-shadow:0 1px 2px #000,0 0 4px rgba(0,0,0,.9);position:relative;z-index:2}
+.relicvault .relic-strip .relic-cell.empty-slot small.relic-short{color:#cbbfa5}
+/* trigger count badge moves to the icon corner so it never covers the name */
+.relicvault .relic-strip .relic-trigs{top:1px;right:1px;bottom:auto;z-index:3}
+.bmid .relicvault .relic-strip:has(>.relic-cell:nth-child(7)),
+.relicvault .relic-strip:has(>.relic-cell:nth-child(13)){
+ grid-template-columns:repeat(8,1fr)}
+.bmid .relicvault .relic-strip:has(>.relic-cell:nth-child(7)) .relic-cell,
+.relicvault .relic-strip:has(>.relic-cell:nth-child(13)) .relic-cell{
+ height:33px;min-height:33px}
+.bmid .relicvault .relic-strip:has(>.relic-cell:nth-child(7)) .relic-cell svg,
+.bmid .relicvault .relic-strip:has(>.relic-cell:nth-child(7)) .relic-cell img,
+.relicvault .relic-strip:has(>.relic-cell:nth-child(13)) .relic-cell svg,
+.relicvault .relic-strip:has(>.relic-cell:nth-child(13)) .relic-cell img{
+ width:18px;height:18px}
+.bmid .relicvault .relic-strip:has(>.relic-cell:nth-child(7)) small.relic-short,
+.relicvault .relic-strip:has(>.relic-cell:nth-child(13)) small.relic-short{font-size:7.2px}
+.relicvault .relic-strip:has(>.relic-cell:nth-child(19)) .relic-cell{
+ height:30px;min-height:30px}
+.relicvault .relic-strip:has(>.relic-cell:nth-child(19)) .relic-cell svg,
+.relicvault .relic-strip:has(>.relic-cell:nth-child(19)) .relic-cell img{
+ width:16px;height:16px}
+.relicvault .relic-strip:has(>.relic-cell:nth-child(19)) small.relic-short{font-size:6.8px}
+
+/* block 41: ORIGIN slot halo — gold ring + soft radial bloom (opacity
+   pulse only, no layout shift) */
+.slot-origin{isolation:isolate;
+ box-shadow:0 0 0 2px rgba(255,220,150,.9),0 0 18px 5px rgba(255,190,80,.7),
+  inset 0 0 14px rgba(255,205,110,.55)!important}
+.slot-origin::before{content:"";position:absolute;inset:-7px;border-radius:19px;
+ border:1.5px dashed rgba(255,220,150,.85);pointer-events:none;
+ animation:v28halo 2.8s ease-in-out infinite alternate}
+.slot-origin::after{content:"";position:absolute;inset:-13px;border-radius:50%;
+ z-index:-1;pointer-events:none;
+ background:radial-gradient(circle,rgba(255,205,110,.5),rgba(255,170,60,.22) 55%,transparent 72%);
+ animation:v28halo 2.8s ease-in-out infinite alternate}
+.slot-origin small{color:#ffe9b0;font-weight:800;
+ text-shadow:0 0 7px rgba(255,190,80,.95),0 1px 2px #000}
+@keyframes v28halo{from{opacity:.55}to{opacity:1}}
+
+/* block 42: ORBIT / ZENITH strong cyan glow on ring, icon and label */
+.slot-orbit,.slot-zenith{outline:1.5px solid rgba(94,234,255,.8);outline-offset:1px;
+ box-shadow:0 0 16px 3px rgba(45,212,255,.75),0 0 34px 8px rgba(45,212,255,.35),
+  inset 0 0 14px rgba(94,234,255,.5)!important}
+.slot-orbit .ic,.slot-zenith .ic{
+ filter:drop-shadow(0 0 6px rgba(94,234,255,.95)) drop-shadow(0 0 13px rgba(45,212,255,.8))}
+.slot-orbit small,.slot-zenith small{color:#8df4ff;font-weight:800;
+ text-shadow:0 0 6px rgba(94,234,255,1),0 0 13px rgba(45,212,255,.95),0 1px 2px #000}
+html.ar-reduce-motion .slot-origin::before,html.ar-reduce-motion .slot-origin::after{
+ animation:none!important}
+@media (prefers-reduced-motion:reduce){
+ .slot-origin::before,.slot-origin::after{animation:none!important}}
+
+/* block 47: green plus badge on every enemy entry (hand-side + intent) */
+.hs-foe,.intent-row{position:relative}
+.foe-plus{position:absolute;left:2px;top:2px;z-index:4;width:16px;height:16px;
+ border-radius:50%;display:flex;align-items:center;justify-content:center;
+ font-size:14px;font-weight:900;line-height:1;color:#0c2b15;
+ background:radial-gradient(circle at 35% 30%,#d2ffd9,#57d977 55%,#1f9d4d);
+ border:1.5px solid #b6f4c4;pointer-events:none;
+ box-shadow:0 0 10px rgba(87,217,119,.9),inset 0 1px 2px rgba(255,255,255,.7)}
+
+/* block 48: potion belt — backpack-bottle silhouette (cap bar, rounded
+   shoulders, side straps), big bottle icon, smaller labels */
+.turnbox .potion-row{gap:5px}
+.turnbox .potion-slot.belt{height:64px;overflow:hidden;position:relative;
+ display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
+ padding:8px 2px 3px;border-radius:17px 17px 12px 12px/21px 21px 12px 12px;
+ background:
+  linear-gradient(90deg,rgba(244,206,131,.22) 0 6px,transparent 6px calc(100% - 6px),rgba(244,206,131,.22) calc(100% - 6px)),
+  radial-gradient(circle at 50% 34%,#6b3546,#2e1019 78%)}
+.turnbox .potion-slot.belt::before{content:"";position:absolute;top:0;left:50%;
+ transform:translateX(-50%);width:36%;height:8px;border-radius:0 0 6px 6px;
+ background:linear-gradient(180deg,#f4dc9e,#c99a4e 60%,#8a5a1d);
+ border:1px solid rgba(255,240,200,.75);border-top:none;
+ box-shadow:0 2px 5px rgba(0,0,0,.55)}
+.turnbox .potion-slot.belt img,.turnbox .potion-slot.belt svg{
+ width:54px;height:46px;flex:none;object-fit:contain;transform:scale(1.32) translateY(1px);
+ filter:drop-shadow(0 3px 6px rgba(0,0,0,.7)) drop-shadow(0 0 9px rgba(244,206,131,.45))}
+.turnbox .potion-slot.belt.empty img,.turnbox .potion-slot.belt.empty svg{
+ opacity:.55;filter:grayscale(.8) brightness(.85)}
+.turnbox .potion-lab{display:block;position:relative;z-index:2;font-size:8.5px;font-weight:800;line-height:1.1;
+ letter-spacing:.05em;color:#ffe9b0;white-space:nowrap;margin-top:1px;
+ text-shadow:0 1px 2px #000,0 0 5px rgba(0,0,0,.85)}
+.turnbox .potion-slot.belt.empty .potion-lab{color:#cbbfa5}
+.turnbox .tool-btn{font-size:9.5px;line-height:1.12;padding:3px 1px;white-space:normal}
+.turnbox .tool-btn .ic{width:19px;height:19px}
+.turnbox .endturn small{font-size:10.5px}
