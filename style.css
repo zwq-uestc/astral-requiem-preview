@@ -6712,3 +6712,12 @@ html.ar-reduce-motion .hand .card .art::after{animation:none!important}
 @media (prefers-reduced-motion:reduce){
  .stage::before,.stage::after,.orb,.orb::after,
  .hand .card .art::after{animation:none!important}}
+
+/* ===== R63: beast volume vs reference (beast height ~0.59x hero in
+   ref, was ~0.84x in v62) -- squash vertically, keep width, feet
+   planted so the star disc clears its back spikes; stage light wash
+   reduced so the darkened wall / smaller windows are not re-brightened */
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img,
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig svg{
+ transform:scale(1.02,.80) translateY(-2%);transform-origin:50% 100%}
+.stage::before{opacity:.35!important}
