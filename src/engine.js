@@ -3456,6 +3456,11 @@ return S;
 // set above) vs Sunshark Beast + Crownless God. Data has no sunshark id;
 // sunshard_beast is the sun beast (art body 'beast'), crownless_god as-is.
 startBattle('battle', { enemyIds: ['sunshard_beast', 'crownless_god'] });
+/* Screenshot-only lineup flag: ui.js scopes the reference station
+   alignment (beast/god fig scale, Crownless spire + name banner,
+   intent offsets) to this flag, so real random battles render
+   exactly as before. */
+if (S.battle) S.battle.shotLineup = true;
 enrichBattleForShot();
 // Pin HP/intent to the reference after enrich (it re-rolls intents):
 // beast 36 HP with its real Shard Charge intent (11), god 96 HP with

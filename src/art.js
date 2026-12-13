@@ -2864,6 +2864,233 @@ function r43Scene(ctx, cfg) {
   });
   return s;
 }
+/* Round44 scene overlay (blocks 4/10/39): hand-painted roof tiles with
+   irregular courses, per-tile arc highlights, varied ink weight, moss and
+   warm reflection flecks, round eave tile-ends; gold-wing arch windows with
+   individually shafted/barbed feathers over brick-and-plaster wall
+   brushwork; faceted purple/orange/pink crystal clusters (top-right and
+   the bottom-right foreground) replacing soft light dots. Backdrop only. */
+function r44Scene(ctx, cfg) {
+  var s = '', GOLD = '#c69a50', GOLDL = '#f0d070', i, j, k;
+  /* --- wall brushwork: jittered brick patches, wavy mortar of varied
+         weight, warm plaster smears on every pier (block10 wall) --- */
+  var bFill = ['', '', '', ''], bMort = ['', ''], bSmear = '', bn = 13;
+  [[6, 52, 176, 470], [136, 340, 186, 470], [456, 744, 186, 470],
+   [860, 1064, 186, 470], [1148, 1194, 176, 470]].forEach(function (pier) {
+    for (var by = pier[2]; by < pier[3] - 12; by += 25 + ((bn * 7) % 5)) {
+      var seg = (pier[1] - pier[0]) / 5;
+      bMort[bn % 2] += 'M' + pier[0] + ' ' + by;
+      for (var sg = 1; sg <= 5; sg++)
+        bMort[bn % 2] += 'L' + f(pier[0] + seg * sg) + ' ' + f(by + (((bn + sg * 17) % 5) - 2) * 1.2);
+      for (var bx = pier[0] + 2 + ((bn % 2) * 21); bx < pier[1] - 30; bx += 43 + ((bn * 11) % 9)) {
+        bn++;
+        var jx = ((bn * 29) % 5) - 2, jy = ((bn * 13) % 3) - 1, bw = 36 + ((bn * 17) % 10);
+        bFill[bn % 4] += 'M' + (bx + jx) + ' ' + (by + 3 + jy) + 'L' + (bx + bw - jx) + ' ' + (by + 2 - jy) +
+          'L' + (bx + bw - 2 + jx) + ' ' + (by + 21 + jy) + 'L' + (bx + 3 - jx) + ' ' + (by + 22 - jy) + 'Z';
+        if (bn % 5 === 2)
+          bSmear += 'M' + (bx + 4) + ' ' + (by + 14) + 'q14 ' + (-6 - (bn % 4)) + ' 30 ' + (-2 + (bn % 3)) +
+                    'M' + (bx + 8) + ' ' + (by + 19) + 'q11 -4 24 -1';
+      }
+    }
+  });
+  s += P(bFill[0], '#7a4a2a', ' opacity=".34"') + P(bFill[1], '#4a2a1c', ' opacity=".38"')
+     + P(bFill[2], '#8a5a34', ' opacity=".3"') + P(bFill[3], '#5c3420', ' opacity=".36"')
+     + P(bMort[0], 'none', ' stroke="#1d0f08" stroke-width="2.8" fill="none" opacity=".48" stroke-linecap="round"')
+     + P(bMort[1], 'none', ' stroke="#1d0f08" stroke-width="1.7" fill="none" opacity=".4" stroke-linecap="round"')
+     + P(bSmear, 'none', ' stroke="#e0a468" stroke-width="3.4" fill="none" opacity=".3" stroke-linecap="round"');
+  [[210, 250, 74, 30, '#c96a3a'], [300, 392, 60, 42, '#d98a4a'], [600, 300, 96, 44, '#c96a3a'],
+   [960, 262, 70, 34, '#d98a4a'], [1010, 420, 62, 40, '#b85c46'], [80, 300, 40, 58, '#c96a3a']
+  ].forEach(function (sm) { s += EL(sm[0], sm[1], sm[2], sm[3], sm[4], ' opacity=".13"'); });
+  /* --- roof tiles (block4): irregular row heights and tile widths,
+         staggered with jitter, each tile a filled scallop with its own
+         arc highlight, ink weight bucketed 1.7/2.5/3.4, moss flecks and
+         warm reflection blotches; round eave tile-ends; ridge caps --- */
+  [[16, 330, 190], [330, 870, 230], [870, 1184, 190]].forEach(function (g, gi) {
+    var x0 = g[0], x1 = g[1], peak = g[2], cx = (x0 + x1) / 2, half = (x1 - x0) / 2,
+        topY = 220 - peak, slope = (170 - topY) / half,
+        fills = ['', '', '', '', ''], inkW = ['', '', ''], hi = '', hi2 = '',
+        moss = '', warm = '', tn = gi * 71, yy = 166, r = 0;
+    var rowH = [17, 15, 18, 16, 15, 17, 16, 15, 18, 16];
+    while (yy > topY + 16 && r < 10) {
+      var rh = rowH[r % rowH.length], ins = (170 - yy) / slope + 3;
+      if (ins > half - 22) break;
+      var tx = x0 + ins - ((r % 2) * 15) + ((tn * 7) % 5) - 2;
+      while (tx < x1 - ins - 18) {
+        tn++;
+        var tw = 27 + ((tn * 37) % 12), jy = ((tn * 17) % 5) - 2,
+            dep = 6 + ((tn * 13) % 5), sl = ((tn * 7) % 5) - 2;
+        if (tx + tw > x1 - ins + 4) tw = x1 - ins + 4 - tx;
+        if (tw < 16) break;
+        var shape = 'M' + f(tx) + ' ' + (yy + jy) + 'q' + f(tw / 2 + sl) + ' ' + (dep + 4) + ' ' + f(tw) + ' ' + ((tn % 3) - 1) +
+          'l-3 ' + (-rh + 3) + 'q' + f(-tw / 2 + 3) + ' 5 ' + f(-tw + 6) + ' 0Z';
+        fills[tn % 5] += shape;
+        inkW[tn % 3] += shape;
+        hi += 'M' + f(tx + 4) + ' ' + (yy + jy + 2) + 'q' + f(tw / 2 - 4 + sl) + ' ' + dep + ' ' + f(tw - 8) + ' -1';
+        if (tn % 3 !== 0)
+          hi2 += 'M' + f(tx + 7) + ' ' + (yy + jy - 3) + 'q' + f(tw / 3) + ' ' + (dep - 3) + ' ' + f(tw * 0.55) + ' -1';
+        if (tn % 8 === 3)
+          moss += 'M' + f(tx + 8 + (tn % 11)) + ' ' + (yy + jy + 3) + 'q5 -4 10 0q-5 4 -10 0Z' +
+                  'M' + f(tx + 15 + (tn % 7)) + ' ' + (yy + jy + 6) + 'q4 -3 8 0q-4 3 -8 0Z';
+        if (tn % 6 === 2)
+          warm += 'M' + f(tx + 6) + ' ' + (yy + jy + 5) + 'q' + f(tw / 2) + ' -5 ' + f(tw - 10) + ' 0q' + f(-tw / 2) + ' 5 ' + f(-tw + 10) + ' 0Z';
+        tx += tw - 2 + ((tn * 11) % 4);
+      }
+      yy -= rh; r++;
+    }
+    s += P(fills[0], '#8a3a16', ' opacity=".4"') + P(fills[1], '#b85c26', ' opacity=".35"')
+       + P(fills[2], '#5e2008', ' opacity=".43"') + P(fills[3], '#a84a1e', ' opacity=".37"')
+       + P(fills[4], '#c96a2e', ' opacity=".31"')
+       + P(warm, '#f2b06a', ' opacity=".3"')
+       + P(inkW[0], 'none', ' stroke="#240c03" stroke-width="1.7" fill="none" opacity=".55" stroke-linecap="round"')
+       + P(inkW[1], 'none', ' stroke="#240c03" stroke-width="2.5" fill="none" opacity=".62" stroke-linecap="round"')
+       + P(inkW[2], 'none', ' stroke="#1a0802" stroke-width="3.4" fill="none" opacity=".66" stroke-linecap="round"')
+       + P(hi, 'none', ' stroke="#f2b06a" stroke-width="2.2" fill="none" opacity=".5" stroke-linecap="round"')
+       + P(hi2, 'none', ' stroke="#ffd9a0" stroke-width="1.5" fill="none" opacity=".45" stroke-linecap="round"')
+       + P(moss, '#4d7a3a', ' opacity=".6"');
+    /* round eave tile-ends (wadang): varied radius, inner ring, centre dot */
+    var caps = '', capsIn = '', dots = '', ex = x0 + 12, en = gi * 19;
+    while (ex < x1 - 16) {
+      en++;
+      var cr = 10 + ((en * 13) % 5), cyE = 172 + ((en * 7) % 3) - 1;
+      caps += 'M' + ex + ' ' + cyE + 'a' + cr + ' ' + (cr - 2) + ' 0 0 1 ' + (cr * 2) + ' 0Z';
+      capsIn += 'M' + (ex + 5) + ' ' + cyE + 'a' + (cr - 5) + ' ' + (cr - 7) + ' 0 0 1 ' + (cr * 2 - 10) + ' 0';
+      dots += 'M' + (ex + cr - 2) + ' ' + (cyE - 4) + 'h4v4h-4Z';
+      ex += cr * 2 + 3 + ((en * 11) % 4);
+    }
+    s += P(caps, '#7a3410', ' opacity=".95" stroke="#2a0e04" stroke-width="2.2"')
+       + P(capsIn, 'none', ' stroke="#e8a85a" stroke-width="1.8" fill="none" opacity=".75"')
+       + P(dots, '#f0c860', ' opacity=".45"');
+    /* ridge caps marching up both slopes */
+    for (k = 1; k <= 7; k++) {
+      var rt = k / 8, rxL = x0 + (cx - x0) * rt, rxR = x1 - (x1 - cx) * rt,
+          ryR = 170 + (topY - 170) * rt, rr = 8.5 - rt * 2;
+      s += EL(rxL, ryR, rr, rr * 0.72, k % 2 ? '#9c421c' : '#b85c26', ' opacity=".95" stroke="#2a0e04" stroke-width="2"')
+         + EL(rxR, ryR, rr, rr * 0.72, k % 2 ? '#b85c26' : '#9c421c', ' opacity=".95" stroke="#2a0e04" stroke-width="2"')
+         + CI(rxL - 2, ryR - 2, rr * 0.36, '#f2b06a', ' opacity=".7"')
+         + CI(rxR - 2, ryR - 2, rr * 0.36, '#f2b06a', ' opacity=".7"');
+    }
+    s += CI(cx, topY, 11, GOLDL, ' stroke="' + INK + '" stroke-width="2.6"') + ST(cx, topY, 6.5, '#901030', 0.95);
+  });
+  /* pennant string under the centre eave, like the reference top band */
+  s += P('M330 184 Q600 220 870 184', 'none', ' stroke="#2a1608" stroke-width="2.6" fill="none" opacity=".85"');
+  for (i = 0; i < 13; i++) {
+    var px = 352 + i * 42, py = 184 + Math.sin(i / 12 * Math.PI) * 20;
+    s += PG([[px, py], [px + 20, py + 1], [px + 10, py + 23]],
+      ['#c22e3a', '#e88a2e', '#3e7a4a', '#d9a84f'][i % 4],
+      ' opacity=".96" stroke="' + INK + '" stroke-width="1.8"')
+      + LN(px + 3, py + 2, px + 10, py + 18, '#ffffff', 1.4, 0.35);
+  }
+  /* redraw the small sun discs over the new tilework */
+  s += EL(600, 94, 46, 40, '#f09030', ' opacity=".12"')
+     + rays(600, 94, 27, 39, 16, '#e89a3a', 0.42)
+     + CI(600, 94, 24, ctx.rad('#eec27a', '#c96a1e'), ' stroke="#5c2408" stroke-width="3.6" opacity=".95"')
+     + CI(600, 94, 14, 'none', ' stroke="#a82e10" stroke-width="3" opacity=".8"')
+     + ST(600, 94, 10, '#e8b85a', 0.9) + CI(600, 94, 3.6, '#7d2c08');
+  s += EL(1042, 90, 40, 40, '#f2a541', ' opacity=".1"')
+     + rays(1042, 90, 23, 33, 14, '#e89a3a', 0.4)
+     + CI(1042, 90, 20, ctx.rad('#e8c078', '#b85c26'), ' stroke="' + INK + '" stroke-width="3" opacity=".95"')
+     + ST(1042, 90, 9, '#a84a1e', 0.85);
+  /* --- gold wings (block10): every feather drawn on its own -- shaft,
+         barbs both sides, gold light/dark facet blocks, varied ink --- */
+  function feather(bx, by, dir, len, wid, ang, tone) {
+    var barbs = '', b;
+    for (b = 1; b <= 4; b++) {
+      var fx = len * b / 5, spread = wid * (1 - b / 9);
+      barbs += 'M' + f(fx) + ' ' + f(wid * 0.1) + 'l' + f(len * 0.1) + ' ' + f(-spread) +
+               'M' + f(fx) + ' ' + f(wid * 0.14) + 'l' + f(len * 0.09) + ' ' + f(spread * 0.72);
+    }
+    return '<g transform="translate(' + bx + ' ' + by + ') rotate(' + f(dir * ang) + ') scale(' + dir + ' 1)">' +
+      P('M0 0 Q' + f(len * 0.45) + ' ' + f(-wid) + ' ' + len + ' 0 Q' + f(len * 0.52) + ' ' + f(wid * 0.78) + ' 0 ' + f(wid * 0.38) + 'Z',
+        tone[0], ' stroke="' + INK + '" stroke-width="' + tone[2] + '" opacity=".98"') +
+      PG([[len * 0.55, -wid * 0.34], [len, 0], [len * 0.6, wid * 0.3], [len * 0.42, wid * 0.05]], tone[3], ' opacity=".55"') +
+      PG([[0, wid * 0.38], [len * 0.52, wid * 0.78], [len, 0], [len * 0.45, wid * 0.18]], tone[1], ' opacity=".5"') +
+      P(barbs, 'none', ' stroke="#7d5210" stroke-width="1.3" fill="none" opacity=".55" stroke-linecap="round"') +
+      P('M2 ' + f(wid * 0.12) + ' Q' + f(len * 0.5) + ' ' + f(-wid * 0.06) + ' ' + f(len * 0.97) + ' 0',
+        'none', ' stroke="#5c3a08" stroke-width="2.4" fill="none" opacity=".9" stroke-linecap="round"') +
+      P('M4 ' + f(wid * 0.05) + ' Q' + f(len * 0.5) + ' ' + f(-wid * 0.14) + ' ' + f(len * 0.9) + ' ' + f(-wid * 0.05),
+        'none', ' stroke="#ffe9a8" stroke-width="1.4" fill="none" opacity=".8" stroke-linecap="round"') + '</g>';
+  }
+  function goldWing(cx, wy, scale, spread) {
+    var out = '', tones = [
+      ['#f0d070', '#a87c2e', 2.4, '#fff3c4'], ['#e8c078', '#8a6224', 2.0, '#ffe9a8'],
+      ['#f4ce83', '#b8863a', 2.7, '#fff3c4'], ['#d9a84f', '#7d5210', 2.1, '#f0d070'],
+      ['#eec27a', '#96682a', 2.5, '#ffe9a8'], ['#c69a50', '#6e4a14', 2.2, '#f4ce83']];
+    [-1, 1].forEach(function (wd) {
+      var bx = cx + wd * 30 * scale;
+      for (var wf = 5; wf >= 0; wf--)
+        out += feather(bx, wy + wf * 10 * scale, wd, (74 - wf * 8) * scale,
+          (17 - wf * 1.2) * scale, -(30 - wf * 11) * spread, tones[wf % 6]);
+      for (var wf2 = 3; wf2 >= 0; wf2--)
+        out += feather(bx, wy + (50 + wf2 * 11) * scale, wd, (40 - wf2 * 6) * scale,
+          11 * scale, (16 + wf2 * 15) * spread, tones[(wf2 + 3) % 6]);
+      /* covert scallops + shoulder jewel */
+      for (var cv = 0; cv < 4; cv++)
+        out += P('M' + f(bx + wd * cv * 13 * scale) + ' ' + f(wy + 34 * scale) +
+          'q' + f(wd * 8 * scale) + ' ' + f(11 * scale) + ' ' + f(wd * 16 * scale) + ' 0',
+          'none', ' stroke="#7d5210" stroke-width="2" fill="none" opacity=".8" stroke-linecap="round"');
+      out += CI(bx, wy + 26 * scale, 8.5 * scale, ctx.rad('#ffe9a8', GOLD), ' stroke="' + INK + '" stroke-width="2.2"')
+           + ST(bx, wy + 26 * scale, 4.6 * scale, '#901030', 0.95);
+    });
+    return out;
+  }
+  s += goldWing(398, 164, 0.8, 1) + goldWing(802, 164, 0.8, 1);
+  s += goldWing(93, 238, 0.62, 1) + goldWing(1107, 238, 0.62, 1);
+  /* --- faceted crystal clusters (block39): big purple left, orange
+         upper right, pink crystal and pink flowers, sharp facet lines,
+         no soft dots. Top-right cluster + bottom-right foreground. --- */
+  function facetCrystal(x, y, sz, c, ang) {
+    return '<g transform="translate(' + x + ' ' + y + ') rotate(' + ang + ')">' +
+      PG([[0, -sz], [sz * 0.36, -sz * 0.28], [sz * 0.24, sz * 0.72], [0, sz], [-sz * 0.24, sz * 0.72], [-sz * 0.36, -sz * 0.28]],
+        ctx.grad(lite(c, 0.5), dark(c, 0.42), 0.25, 1), ' stroke="' + INK + '" stroke-width="2.6"') +
+      PG([[0, -sz], [sz * 0.36, -sz * 0.28], [0, sz * 0.08]], lite(c, 0.68), ' opacity=".8"') +
+      PG([[0, sz * 0.08], [sz * 0.24, sz * 0.72], [0, sz]], dark(c, 0.3), ' opacity=".65"') +
+      PG([[-sz * 0.36, -sz * 0.28], [0, sz * 0.08], [-sz * 0.24, sz * 0.72]], lite(c, 0.22), ' opacity=".7"') +
+      LN(0, -sz, 0, sz, lite(c, 0.85), 1.8, 0.9) +
+      LN(-sz * 0.36, -sz * 0.28, sz * 0.36, -sz * 0.28, lite(c, 0.75), 1.5, 0.8) +
+      LN(0, sz * 0.08, -sz * 0.24, sz * 0.72, dark(c, 0.45), 1.5, 0.8) +
+      LN(0, sz * 0.08, sz * 0.24, sz * 0.72, lite(c, 0.6), 1.5, 0.8) +
+      ST(-sz * 0.14, -sz * 0.52, sz * 0.17, '#ffffff', 0.95) + '</g>';
+  }
+  function pinkFlower(x, y, r, c) {
+    var out = '';
+    for (var p = 0; p < 5; p++) {
+      var a = p / 5 * Math.PI * 2 - Math.PI / 2;
+      out += CI(x + Math.cos(a) * r * 0.62, y + Math.sin(a) * r * 0.62, r * 0.58,
+        ctx.rad(lite(c, 0.45), dark(c, 0.18)), ' stroke="' + INK + '" stroke-width="1.6"');
+    }
+    return out + CI(x, y, r * 0.34, '#f4ce83', ' stroke="' + INK + '" stroke-width="1.4"');
+  }
+  /* top-right: rock mound, big purple left, orange upper right */
+  s += PG([[1032, 238], [1058, 202], [1100, 190], [1142, 206], [1152, 238]], '#2a1a2e',
+      ' opacity=".97" stroke="' + INK + '" stroke-width="2.4"')
+    + facetCrystal(1070, 186, 52, '#8a4fc0', -13)
+    + facetCrystal(1128, 148, 40, '#f08c2e', 17)
+    + facetCrystal(1106, 204, 31, '#e84a8a', 6)
+    + facetCrystal(1048, 214, 22, '#b070d0', -24)
+    + facetCrystal(1140, 208, 20, '#9864bd', 26)
+    + pinkFlower(1054, 232, 13, '#e84a8a') + pinkFlower(1122, 234, 11, '#f2a8c8')
+    + leaf(1082, 236, 15, '#2e5b3a', -38) + leaf(1102, 238, 13, '#385b32', 34)
+    + ST(1092, 122, 7, '#ffffff', 0.95) + ST(1146, 108, 5.5, '#ffe9a8', 0.9);
+  /* bottom-right foreground: repaint the soft-dot corner as a crystal
+     bed -- dark mound, big purple left, orange upper right, pink blooms */
+  s += EL(1120, 528, 118, 42, '#16281c', ' opacity=".98" stroke="' + INK + '" stroke-width="3"')
+     + EL(1056, 514, 74, 28, '#1e3328', ' opacity=".98"')
+     + EL(1180, 514, 62, 26, '#24382a', ' opacity=".98"')
+     + PG([[1016, 546], [1044, 506], [1084, 546]], '#2a1a2e', ' opacity=".95" stroke="' + INK + '" stroke-width="2.2"')
+     + PG([[1134, 548], [1164, 508], [1198, 548]], '#241432', ' opacity=".95" stroke="' + INK + '" stroke-width="2.2"')
+     + facetCrystal(1075, 500, 45, '#8a4fc0', -14)
+     + facetCrystal(1170, 472, 37, '#f08c2e', 16)
+     + facetCrystal(1122, 512, 29, '#e84a8a', 5)
+     + facetCrystal(1188, 518, 22, '#9864bd', 24)
+     + facetCrystal(1026, 524, 19, '#b070d0', -26)
+     + leaf(1086, 534, 16, '#2e5b3a', -42) + leaf(1146, 536, 14, '#385b32', 38)
+     + leaf(1102, 544, 12, '#2e5b3a', 12)
+     + pinkFlower(1096, 528, 13, '#e84a8a') + pinkFlower(1154, 532, 11, '#f2a8c8')
+     + pinkFlower(1044, 540, 10, '#d98ac8') + pinkFlower(1184, 542, 10, '#e84a8a')
+     + pinkFlower(1126, 546, 9, '#f2a8c8')
+     + ST(1090, 452, 6.5, '#ffffff', 0.95) + ST(1194, 446, 5, '#ffe9a8', 0.9);
+  return s;
+}
 function sceneArt(chapterIdx, bossBool, phase) {
   var CFGS = [
     { sky1: '#3d2044', sky2: '#1d1026', far: '#4a2748', mid: '#7e492c', stone: '#624838', accent: '#d09050', glow: '#f0d070', floor1: '#33291a', floor2: '#1d140a', glass: ['#ff7a1a', '#ffd23e', '#e02030', '#28a745'], banner: '#701018' },
@@ -3026,6 +3253,7 @@ function sceneArt(chapterIdx, bossBool, phase) {
   s += r37Roof(ctx, cfg, chapterIdx, bossBool);
   s += r29Scene(ctx, cfg, chapterIdx, bossBool);
   s += r43Scene(ctx, cfg);
+  s += r44Scene(ctx, cfg);
   return ctx.svg('0 0 1200 620', s, 'xMidYMid slice', specAttr('scene'));
 }
 

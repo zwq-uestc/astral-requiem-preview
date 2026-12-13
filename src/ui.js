@@ -1387,7 +1387,10 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
  if(selDef){var fx=arr(isUp(hand[selHand])&&selDef.up&&selDef.up.fx?selDef.up.fx:selDef.fx);
   var dmgFx=fx.filter(function(f){return f.k==='dmg'})[0];
   if(dmgFx)previewDmg=dmgFx.n+num(b.statuses&&b.statuses.strength)+(dmgFx.hits>1?'×'+dmgFx.hits:'')}
- var enemyPos=alive.length===1?[68]:alive.length===2?[55,82]:[47,67,87];
+ /* Reference two-enemy stations: beast centre ~55% of screen, god
+    ~72% (stage spans ~14-86%), bodies close enough to overlap the
+    shield edge like the reference, plates just touching. */
+ var enemyPos=alive.length===1?[68]:alive.length===2?[57.5,81]:[47,67,87];
  var playable=hand.filter(function(inst){return canPlayInst(inst)}).length;
  var heroCls='fighter hero'+(r.hp<=Math.max(1,r.maxHp*.3)?' lowhp':'')+
   (num(b.block)>=10?' shielded':'')+(num(b.statuses&&b.statuses.strength)>=3?' empowered':'');
@@ -1405,7 +1408,19 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
    var isElite=!isBoss&&(b.nodeType==='elite'||e.tier==='elite'||e.elite);
    var left=e.hp>0?(isBoss&&alive.length===1?64:isElite&&alive.length===1?66:enemyPos[Math.max(0,ai)]):68;
    var w=isBoss?54:isElite?31:alive.length>2?22:25;
-   return '<div class="fighter enemy'+(isBoss?' boss-fig':isElite?' elite-fig':'')+(ai%2===1?' np-up':'')+(e.hp<=0?' dead':'')+(targeting&&e.hp>0?' targetable':'')+
+   var foeCls=' foe-'+String(e.defId||def.id||'').replace(/_/g,'-');
+   var shotCls=b.shotLineup?' shot-lineup':'';
+   /* Reference Crownless regalia (screenshot lineup only): gold spire
+      cone over a green-arrow name banner over a three-gem crown band.
+      Pure overlay in ui/style; art.js untouched, clicks pass through. */
+   var regalia=(b.shotLineup&&e.hp>0&&(e.defId||def.id)==='crownless_god')?
+    '<div class="crown-regalia" aria-hidden="true"><span class="cr-flag"></span><span class="cr-spire"></span>'+
+    '<span class="cr-banner"><span class="cr-arrow">&#10148;</span>'+
+    '<span class="cr-name">Crownless God</span>'+
+    '<span class="cr-dot pink"></span><span class="cr-dot blue"></span></span>'+
+    '<span class="cr-crown"><i class="cr-gem pink"></i><i class="cr-gem pink"></i>'+
+    '<i class="cr-gem blue"></i></span></div>':'';
+   return '<div class="fighter enemy'+foeCls+shotCls+(isBoss?' boss-fig':isElite?' elite-fig':'')+(ai%2===1?' np-up':'')+(e.hp<=0?' dead':'')+(targeting&&e.hp>0?' targetable':'')+
     (b.selectedTarget===e.uid?' selected':'')+'" data-enemy="'+esc(e.uid)+'" tabindex="0" role="button" aria-label="'+
     esc((def.name||'Enemy')+', health '+Math.max(0,e.hp)+' of '+e.maxHp+(e.block?', block '+e.block:'')+
      (e.hp>0?', intent '+(intentOf(e).label||intentOf(e).kind):', defeated'))+'" '+
@@ -1416,7 +1431,7 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
     (e.hp>0?['burn','corrosion','stasis'].filter(function(k){return num(e.statuses&&e.statuses[k])>0})
       .map(function(k){return '<span class="foe-status-fx fx-'+k+'" aria-hidden="true">'+
        (k==='burn'?'♨':k==='corrosion'?'☣':'◷')+'</span>'}).join(''):'')+
-    '</div><div class="shadow"></div>'+
+    '</div><div class="shadow"></div>'+regalia+
     '<div class="nameplate"><div class="nm">'+esc(def.name||def.cn||'')+' <small>'+esc((def.cn&&def.cn!==def.name)?def.cn:'')+
      ((e.boss||b.nodeType==='boss')?' · Stage '+(e.phase||1):'')+'</small></div>'+hpBar(Math.max(0,e.hp),e.maxHp,e.block)+
     '<div class="status-row plate-status">'+statusChips(e.statuses,'e:'+(e.uid||e.id||''))+'</div></div></div>'}).join('');
