@@ -1260,7 +1260,7 @@ function resonancePanel(){var b=battle()||{};var slots=arr(b.constellation);
   '<div style="display:flex;align-items:center;gap:5px;padding:2px 6px 3px">'+resonanceSlotsHTML(previewAttrOfHand())+'</div>'+
   (poss.length?poss.slice(0,1).map(function(r){return '<div class="reso-preview hot">'+icon('star','#f4ce83')+
     '<span><b style="color:#f0e4cc">'+esc(r.name||r.cn||'')+'</b> <small>'+esc(r.desc||r.text||'')+'</small></span></div>'}).join('')
-   :'<div class="reso-preview">'+icon('moon','#d9c49a')+'<span>Fill all three slots to trigger a resonance <small style="color:var(--mut)">Hover a card to preview the combination</small></span></div>')+
+   :'<div class="reso-preview">'+icon('moon','#d9c49a')+'<span>Fill 3 slots to trigger a resonance <small>Hover a card to preview the combination</small></span></div>')+
   hist.map(function(h){return '<div class="chron-row">'+icon('star','#f0e4cc')+'<span>Triggered '+
    esc(typeof h==='string'?h:(h.name||h.cn||''))+'</span></div>'}).join('')+'</div>'}
 /* Round 21 (M-423/428-431): boss mechanic state always visible before
@@ -1355,7 +1355,7 @@ function handSideLeft(){var r=run()||{},b=battle()||{};
  return '<div class="hand-side left"><div class="hs-title">'+icon('star','#f0e4cc')+'Constellation</div>'+
   '<div class="hs-slots">'+resonanceSlotsHTML(pa)+'</div>'+
   (reso?'<div class="hs-reso hot">'+icon('star','#f4ce83')+'<span><b>'+esc(reso.name||reso.cn||'')+'</b><small>'+esc(reso.desc||reso.text||'')+'</small></span></div>'
-   :'<div class="hs-reso">'+icon('moon','#d9c49a')+'<span><b>'+slots.length+' / 3 filled</b><small>Hover a card to preview the next slot and Resonance</small></span></div>')+
+   :'<div class="hs-reso">'+icon('moon','#d9c49a')+'<span><b>'+slots.length+' / 3 filled</b><small>Hover a card to preview the next slot</small></span></div>')+
   '<div class="hs-title">'+icon('relic','#d9a84f')+'Relic Triggered</div>'+
   '<div class="hs-relics">'+arr(r.relics).slice(0,4).map(relicCell).join('')+
   (arr(r.relics).length?'':'<span class="chip">No Relics Yet</span>')+'</div>'+
@@ -1395,7 +1395,7 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
   (num(b.block)>=10?'<span class="shield-dome" aria-hidden="true"></span>':'')+'</div><div class="shadow"></div>'+
    '<div class="nameplate hero-plate"><div class="nm">'+esc(ch.name||ch.cn||'')+' '+growthBadge(true)+'</div>'+
    hpBar(r.hp,r.maxHp,b.block)+
-   '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px;justify-content:center">'+statusChips(b.statuses,'player')+'</div></div></div>'+
+   '<div class="status-row plate-status">'+statusChips(b.statuses,'player')+'</div></div></div>'+
   arr(b.summons).slice(0,2).map(function(s,i){var sd=s.def||s;
    return '<div class="summon" style="left:'+(24+i*10)+'%"'+tipAttr('<b>'+esc(sd.name||sd.cn||'Astral')+'</b><br>'+esc(sd.desc||''))+'>'+
    art('summonArt','<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="34" fill="#6fbf8f" opacity=".85"/></svg>',s.id||sd.id)+
@@ -1419,7 +1419,7 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
     '</div><div class="shadow"></div>'+
     '<div class="nameplate"><div class="nm">'+esc(def.name||def.cn||'')+' <small>'+esc((def.cn&&def.cn!==def.name)?def.cn:'')+
      ((e.boss||b.nodeType==='boss')?' · Stage '+(e.phase||1):'')+'</small></div>'+hpBar(Math.max(0,e.hp),e.maxHp,e.block)+
-    '<div style="display:flex;gap:3px;flex-wrap:wrap;margin-top:3px;justify-content:center">'+statusChips(e.statuses,'e:'+(e.uid||e.id||''))+'</div></div></div>'}).join('');
+    '<div class="status-row plate-status">'+statusChips(e.statuses,'e:'+(e.uid||e.id||''))+'</div></div></div>'}).join('');
  var piles='<div class="piles">'+
    [['draw',t('draw'),arr(b.draw).length,'deck'],['discard',t('discard'),arr(b.discard).length,'scroll'],
     ['exhaust',t('exhaust'),arr(b.exhaust).length,'flame'],['master',t('master'),arr(r.deck).length,'book']].map(function(p){
