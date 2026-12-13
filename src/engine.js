@@ -38,8 +38,16 @@ function hashSeed(seed) {
   return h >>> 0;
 }
 /* mulberry32 step on run.rng (the state itself is saved) */
+var menuRng = hashSeed('astral-requiem-menu');
 function rnd() {
-  var r = S.run; if (!r) return Math.random();
+  var r = S.run;
+  if (!r) { // pre-run rolls stay deterministic too (visual RNG is separate)
+    menuRng = (menuRng + 0x6D2B79F5) >>> 0;
+    var mt = menuRng;
+    mt = Math.imul(mt ^ (mt >>> 15), mt | 1);
+    mt ^= mt + Math.imul(mt ^ (mt >>> 7), mt | 61);
+    return ((mt ^ (mt >>> 14)) >>> 0) / 4294967296;
+  }
   r.rng = (r.rng + 0x6D2B79F5) >>> 0;
   var t = r.rng;
   t = Math.imul(t ^ (t >>> 15), t | 1);
@@ -163,6 +171,50 @@ function scaling() {
   };
 }
 
+/* Custom-mode options are whitelisted and clamped (M-539/M-540): a hand-edited
+   save or UI payload can never inject unbounded energy/gold/rates. */
+function sanitizeCustom(c) {
+  c = (c && typeof c === 'object' && !Array.isArray(c)) ? c : {};
+  function num(k, lo, hi, dflt) {
+    var v = typeof c[k] === 'number' && isFinite(c[k]) ? c[k] : dflt;
+    return v == null ? undefined : clamp(v, lo, hi);
+  }
+  var out = {};
+  var fields = [['energyBonus', -1, 2, 0], ['eventRate', 0, 3, 1], ['eliteRate', 0, 3, 1],
+    ['enemyHpMul', 0.5, 2, 1], ['enemyDmgMul', 0.5, 2, 1], ['hpMul', 0.5, 2, undefined],
+    ['mapRows', 9, 10, undefined], ['rewardBonus', -2, 6, 0], ['cardChoices', 2, 5, 3]];
+  fields.forEach(function (f) { var v = num(f[0], f[1], f[2], f[3]); if (v !== undefined) out[f[0]] = f[0] === 'mapRows' || f[0] === 'cardChoices' || f[0] === 'energyBonus' ? Math.round(v) : v; });
+  if (typeof c.startGold === 'number' && isFinite(c.startGold)) out.startGold = clamp(Math.floor(c.startGold), 0, 9999);
+  if (typeof c.potionSlots === 'number' && isFinite(c.potionSlots)) out.potionSlots = clamp(Math.floor(c.potionSlots), 1, 9);
+  if (typeof c.maxHp === 'number' && isFinite(c.maxHp)) out.maxHp = clamp(Math.round(c.maxHp), 10, 999);
+  if (typeof c.deckSize === 'number' && isFinite(c.deckSize)) out.deckSize = clamp(Math.floor(c.deckSize), 1, 60);
+  if (typeof c.ascension === 'number' && isFinite(c.ascension)) out.ascension = clamp(Math.floor(c.ascension), 0, 10);
+  return out;
+}
+function cleanStatuses(obj) {
+  var out = {}, known = D().statuses || {};
+  if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
+  Object.keys(obj).forEach(function (k) {
+    var key = normId(k); if (key === 'regeneration') key = 'regen';
+    if (!known[key] && ['resolve', 'echo', 'entropy', 'seed'].indexOf(key) < 0) return;
+    var v = obj[k];
+    if (typeof v !== 'number' || !isFinite(v)) return;
+    v = clamp(Math.round(v), -99, 999);
+    if (v !== 0) out[key] = v;
+  });
+  return out;
+}
+function cleanCardList(list, run, seenUid) {
+  return arr(list).filter(function (c) { return c && cardDefOf(c.id); }).map(function (c) {
+    var uidv = typeof c.uid === 'string' && c.uid && !seenUid[c.uid] ? c.uid : null;
+    if (!uidv) { run.uidSeq = (run.uidSeq || 0) + 1; uidv = 'u' + run.uidSeq; }
+    seenUid[uidv] = 1;
+    var inst = { uid: uidv, id: c.id, up: !!c.up, costMod: clamp(Math.round(c.costMod || 0), -3, 3) };
+    if (c.temp) inst.temp = true;
+    return inst;
+  });
+}
+
 /* ---------------- persistence ---------------- */
 function lsGet(k) { try { return window.localStorage.getItem(k); } catch (e) { return null; } }
 function lsSet(k, v) { try { window.localStorage.setItem(k, v); return true; } catch (e) { return false; } }
@@ -175,13 +227,23 @@ function defaultMeta() {
 function sanitizeMeta(m) {
   var d = defaultMeta();
   if (!m || typeof m !== 'object' || Array.isArray(m)) return d;
-  m.achievements = (m.achievements && typeof m.achievements === 'object' && !Array.isArray(m.achievements)) ? m.achievements : {};
+  var rawAch = (m.achievements && typeof m.achievements === 'object' && !Array.isArray(m.achievements)) ? m.achievements : {};
+  m.achievements = {};
+  Object.keys(rawAch).forEach(function (id) {
+    if (byId(D().achievements, id) && typeof rawAch[id] === 'string') m.achievements[id] = rawAch[id].slice(0, 40);
+  });
   m.history = arr(m.history).filter(function (h) { return h && typeof h === 'object'; }).slice(0, 60);
   m.stats = (m.stats && typeof m.stats === 'object' && !Array.isArray(m.stats)) ? m.stats : {};
   m.unlocks = (m.unlocks && typeof m.unlocks === 'object') ? m.unlocks : { ascension: 0, chars: [] };
   m.unlocks.ascension = clamp(Math.floor(m.unlocks.ascension || 0), 0, 10);
   m.unlocks.chars = arr(m.unlocks.chars);
   m.settings = Object.assign(d.settings, (m.settings && typeof m.settings === 'object') ? m.settings : {});
+  ['music', 'sfx', 'ambient', 'master'].forEach(function (k) {
+    if (typeof m.settings[k] === 'number' && isFinite(m.settings[k])) m.settings[k] = clamp(m.settings[k], 0, 1);
+  });
+  if (typeof m.settings.speed === 'number' && isFinite(m.settings.speed)) m.settings.speed = clamp(m.settings.speed, 0.25, 3);
+  if (typeof m.settings.uiScale === 'number' && isFinite(m.settings.uiScale)) m.settings.uiScale = clamp(m.settings.uiScale, 0.7, 1.6);
+  if (typeof m.settings.language !== 'string') m.settings.language = 'en';
   return m;
 }
 function init() {
@@ -197,8 +259,29 @@ function snapshot() {
   return { version: SAVE_VERSION, screen: S.screen, run: S.run, battle: S.battle,
            shop: S.shop, event: S.event, reward: S.reward, pending: S.pending };
 }
+function storageStatus() {
+  try {
+    window.localStorage.setItem('__ar_probe', '1');
+    window.localStorage.removeItem('__ar_probe');
+    return { ok: true, exportFallback: true };
+  } catch (e) { return { ok: false, exportFallback: true, reason: 'Local storage unavailable; use Export Save' }; }
+}
+function saveInfo() {
+  var raw = lsGet('astral_requiem_run');
+  if (!raw) return { exists: false, valid: false };
+  try {
+    var data = JSON.parse(raw), run = data && data.run;
+    var valid = !!(run && byId(D().chars, run.charId) && Array.isArray(run.deck) && run.deck.length &&
+      typeof run.hp === 'number' && !run.finished &&
+      (data.version == null || (typeof data.version === 'number' && data.version <= SAVE_VERSION)));
+    return { exists: true, valid: valid, version: data && data.version, screen: data && data.screen,
+      charId: run && run.charId, chapter: run ? (run.chapter || 0) + 1 : null,
+      floor: run && run.floor, seed: run && run.seed, mode: run && run.mode };
+  } catch (e) { return { exists: true, valid: false, reason: 'Corrupted save data' }; }
+}
 function saveRun() {
   if (suppressSave || !S.run || S.run.finished) return false; // never resurrect a finished run
+  if (S.battle && (S.battle.phase === 'enemy' || (S.battle.resolving || 0) > 0)) return false; // M-621: no half-resolved saves
   S.run.elapsed = (S.run.elapsedBase || 0) + Math.floor((Date.now() - (S.run.startedAt || Date.now())) / 1000);
   return lsSet('astral_requiem_run', JSON.stringify(snapshot()));
 }
@@ -208,10 +291,14 @@ function restore(data) {
   var run = data.run;
   if (!run.charId || !byId(D().chars, run.charId) || !Array.isArray(run.deck) ||
       typeof run.hp !== 'number' || !isFinite(run.hp) || run.finished) return false;
-  // Deep-sanitize: a hand-edited or partially corrupted save must never
-  // inject unknown cards/relics/potions or crash the UI (M-623).
-  run.deck = run.deck.filter(function (c) { return c && cardDefOf(c.id); })
-    .map(function (c) { return { uid: c.uid || ('u' + Math.floor(Math.random() * 1e9)), id: c.id, up: !!c.up }; });
+  // Deep-sanitize (M-615..M-625): a hand-edited or partially corrupted save
+  // must never inject unknown cards/relics/enemies, duplicate uids, NaN
+  // numbers or a half-resolved battle, and must never crash the UI.
+  run.uidSeq = clamp(Math.floor(run.uidSeq || 0), 0, 1e9);
+  var seenUid = {};
+  run.deck = cleanCardList(run.deck, run, seenUid).map(function (c) {
+    return { uid: c.uid, id: c.id, up: c.up };
+  });
   if (!run.deck.length) return false;
   run.maxHp = clamp(Math.round(run.maxHp || run.hp || 75), 10, 999);
   run.hp = clamp(Math.round(run.hp), 1, run.maxHp);
@@ -220,49 +307,240 @@ function restore(data) {
   run.floor = clamp(Math.floor(run.floor || 0), 0, 999);
   run.ascension = clamp(Math.floor(run.ascension || 0), 0, 10);
   run.potionSlots = clamp(Math.floor(run.potionSlots || 3), 1, 9);
+  run.mode = ['normal', 'daily', 'custom'].indexOf(run.mode) >= 0 ? run.mode : 'normal';
+  run.difficulty = byId(D().difficulties, run.difficulty) ? run.difficulty : 'standard';
+  run.blessing = byId(D().blessings, run.blessing) ? run.blessing : null;
+  run.finalBossStage = !!run.finalBossStage;
+  run.elapsed = clamp(Math.floor(run.elapsed || 0), 0, 1e7);
   var seenRelic = {};
   run.relics = arr(run.relics).filter(function (id) {
     if (!relicDefOf(id) || seenRelic[id]) return false; seenRelic[id] = 1; return true;
   });
   run.potions = arr(run.potions).filter(function (id) { return !!potionDefOf(id); }).slice(0, run.potionSlots);
-  run.stats = (run.stats && typeof run.stats === 'object') ? run.stats : {};
+  run.stats = (run.stats && typeof run.stats === 'object' && !Array.isArray(run.stats)) ? run.stats : {};
   ['battles','wins','elites','bosses','resonances','cardsPlayed','dealt','taken','healed',
    'goldEarned','goldSpent','potionsUsed','upgrades','removes','events','flawless','maxHit',
-   'shopVisits','rests'].forEach(function (k) {
-    if (typeof run.stats[k] !== 'number' || !isFinite(run.stats[k])) run.stats[k] = 0;
+   'shopVisits','rests','shopSpent'].forEach(function (k) {
+    run.stats[k] = (typeof run.stats[k] === 'number' && isFinite(run.stats[k]))
+      ? clamp(Math.floor(run.stats[k]), 0, 1e9) : 0;
   });
-  run.stats.rooms = (run.stats.rooms && typeof run.stats.rooms === 'object') ? run.stats.rooms : {};
-  run.stats.resonanceTypes = (run.stats.resonanceTypes && typeof run.stats.resonanceTypes === 'object') ? run.stats.resonanceTypes : {};
-  run.objectives = arr(run.objectives).filter(function (o) { return o && o.id; });
+  function cleanCountMap(obj, known) {
+    var out = {};
+    if (!obj || typeof obj !== 'object' || Array.isArray(obj)) return out;
+    Object.keys(obj).forEach(function (k) {
+      if (known && !known(k)) return;
+      if (typeof obj[k] === 'number' && isFinite(obj[k])) out[k] = clamp(Math.floor(obj[k]), 0, 1e9);
+    });
+    return out;
+  }
+  run.stats.rooms = cleanCountMap(run.stats.rooms, null);
+  run.stats.resonanceTypes = cleanCountMap(run.stats.resonanceTypes,
+    function (id) { return !!byId(D().resonances, id); });
+  var objIds = { elites: 1, resonances: 1, relics: 1, flawless: 1, hidden: 1 };
+  run.objectives = arr(run.objectives).filter(function (o) { return o && objIds[o.id]; })
+    .map(function (o) {
+      var base = defaultObjectives().filter(function (x) { return x.id === o.id; })[0];
+      return { id: o.id, label: base.label,
+        progress: clamp(Math.floor(o.progress || 0), 0, base.target),
+        target: base.target, done: !!o.done, reward: base.reward };
+    });
   if (!run.objectives.length) run.objectives = defaultObjectives();
-  run.chronicle = arr(run.chronicle).slice(-160);
+  run.chronicle = arr(run.chronicle).filter(function (c) { return c && typeof c.text === 'string'; })
+    .slice(-160).map(function (c) {
+      return { chapter: clamp(Math.floor(c.chapter || 0), 0, 3),
+        floor: clamp(Math.floor(c.floor || 0), 0, 999), text: c.text.slice(0, 300) };
+    });
   run.eventsSeen = arr(run.eventsSeen).filter(function (id) { return !!byId(D().events, id); });
-  run.bossesSeen = arr(run.bossesSeen);
+  run.bossesSeen = arr(run.bossesSeen).filter(function (id) { return !!byId(D().bosses, id); });
+  run.resonanceHistory = arr(run.resonanceHistory)
+    .filter(function (h) { return h && byId(D().resonances, h.id); }).slice(-60)
+    .map(function (h) {
+      return { id: h.id, combo: arr(h.combo).filter(function (a) { return ATTRS.indexOf(a) >= 0; }).slice(0, 3),
+        chapter: clamp(Math.floor(h.chapter || 0), 0, 3), floor: clamp(Math.floor(h.floor || 0), 0, 999) };
+    });
   run.removeCount = clamp(Math.floor(run.removeCount || 0), 0, 99);
   run.rerollCount = clamp(Math.floor(run.rerollCount || 0), 0, 99);
   run.rng = (typeof run.rng === 'number' && isFinite(run.rng)) ? (run.rng >>> 0) : hashSeed(run.seed);
-  run.uidSeq = clamp(Math.floor(run.uidSeq || 0), 0, 1e9);
-  run.custom = (run.custom && typeof run.custom === 'object') ? run.custom : {};
+  run.custom = sanitizeCustom(run.custom);
+  if (run.nextBattleBuff && typeof run.nextBattleBuff === 'object') {
+    var nb = {};
+    ['block', 'strength', 'energy', 'draw'].forEach(function (k) {
+      if (typeof run.nextBattleBuff[k] === 'number' && isFinite(run.nextBattleBuff[k]))
+        nb[k] = clamp(Math.round(run.nextBattleBuff[k]), 0, 99);
+    });
+    run.nextBattleBuff = Object.keys(nb).length ? nb : null;
+  } else run.nextBattleBuff = null;
+  run.pendingConstellation = arr(run.pendingConstellation)
+    .filter(function (a) { return ATTRS.indexOf(a) >= 0; }).slice(0, 2);
+  if (!run.pendingConstellation.length) run.pendingConstellation = null;
+  run.blessingParams = (run.blessingParams && typeof run.blessingParams === 'object') ? run.blessingParams : null;
   if (!run.map || !Array.isArray(run.map.nodes) || !Array.isArray(run.map.edges) || !run.map.nodes.length) {
     S.run = run; run.map = genMap(run.chapter); // rebuild a lost map instead of crashing
+  } else {
+    var nodeTypes = { battle: 1, elite: 1, boss: 1, shop: 1, camp: 1, event: 1, treasure: 1,
+      forge: 1, alchemy: 1, shrine: 1, observatory: 1, rift: 1, hidden: 1 };
+    var nodeIds = {};
+    run.map.nodes = run.map.nodes.filter(function (n) {
+      if (!n || typeof n.id !== 'string' || nodeIds[n.id] || !nodeTypes[n.type]) return false;
+      nodeIds[n.id] = 1;
+      n.row = clamp(Math.floor(n.row || 0), 0, 12); n.col = clamp(Math.floor(n.col || 0), 0, 9);
+      n.x = clamp(+n.x || 50, 0, 100); n.y = clamp(+n.y || 50, 0, 100);
+      n.visited = !!n.visited; n.available = !!n.available && !n.visited;
+      n.revealed = n.type === 'hidden' ? !!n.revealed : true;
+      return true;
+    });
+    run.map.edges = run.map.edges.filter(function (e) {
+      return Array.isArray(e) && nodeIds[e[0]] && nodeIds[e[1]];
+    });
+    if (!run.map.nodes.length) { S.run = run; run.map = genMap(run.chapter); }
+    if (run.map.current && !nodeIds[run.map.current]) run.map.current = null;
   }
   S.run = run;
-  S.battle = (data.battle && Array.isArray(data.battle.enemies) && Array.isArray(data.battle.hand) &&
-              Array.isArray(data.battle.draw)) ? data.battle : null;
-  S.shop = (data.shop && Array.isArray(data.shop.cards)) ? data.shop : null;
-  S.event = (data.event && byId(D().events, data.event.defId)) ? data.event : null;
-  S.reward = (data.reward && data.reward.claimed) ? data.reward : null;
-  S.pending = (data.pending && data.pending.kind) ? data.pending : null;
+  // Battle: piles/enemies/statuses deep-cleaned; never resume mid-enemy-phase.
+  S.battle = null;
+  if (data.battle && Array.isArray(data.battle.enemies) && Array.isArray(data.battle.hand)) {
+    var bd = data.battle, bSeen = {};
+    var enemies = bd.enemies.filter(function (e) { return e && enemyDefOf(e.defId); }).map(function (e) {
+      var maxHp = clamp(Math.round(e.maxHp || e.hp || 30), 1, 9999);
+      var hp = clamp(Math.round(e.hp || 0), 0, maxHp);
+      return { uid: typeof e.uid === 'string' && e.uid ? e.uid : ('u' + (++run.uidSeq)),
+        defId: e.defId, boss: !!e.boss, tier: ['normal', 'elite', 'boss'].indexOf(e.tier) >= 0 ? e.tier : 'normal',
+        hp: hp, maxHp: maxHp, block: clamp(Math.round(e.block || 0), 0, 999),
+        statuses: cleanStatuses(e.statuses),
+        intent: (e.intent && typeof e.intent === 'object' && typeof e.intent.intent === 'string') ? e.intent : null,
+        phase: clamp(Math.floor(e.phase || 1), 1, 4), phaseTurns: clamp(Math.floor(e.phaseTurns || 0), 0, 999),
+        charge: clamp(Math.round(e.charge || 0), 0, 999), chargeDelay: clamp(Math.floor(e.chargeDelay || 0), 0, 9),
+        dead: hp <= 0, lastMove: null, moveStreak: 0, finalBoss: !!e.finalBoss,
+        guardBonus: clamp(Math.round(e.guardBonus || 0), 0, 99),
+        resistAttr: ATTRS.indexOf(e.resistAttr) >= 0 ? e.resistAttr : null,
+        law: ['guard', 'attack', 'dim'].indexOf(e.law) >= 0 ? e.law : null,
+        finalBuff: clamp(Math.floor(e.finalBuff || 0), 0, 9), enraged: !!e.enraged };
+    });
+    var summonDefs = {};
+    arr(D().summons).forEach(function (sd) { summonDefs[sd.id] = sd; });
+    S.battle = {
+      enemies: enemies,
+      hand: cleanCardList(bd.hand, run, bSeen).slice(0, 10),
+      draw: cleanCardList(bd.draw, run, bSeen),
+      discard: cleanCardList(bd.discard, run, bSeen),
+      exhaust: cleanCardList(bd.exhaust, run, bSeen),
+      energy: clamp(Math.round(bd.energy == null ? 3 : bd.energy), 0, 99),
+      maxEnergy: clamp(Math.round(bd.maxEnergy || 3), 0, 99),
+      block: clamp(Math.round(bd.block || 0), 0, 999),
+      statuses: cleanStatuses(bd.statuses),
+      resource: { resolve: 0, echo: 0, entropy: 0, seed: 0 },
+      constellation: arr(bd.constellation).filter(function (a) { return ATTRS.indexOf(a) >= 0; }).slice(0, 2),
+      resonanceHistory: arr(bd.resonanceHistory).filter(function (h) { return h && byId(D().resonances, h.id); }).slice(-60),
+      turn: clamp(Math.floor(bd.turn || 1), 1, 999),
+      log: arr(bd.log).filter(function (l) { return l && typeof l.text === 'string'; }).slice(-220),
+      seq: clamp(Math.floor(bd.seq || 0), 0, 1e9),
+      phaseStartSeq: clamp(Math.floor(bd.phaseStartSeq || 0), 0, 1e9),
+      statusAge: cleanCountMap(bd.statusAge, null),
+      stats: { dealt: 0, taken: 0, blocked: 0, played: 0, bestHit: 0, resonances: 0, healed: 0 },
+      summons: arr(bd.summons).filter(function (sm) { return sm && summonDefs[sm.id]; }).slice(0, 2)
+        .map(function (sm) {
+          var sd = summonDefs[sm.id];
+          return { id: sd.id, name: sd.name, hp: clamp(Math.round(sm.hp || sd.hp), 1, sd.hp),
+            maxHp: sd.hp, atk: sd.atk || 0, block: sd.block || 0, desc: sd.desc, statuses: cleanStatuses(sm.statuses) };
+        }),
+      powers: arr(bd.powers).filter(function (x) { return typeof x === 'string'; }).slice(0, 40),
+      flags: (bd.flags && typeof bd.flags === 'object' && !Array.isArray(bd.flags)) ? bd.flags : {},
+      fxQueue: [], relicCounters: cleanCountMap(bd.relicCounters,
+        function (id) { return !!relicDefOf(id); }),
+      over: ['win', 'lose'].indexOf(bd.over) >= 0 ? bd.over : null,
+      phase: ['win', 'lose'].indexOf(bd.over) >= 0 ? 'over' : 'player',
+      resolving: 0,
+      nodeType: ['battle', 'elite', 'boss'].indexOf(bd.nodeType) >= 0 ? bd.nodeType : 'battle',
+      rift: !!bd.rift, lastTurnDamage: clamp(Math.round(bd.lastTurnDamage || 0), 0, 9999),
+      shieldKeepNext: clamp(+bd.shieldKeepNext || 0, 0, 1),
+      startedHp: clamp(Math.round(bd.startedHp || run.hp), 0, 999),
+      energyLog: arr(bd.energyLog).filter(function (x) { return x && typeof x.source === 'string'; }).slice(-40)
+    };
+    if (bd.stats && typeof bd.stats === 'object') {
+      Object.keys(S.battle.stats).forEach(function (k) {
+        if (typeof bd.stats[k] === 'number' && isFinite(bd.stats[k]))
+          S.battle.stats[k] = clamp(Math.floor(bd.stats[k]), 0, 1e9);
+      });
+    }
+    if (bd.resource && typeof bd.resource === 'object') {
+      ['resolve', 'echo', 'entropy', 'seed'].forEach(function (k) {
+        S.battle.resource[k] = clamp(Math.round(bd.resource[k] || 0), 0, 9);
+        if (S.battle.resource[k]) S.battle.statuses[k] = S.battle.resource[k];
+      });
+    }
+    S.battle.enemies.forEach(function (e) { if (!e.intent && e.hp > 0) e.intent = chooseIntent(e); });
+    if (!S.battle.enemies.length) S.battle = null;
+  }
+  S.shop = null;
+  if (data.shop && Array.isArray(data.shop.cards)) {
+    var sh = data.shop;
+    S.shop = { kind: sh.kind === 'alchemy' ? 'alchemy' : 'shop',
+      cards: arr(sh.cards).filter(function (id) { return !!cardDefOf(id); }),
+      relics: arr(sh.relics).filter(function (id) { return !!relicDefOf(id); }),
+      potions: arr(sh.potions).filter(function (id) { return !!potionDefOf(id); }),
+      prices: {}, basePrices: {}, sold: {},
+      removePrice: clamp(Math.round(sh.removePrice || 60), 0, 99999),
+      upgradePrice: clamp(Math.round(sh.upgradePrice || 65), 0, 99999),
+      transformPrice: clamp(Math.round(sh.transformPrice || 70), 0, 99999),
+      rerollsLeft: clamp(Math.floor(sh.rerollsLeft == null ? 3 : sh.rerollsLeft), 0, 9),
+      brewed: !!sh.brewed, slotExpanded: !!sh.slotExpanded };
+    ['prices', 'basePrices'].forEach(function (bag) {
+      if (sh[bag] && typeof sh[bag] === 'object') Object.keys(sh[bag]).forEach(function (k) {
+        if (typeof sh[bag][k] === 'number' && isFinite(sh[bag][k]))
+          S.shop[bag][k] = clamp(Math.round(sh[bag][k]), 0, 99999);
+      });
+    });
+    if (sh.sold && typeof sh.sold === 'object') Object.keys(sh.sold).forEach(function (k) {
+      if (sh.sold[k]) S.shop.sold[k] = true;
+    });
+  }
+  S.event = (data.event && byId(D().events, data.event.defId))
+    ? { defId: data.event.defId, hidden: !!data.event.hidden,
+        resolved: !!data.event.resolved,
+        result: typeof data.event.result === 'string' ? data.event.result.slice(0, 500) : null }
+    : null;
+  S.reward = null;
+  if (data.reward && data.reward.claimed && typeof data.reward.claimed === 'object') {
+    var rw = data.reward;
+    S.reward = { nodeType: ['battle', 'elite', 'boss'].indexOf(rw.nodeType) >= 0 ? rw.nodeType : 'battle',
+      gold: clamp(Math.round(rw.gold || 0), 0, 99999),
+      cards: arr(rw.cards).filter(function (id) { return !!cardDefOf(id); }),
+      relicChoices: arr(rw.relicChoices).filter(function (id) { return !!relicDefOf(id); }),
+      potion: potionDefOf(rw.potion) ? rw.potion : null, rift: !!rw.rift,
+      relicFallbackGold: clamp(Math.round(rw.relicFallbackGold || 0), 0, 99999),
+      claimed: { gold: !!rw.claimed.gold, card: !!rw.claimed.card,
+        relic: !!rw.claimed.relic, potion: !!rw.claimed.potion },
+      chapter: clamp(Math.floor(rw.chapter || 0), 0, 3) };
+  }
+  S.pending = null;
+  if (data.pending && ['camp', 'treasure', 'forge', 'shrine', 'observatory'].indexOf(data.pending.kind) >= 0) {
+    S.pending = { kind: data.pending.kind, used: !!data.pending.used,
+      opened: !!data.pending.opened, declined: !!data.pending.declined,
+      tier: ['normal', 'fine', 'legend'].indexOf(data.pending.tier) >= 0 ? data.pending.tier : 'normal',
+      copies: clamp(Math.floor(data.pending.copies || 1), 0, 9),
+      actionsLeft: clamp(Math.floor(data.pending.actionsLeft == null
+        ? (data.pending.used ? 0 : 1) : data.pending.actionsLeft), 0, 3),
+      result: (data.pending.result && typeof data.pending.result === 'object') ? data.pending.result : null };
+  }
   var screens = ['map','battle','shop','event','camp','treasure','forge','shrine','observatory','reward'];
   S.screen = screens.indexOf(data.screen) >= 0 ? data.screen : 'map';
   if (S.screen === 'battle' && !S.battle) S.screen = 'map';
   if (S.screen === 'shop' && !S.shop) S.screen = 'map';
   if (S.screen === 'event' && !S.event) S.screen = 'map';
   if (S.screen === 'reward' && !S.reward) S.screen = 'map';
+  if (['camp', 'treasure', 'forge', 'shrine', 'observatory'].indexOf(S.screen) >= 0 &&
+      (!S.pending || S.pending.kind !== S.screen)) S.screen = 'map';
   // Save compat (M-333): older saves may lack relicStats / relicGain.
   if (!S.run.relicStats || typeof S.run.relicStats !== 'object' || Array.isArray(S.run.relicStats)) S.run.relicStats = {};
+  Object.keys(S.run.relicStats).forEach(function (id) {
+    if (!relicDefOf(id) || typeof S.run.relicStats[id] !== 'number' || !isFinite(S.run.relicStats[id]))
+      delete S.run.relicStats[id];
+    else S.run.relicStats[id] = clamp(Math.floor(S.run.relicStats[id]), 0, 1e9);
+  });
   if (!S.run.relicGain || typeof S.run.relicGain !== 'object' || Array.isArray(S.run.relicGain)) S.run.relicGain = {};
-  Object.keys(S.run.relicGain).forEach(function (id) { relicGainOf(id); });
+  Object.keys(S.run.relicGain).forEach(function (id) {
+    if (!relicDefOf(id)) delete S.run.relicGain[id]; else relicGainOf(id);
+  });
   arr(S.run.relics).forEach(function (id) { relicGainOf(id); });
   S.run.startedAt = Date.now(); S.run.elapsedBase = S.run.elapsed || 0;
   updateGrowth(false);
@@ -358,12 +636,36 @@ function applyBlessing(id) {
   chronicle('Starting blessing: ' + (b.cn || b.name || id));
 }
 
+function dailyInfo(date) {
+  var d = date || new Date(), chars = arr(D().chars);
+  var idx = chars.length
+    ? (d.getFullYear() * 372 + d.getMonth() * 31 + d.getDate()) % chars.length : 0;
+  var seed = dailySeed(d);
+  var byDate = (S.meta.stats && S.meta.stats.dailyBestByDate) || {};
+  return { seed: seed, charId: chars[idx] && chars[idx].id, difficulty: 'standard',
+    ascension: 0, localOnly: true,
+    rules: 'Fixed class and seed for the local date; Standard difficulty; local best score only, no online leaderboard.',
+    best: Math.max((S.meta.stats && S.meta.stats.dailyBest) || 0, byDate[seed] || 0),
+    bestForDate: byDate[seed] || 0 };
+}
 function newRun(opts) {
   opts = opts || {};
   var chars = arr(D().chars);
-  var c = byId(chars, opts.charId) || chars[0] || { id: 'dawn', hp: 80 };
-  var custom = opts.custom || {};
-  var seed = opts.seed != null ? opts.seed : (opts.mode === 'daily' ? dailySeed() : Math.floor(Math.random() * 1e9));
+  var mode = opts.mode || (opts.custom ? 'custom' : 'normal');
+  var custom = sanitizeCustom(opts.custom || {});
+  var daily = mode === 'daily' ? dailyInfo() : null;
+  var c = byId(chars, daily ? daily.charId : opts.charId) || chars[0] || { id: 'dawn', hp: 80 };
+  var seed = daily ? daily.seed
+    : (opts.seed != null && opts.seed !== '' ? opts.seed : Math.floor(Math.random() * 1e9));
+  // Ascension unlock gate (M-536): standard/daily runs may only use unlocked
+  // levels; custom runs (separate scores) may preview any level.
+  var wantAsc = opts.ascension != null ? opts.ascension
+    : (custom.ascension != null ? custom.ascension : 0);
+  wantAsc = clamp(Math.floor(wantAsc || 0), 0, 10);
+  if (mode !== 'custom') {
+    var unlocked = clamp(Math.floor((S.meta.unlocks && S.meta.unlocks.ascension) || 0), 0, 10);
+    wantAsc = Math.min(wantAsc, unlocked);
+  }
   S.battle = null; S.shop = null; S.event = null; S.reward = null; S.pending = null;
   S.run = {
     seed: seed, rng: hashSeed(seed), uidSeq: 0,
@@ -371,9 +673,9 @@ function newRun(opts) {
     gold: custom.startGold != null ? custom.startGold : 99,
     deck: [], relics: [], potions: [], potionSlots: custom.potionSlots || 3,
     chapter: 0, map: null, floor: 0,
-    ascension: opts.ascension || 0, difficulty: opts.difficulty == null ? 'standard' : opts.difficulty,
+    ascension: wantAsc, difficulty: daily ? 'standard' : (opts.difficulty == null ? 'standard' : opts.difficulty),
     blessing: opts.blessingId || null, blessingParams: null,
-    mode: opts.mode || (opts.custom ? 'custom' : 'normal'), custom: custom,
+    mode: mode, custom: custom, resonanceHistory: [],
     stats: { battles: 0, wins: 0, elites: 0, bosses: 0, resonances: 0, cardsPlayed: 0, dealt: 0, taken: 0,
              healed: 0, goldEarned: 0, goldSpent: 0, potionsUsed: 0, upgrades: 0, removes: 0, events: 0,
              rooms: {}, resonanceTypes: {}, flawless: 0, maxHit: 0, shopVisits: 0, rests: 0 },
@@ -410,9 +712,33 @@ function dailySeed(date) {
 }
 function customRun(opts) {
   opts = opts || {};
-  return newRun({ charId: opts.charId, difficulty: opts.difficulty, ascension: opts.ascension || 0,
+  return newRun({ charId: opts.charId, difficulty: opts.difficulty,
+                  ascension: opts.ascension != null ? opts.ascension
+                    : (opts.custom && opts.custom.ascension),
                   seed: opts.seed, mode: 'custom', blessingId: opts.blessingId,
                   custom: opts.custom || opts });
+}
+
+/* Game state machine (M-605..M-610). S.screen stays the UI-facing screen id;
+   stateName() exposes the spec enum, battle.phase guards input (M-611..614). */
+var STATES = ['TITLE', 'CHARACTER_SELECT', 'DIFFICULTY_SELECT', 'STARTING_BLESSING', 'MAP',
+  'COMBAT_START', 'PLAYER_TURN', 'PLAYER_TARGETING', 'RESOLVING_ACTION', 'ENEMY_TURN',
+  'COMBAT_VICTORY', 'REWARD', 'SHOP', 'EVENT', 'CAMPFIRE', 'TREASURE',
+  'BLACKSMITH', 'ALCHEMIST', 'SHRINE', 'OBSERVATORY', 'RIFT',
+  'ACT_COMPLETE', 'GAME_OVER', 'RUN_VICTORY'];
+function stateName() {
+  if (S.battle && S.screen === 'battle') {
+    if (S.battle.over === 'win') return 'COMBAT_VICTORY';
+    if (S.battle.over === 'lose') return 'GAME_OVER';
+    if ((S.battle.resolving || 0) > 0) return 'RESOLVING_ACTION';
+    if (S.battle.phase === 'enemy') return 'ENEMY_TURN';
+    return 'PLAYER_TURN';
+  }
+  return { title: 'TITLE', char: 'CHARACTER_SELECT', map: 'MAP', reward: 'REWARD',
+    shop: S.shop && S.shop.kind === 'alchemy' ? 'ALCHEMIST' : 'SHOP',
+    event: 'EVENT', camp: 'CAMPFIRE', treasure: 'TREASURE', forge: 'BLACKSMITH',
+    shrine: 'SHRINE', observatory: 'OBSERVATORY',
+    victory: 'RUN_VICTORY', gameover: 'GAME_OVER' }[S.screen] || 'TITLE';
 }
 
 /* ---------------- map (§17: branching, guaranteed services, boss reachable) ---------------- */
@@ -572,7 +898,7 @@ function enterNode(nodeId) {
   } else if (type === 'event' || type === 'hidden') {
     S.event = pickEvent(type === 'hidden'); S.screen = 'event';
     if (type === 'hidden') bumpObjective('hidden');
-  } else if (type === 'camp') { S.pending = { kind: 'camp', used: false }; S.screen = 'camp'; }
+  } else if (type === 'camp') { var campActions = 1 + (S.run.relics.indexOf('campfire_ember') >= 0 ? 1 : 0); S.pending = { kind: 'camp', used: false, actionsLeft: campActions }; S.screen = 'camp'; }
   else if (type === 'treasure') { S.pending = { kind: 'treasure', opened: false, tier: weightedPick(['normal', 'fine', 'legend'], function (t) { return t === 'normal' ? 6 : t === 'fine' ? 3 : 1; }) }; S.screen = 'treasure'; }
   else if (type === 'forge') { S.pending = { kind: 'forge', used: false, copies: 1 }; S.screen = 'forge'; }
   else if (type === 'shrine') { S.pending = { kind: 'shrine', used: false }; S.screen = 'shrine'; }
@@ -582,6 +908,7 @@ function enterNode(nodeId) {
   return { ok: true, type: type, node: node };
 }
 function leaveRoom() {
+  if (S.screen === 'map' || S.screen === 'title') return { ok: false, reason: 'Not in a room' };
   if (S.battle && !S.battle.over) return { ok: false, reason: 'Cannot leave during combat' };
   if (S.reward) return { ok: false, reason: 'Claim or skip the reward first' };
   S.shop = null; S.event = null; S.pending = null; S.reward = null; S.battle = null;
@@ -902,6 +1229,16 @@ function dealDamage(source, target, base, opts) {
     log('boss', holderName(target) + ' resists ' + opts.attr + ' (damage halved)');
   }
   v = Math.max(0, Math.floor(v));
+  // Broken Seraph flying stance (M-411): first regular attack hit each
+  // player turn deals 3 less (after modifiers, before Block).
+  if (type === 'attack' && opts.regular !== false && source === 'player' &&
+      target !== 'player' && target.defId === 'broken_seraph' && v > 0 &&
+      !b.flags.seraphGuardUsed) {
+    b.flags.seraphGuardUsed = true;
+    v = Math.max(0, v - 2);
+    log('enemy', 'Flying stance: the first attack hit deals 2 less damage');
+    fxq('status', target.uid, 2, 'Flying -2', '#f0e4cc');
+  }
   var blocked = 0, hpDmg = v;
   if (type !== 'pierce') {
     var curBlock = target === 'player' ? b.block : (target.block || 0);
@@ -934,6 +1271,13 @@ function dealDamage(source, target, base, opts) {
       sfx(/crystal|gem|prism|shard|glass/i.test(matKey) ? 'crystalHit'
         : /golem|stone|statue|armor|knight|sentinel|colossus|titan|construct/i.test(matKey) ? 'stoneHit' : 'hit'); }
     log('damage', holderName(target) + ' took ' + hpDmg + ' damage' + (blocked ? ' (Block absorbed ' + blocked + ')' : ''));
+    // Frostbound Guard (M-396): shattering its Block sprays ice shards.
+    if (source === 'player' && target.defId === 'frostbound_guard' && blocked > 0 &&
+        target.block <= 0 && hpDmg > 0 && target.hp > 0 && !b.flags.frostShatterUsed && !b.over) {
+      b.flags.frostShatterUsed = true;
+      log('enemy', 'Ice shards spray from the shattered shield: 1 Frail');
+      applyStatus('player', 'frail', 1);
+    }
     if (target.hp > 0) checkEnemyPhase(target);
   }
   // thorns reflect direct attacks
@@ -991,7 +1335,7 @@ function checkEnemyPhase(e) {
     fxq('phase', e.uid, want, phaseName, '#a16deb'); sfx('bossPhase');
     // Authored phase effects only (no generic strength/block on top of the
     // stronger phase move table).
-    if (e.defId === 'cathedral_colossus') { applyStatus(e, 'vulnerable', 2); log('enemy', 'Its armor breaks: the stellar core is exposed (2 Vulnerable)'); }
+    if (e.defId === 'cathedral_colossus' || e.defId === 'starforged_titan') { applyStatus(e, 'vulnerable', 2); log('enemy', 'Its armor breaks: the stellar core is exposed (2 Vulnerable)'); }
     if (e.defId === 'crownless_king') { e.block = 0; log('boss', 'The crown shatters: its Block is gone, its attacks grow fiercer'); }
     e.intent = chooseIntent(e);
   }
@@ -1130,7 +1474,7 @@ return;
 }
 if (p.block) addRelicGain(id, 'block', gainBlock('player', p.block, { raw: true}));
 if (p.draw) addRelicGain(id, 'draw', drawCards(p.draw));
-if (p.energy) { b.energy += p.energy; addRelicGain(id, 'energy', p.energy); fxq('energy', 'player', p.energy, '+' + p.energy + ' Energy', '#f4ce83');}
+if (p.energy) { b.energy += p.energy; b.energyLog.push({ source: def.name || id, amount: p.energy, turn: b.turn }); addRelicGain(id, 'energy', p.energy); fxq('energy', 'player', p.energy, '+' + p.energy + ' Energy', '#f4ce83');}
 if (p.heal) addRelicGain(id, 'heal', healPlayer(p.heal, 'Relic'));
 if (p.gold) addRelicGain(id, 'gold', gainGold(p.gold));
 if (p.strength) recordStatusGain(id, 'player', 'strength', p.strength);
@@ -1225,6 +1569,9 @@ var combo = b.constellation.slice();
 b.constellation = [];
 var res = resonanceFor(combo);
 b.resonanceHistory.push({ id: res.id, combo: combo, turn: b.turn});
+r.resonanceHistory = arr(r.resonanceHistory);
+r.resonanceHistory.push({ id: res.id, combo: combo.slice(), chapter: r.chapter, floor: r.floor, turn: b.turn });
+if (r.resonanceHistory.length > 60) r.resonanceHistory.splice(0, r.resonanceHistory.length - 60);
 b.stats.resonances++; r.stats.resonances++;
 r.stats.resonanceTypes[res.id] = (r.stats.resonanceTypes[res.id] || 0) + 1;
 metaStat('resonances'); metaSet('resonanceTypes', res.id);
@@ -1245,7 +1592,7 @@ case 'solar_trinity': all.forEach(function (e) { dealDamage('player', e, 14, { t
 case 'lunar_trinity': gainBlock('player', 16, { raw: true}); break;
 case 'void_trinity': all.forEach(function (e) { applyStatus(e, 'corrosion', 4);}); break;
 case 'verdant_trinity': healPlayer(6, 'Resonance'); break;
-case 'astral_trinity': drawCards(2); b.energy += 1; break;
+case 'astral_trinity': drawCards(2); b.energy += 1; b.energyLog.push({ source: 'Astral Trinity', amount: 1, turn: b.turn }); break;
 case 'eclipse': all.forEach(function (e) { dealDamage('player', e, 18, { type: 'direct', attr: 'solar', color: '#a16deb'});}); break;
 case 'dawn_resonance': gainBlock('player', 12, { raw: true}); drawCards(1); break;
 case 'dusk': {
@@ -1361,14 +1708,16 @@ enemies.push(twin2);
 var np = chapterPool('normal');
 var count = r.chapter === 0? weightedPick([1, 2, 3], function (n) { return n === 1? 5: n === 2? 4: 1;})
 : weightedPick([1, 2, 3], function (n) { return n === 1? 3: n === 2? 5: 2;});
-if (r.stats.battles === 0) count = Math.min(count, 2); // gentle first fight (§41)
+if (r.stats.battles < 2) count = Math.min(count, 2); // gentle first two fights (§41/M-644)
 for (var i = 0; i < count; i++) enemies.push(makeEnemy(pick(np), 'normal', false));
 }
 if (opts.rift) enemies.forEach(function (e) { e.hp = e.maxHp = Math.round(e.maxHp * 1.2); applyStatusLater(e, 'strength', 1);});
 var deck = shuffle(r.deck.map(function (inst) { return { uid: inst.uid, id: inst.id, up: inst.up, costMod: 0};}));
 S.battle = {
 enemies: enemies, hand: [], draw: deck, discard: [], exhaust: [],
-energy: 3, maxEnergy: 3 + ((r.custom && r.custom.energyBonus) || 0),
+energy: 3 + ((r.custom && r.custom.energyBonus) || 0),
+maxEnergy: 3 + ((r.custom && r.custom.energyBonus) || 0),
+phase: 'player', resolving: 0, energyLog: [],
 block: 0, statuses: {}, resource: { resolve: 0, echo: 0, entropy: 0, seed: 0},
 constellation: [], resonanceHistory: [], turn: 1, log: [], seq: 0, phaseStartSeq: 0, statusAge: {},
 stats: { dealt: 0, taken: 0, blocked: 0, played: 0, bestHit: 0, resonances: 0, healed: 0},
@@ -1382,12 +1731,12 @@ if (r.nextBattleBuff) {
 var nb = r.nextBattleBuff; r.nextBattleBuff = null;
 if (nb.block) gainBlock('player', nb.block, { raw: true});
 if (nb.strength) applyStatus('player', 'strength', nb.strength);
-if (nb.energy) b.energy += nb.energy;
+if (nb.energy) { b.energy += nb.energy; b.energyLog.push({ source: 'Next-battle blessing', amount: nb.energy, turn: 1 }); }
 if (nb.draw) b.flags.extraDrawFirst = nb.draw;
 }
 if (r.blessingParams) {
 if (r.blessingParams.battleBlock) gainBlock('player', r.blessingParams.battleBlock, { raw: true});
-if (r.blessingParams.battleEnergy) b.energy += r.blessingParams.battleEnergy;
+if (r.blessingParams.battleEnergy) { b.energy += r.blessingParams.battleEnergy; b.energyLog.push({ source: 'Starting blessing', amount: r.blessingParams.battleEnergy, turn: 1 }); }
 }
 if (charCls() === 'verdant') { applyStatus('player', 'regen', 1); log('passive', 'Verdant Star passive: gain 1 stack of Regeneration at the start of combat');}
 arr(r.relics).forEach(function (id) { var d = relicDefOf(id);
@@ -1439,8 +1788,18 @@ if (e.charge > 0) {
 return { intent: 'attack', name: 'Charged Strike', dmg: e.charge, hits: 1, charged: true};
 }
 var pool = moves.filter(function (m) { return!(e.moveStreak >= 2 && m === e.lastMove);});
+if (e.defId === 'clockwork_oracle') {
+  var fresh = pool.filter(function (m) { return m !== e.lastMove; });
+  if (fresh.length) pool = fresh; // dials shift: never the same pattern twice
+}
 if (!pool.length) pool = moves;
-var move = weightedPick(pool, function (m) { return m.weight || 1;});
+var move = weightedPick(pool, function (m) {
+  var w = m.weight || 1;
+  // Ascension 9 (M-534): boss patterns turn aggressive, not just harder hits.
+  if (e.boss && (S.run.ascension || 0) >= 9 &&
+      ['attack', 'multi', 'charge'].indexOf(m.intent) >= 0) w *= 1.5;
+  return w;
+});
 // M-430: Final Requiem phase 2+ — meteor falls on a fixed cadence
 // (every 3rd intent choice in phase), telegraphed by the intent itself.
 if (e.finalBoss && (e.phase || 1) >= 2) {
@@ -1502,7 +1861,12 @@ var dmg = intentDamage(e, markLeft);
 var hitsPlayer = e.intent && (e.intent.intent === 'attack' || e.intent.intent === 'multi' || (e.intent.intent === 'debuff' && e.intent.dmg)) &&
   !((e.statuses.stasis || 0) > 0 && !e.boss);
 if (hitsPlayer) markLeft = false;
-return { uid: e.uid, name: holderName(e), intent: e.intent, damage: dmg,
+var willSkip = !!((e.statuses.stasis || 0) > 0 && !e.boss);
+var willSilence = !!((e.statuses.silence || 0) > 0 && e.intent &&
+  ['buff', 'summon', 'curse', 'heal'].indexOf(e.intent.intent) >= 0);
+return { uid: e.uid, name: holderName(e), intent: e.intent, damage: willSilence ? 0 : dmg,
+willSkip: willSkip, willSilence: willSilence,
+effectiveIntent: willSkip ? 'stasis' : willSilence ? 'silenced' : (e.intent && e.intent.intent),
 // Summon interception is the one genuinely uncertain part: flag it, never
 // present the total as exact while summons may absorb hits (M-191).
 unknown:!e.intent || e.intent.intent === 'unknown' || (hitsPlayer && b.summons.length > 0),
@@ -1522,6 +1886,25 @@ uncertain: per.some(function (x) { return x.unknown; })};
 
 /* ---------------- cards ---------------- */
 function cardDef(inst) { return inst? cardDefOf(inst.id): null;}
+function effectiveKw(inst) {
+  var def = cardDef(inst); if (!def) return [];
+  var kw = (inst.up && def.up && Array.isArray(def.up.kw)) ? def.up.kw.slice() : arr(def.kw).slice();
+  if (inst.temp && kw.indexOf('exhaust') < 0) kw.push('exhaust');
+  if (inst.temp && kw.indexOf('temporary') < 0) kw.push('temporary');
+  return kw;
+}
+function isPollutedCard(def) {
+  return !!def && (def.type === 'curse' || def.type === 'status' || def.rarity === 'corrupted');
+}
+function copyCandidates(excludeUid) {
+  var b = S.battle; if (!b) return [];
+  return b.hand.filter(function (c) {
+    var d = cardDefOf(c.id);
+    return c.uid !== excludeUid && !c.temp && d &&
+      (d.type === 'attack' || d.type === 'skill') &&
+      arr(d.kw).indexOf('unplayable') < 0;
+  });
+}
 function cardFx(inst) {
 var def = cardDef(inst); if (!def) return [];
 if (inst.up && def.up && arr(def.up.fx).length) return def.up.fx;
@@ -1539,8 +1922,10 @@ return Math.max(0, cost);
 function canPlay(inst) {
 var b = S.battle, def = cardDef(inst);
 if (!b || b.over) return { ok: false, reason: 'Combat has ended'};
+if (b.phase === 'enemy') return { ok: false, reason: 'Enemy turn'};
+if ((b.resolving || 0) > 0) return { ok: false, reason: 'Resolving previous action'};
 if (!def) return { ok: false, reason: 'Unknown card'};
-if ((def.kw || []).indexOf('unplayable') >= 0 || def.type === 'curse' || def.type === 'status') return { ok: false, reason: 'This card cannot be played'};
+if (effectiveKw(inst).indexOf('unplayable') >= 0 || def.type === 'curse' || def.type === 'status') return { ok: false, reason: 'This card cannot be played'};
 if ((def.type === 'power' || def.type === 'ritual') && (b.statuses.silence || 0) > 0) return { ok: false, reason: 'Silenced: cannot use Power/Ritual cards'};
 if (cardCost(inst) > b.energy) return { ok: false, reason: 'Not enough Energy'};
 var resCost = {};
@@ -1598,6 +1983,8 @@ function playCard(handIdx, targetUid, wildAttr, opts) {
 opts = opts || {};
 var b = S.battle, r = S.run;
 if (!b || b.over) return { ok: false, reason: 'Combat has ended'};
+if (b.phase === 'enemy' || (b.resolving || 0) > 0)
+  return { ok: false, reason: b.phase === 'enemy' ? 'Enemy turn' : 'Resolving previous action'};
 var inst = b.hand[handIdx];
 if (!inst) return { ok: false, reason: 'Card not in hand'};
 var def = cardDef(inst);
@@ -1613,6 +2000,15 @@ if (cardFx(inst).some(function (f) { return f.k === 'summon'; }) && b.summons.le
 return { ok: false, reason: 'choose_summon_replace', needSummonReplace: true,
 summons: b.summons.map(function (sm, i) { return { index: i, id: sm.id, name: sm.name, hp: sm.hp, maxHp: sm.maxHp }; }) };
 }
+// Copy: the player chooses the hand card to copy (M-329/M-330).
+if (cardFx(inst).some(function (f) { return f.k === 'copy'; })) {
+var copyCands = copyCandidates(inst.uid);
+if (copyCands.length && !copyCands.some(function (c) { return c.uid === opts.copyUid; })) {
+return { ok: false, reason: 'choose_copy', needCopy: true,
+candidates: copyCands.map(function (c) { var d = cardDefOf(c.id);
+  return { uid: c.uid, id: c.id, name: d && d.name, up: !!c.up, cost: cardCost(c) }; }) };
+}
+}
 // Retrieve: the player chooses the discard card (card text says "chosen").
 if (cardFx(inst).some(function (f) { return f.k === 'retrieve'; }) && b.discard.length &&
     !b.discard.some(function (c) { return c.uid === opts.retrieveUid; })) {
@@ -1625,6 +2021,9 @@ targetUid = aliveEnemies()[0].uid;
 }
 var cost = cardCost(inst);
 b.energy -= cost;
+b.flags.energySpentThisTurn = (b.flags.energySpentThisTurn || 0) + cost;
+b.energyLog.push({ source: def.name, amount: -cost, turn: b.turn });
+if (b.energyLog.length > 60) b.energyLog.splice(0, b.energyLog.length - 60);
 if (b.flags.costDiscountNext) b.flags.costDiscountNext = 0;
 b.hand.splice(handIdx, 1);
 b.stats.played++; r.stats.cardsPlayed++;
@@ -1650,11 +2049,13 @@ cuPlay.played++;
 b.flags.currentCardId = def.id;
 var ctx = { def: def, inst: inst, targetUid: targetUid, cost: cost, isDefense: isDefense, opts: opts};
 if (opts.retainUid) { b.flags.retainUids = b.flags.retainUids || []; b.flags.retainUids.push(opts.retainUid); }
-cardFx(inst).forEach(function (f) { if (!b.over) applyFx(f, ctx);});
+b.resolving = (b.resolving || 0) + 1;
+try { cardFx(inst).forEach(function (f) { if (!b.over) applyFx(f, ctx);}); }
+finally { b.resolving--; }
 b.flags.currentCardId = null;
 if ((def.type === 'power' || def.type === 'ritual') &&!cardFx(inst).some(function (f) { return f.k === 'power';})) addPower(def.id);
 // destination pile
-var kw = def.kw || [];
+var kw = effectiveKw(inst);
 if (def.type === 'power' || def.type === 'ritual') { /* leaves the combat cycle */}
 else if (kw.indexOf('exhaust') >= 0) { b.exhaust.push(inst); onExhaust();}
 else b.discard.push(inst);
@@ -1682,9 +2083,9 @@ fxq('power', 'player', 1, 'Power', '#b093e2'); sfx('power');
 }
 function summonSpirit(id, replaceIdx) {
 var b = S.battle;
-var defs = { forest: { id: 'forest', name: 'Forest Starspirit', hp: 12, atk: 5, desc: 'Deals 5 damage to the lowest-HP enemy at end of turn' },
-guardian: { id: 'guardian', name: 'Guardian Starspirit', hp: 18, block: 5, desc: 'Grants 5 Block at end of turn; may intercept enemy attacks' }};
-var d = defs[id] || defs.forest;
+var defs = {};
+arr(D().summons).forEach(function (sd) { defs[sd.id] = sd; });
+var d = defs[id] || defs.forest || { id: 'forest', name: 'Forest Starspirit', hp: 12, atk: 5, desc: '' };
 if (b.summons.length >= 2) {
 var idx = (replaceIdx >= 0 && replaceIdx < b.summons.length)? replaceIdx: 0;
 var old = b.summons.splice(idx, 1)[0];
@@ -1731,14 +2132,14 @@ case 'spendResourceDmg': {
 var have = b.resource[f.r] || 0;
 var spend = f.all? have: Math.min(have, f.cap || have);
 gainResource(f.r, -spend);
-var amount = Math.max(f.min || 0, spend * (f.per || 1)) + bonus;
+var amount = (f.base || 0) + Math.max(f.min || 0, spend * (f.per || 1)) + bonus;
 if (def.target === 'all') aliveEnemies().slice().forEach(function (e) { dealDamage('player', e, amount, { type: 'attack', regular: def.type === 'attack', fromAttackCard: def.type === 'attack', attr: def.attr });});
 else hitAll(amount, 1);
 break;
 }
 case 'lastDamage': hitAll(Math.min(b.lastTurnDamage || 0, f.n || 18) + bonus, 1); break;
 case 'draw': drawCards(f.n || 1); break;
-case 'energy': b.energy += f.n || 1; fxq('energy', 'player', f.n || 1, '+' + (f.n || 1) + ' Energy', '#f4ce83'); sfx('energy'); break;
+case 'energy': b.energy += f.n || 1; b.energyLog.push({ source: def.name || 'Energy effect', amount: f.n || 1, turn: b.turn }); fxq('energy', 'player', f.n || 1, '+' + (f.n || 1) + ' Energy', '#f4ce83'); sfx('energy'); break;
 case 'heal': healPlayer(f.n || 0); break;
 case 'loseHp': loseHp(f.n || 0, true); break;
 case 'gold': gainGold(f.n || 0); break;
@@ -1799,6 +2200,17 @@ if (ad && ad.type === 'curse') triggerRelics('curseGained', {});
 log('card', 'Added to deck');
 break;
 }
+case 'copy': {
+var src = copyCandidates(ctx.inst && ctx.inst.uid)
+  .filter(function (c) { return c.uid === (ctx.opts && ctx.opts.copyUid); })[0];
+if (src && b.hand.length < 10) {
+  var copy = { uid: uid(), id: src.id, up: !!src.up, costMod: src.costMod || 0, temp: true };
+  b.hand.push(copy);
+  log('card', 'Created a temporary copy of ' + ((cardDefOf(src.id) || {}).name || src.id));
+  fxq('card', 'player', 1, 'Temporary copy', '#f4ce83');
+} else if (!src) log('card', 'No copyable card in hand');
+break;
+}
 case 'power': addPower(f.id || def.id); break;
 case 'retainHand': b.flags.retainAll = true; log('card', 'Retain your entire hand this turn'); break;
 case 'killHeal': {
@@ -1813,6 +2225,8 @@ default: log('card', 'Unknown effect ' + f.k);
 function usePotion(idx, targetUid, wildAttr) {
 var r = S.run, b = S.battle;
 if (!r) return { ok: false, reason: 'Cannot use potions right now'};
+if (b && !b.over && (b.phase === 'enemy' || (b.resolving || 0) > 0))
+  return { ok: false, reason: b.phase === 'enemy' ? 'Enemy turn' : 'Resolving previous action'};
 var id = r.potions[idx];
 var def = potionDefOf(id);
 if (!def) return { ok: false, reason: 'Potion does not exist'};
@@ -1915,8 +2329,8 @@ function toggleRetainChoice(uid) {
     b.flags.retainChoices.splice(at, 1);
     return { ok: true, chosen: false, budget: info.budget, used: b.flags.retainChoices.length };
   }
-  var def = cardDef(inst), kw = (def && def.kw) || [];
-  if (kw.indexOf('ethereal') >= 0)
+  var def = cardDef(inst), kw = effectiveKw(inst);
+  if (kw.indexOf('ethereal') >= 0 || inst.temp)
     return { ok: false, reason: 'Ethereal cards exhaust at end of turn and cannot be retained' };
   if (b.flags.retainAll || kw.indexOf('retain') >= 0 ||
       arr(b.flags.retainUids).indexOf(uid) >= 0)
@@ -1937,7 +2351,8 @@ function setRetainChoices(uids) {
     if (seen[uid]) continue;
     var inst = b.hand.filter(function (c) { return c.uid === uid; })[0];
     if (!inst) return { ok: false, reason: 'Card not in hand' };
-    var def = cardDef(inst), kw = (def && def.kw) || [];
+    var def = cardDef(inst), kw = effectiveKw(inst);
+    if (inst.temp) continue; // temporary copies can never be retained
     if (b.flags.retainAll || kw.indexOf('retain') >= 0 ||
         arr(b.flags.retainUids).indexOf(uid) >= 0) continue; // free keeps skip the budget
     seen[uid] = true; next.push(uid);
@@ -1950,8 +2365,10 @@ function setRetainChoices(uids) {
 function endTurn() {
 var b = S.battle, r = S.run;
 if (!b || b.over) return { ok: false, reason: 'Combat has ended'};
+if (b.phase === 'enemy' || (b.resolving || 0) > 0)
+  return { ok: false, reason: b.phase === 'enemy' ? 'Enemy turn already in progress' : 'Resolving previous action'};
 b.seq++; b.phaseStartSeq = b.seq;
-b.flags.pollutedAtEndTurn = b.hand.filter(function (c) { var d = cardDefOf(c.id); return d && (d.type === 'curse' || d.type === 'status'); }).length;
+b.flags.pollutedAtEndTurn = b.hand.filter(function (c) { return isPollutedCard(cardDefOf(c.id)); }).length;
 log('turn', '—— End of Turn ' + b.turn + ' ——');
 endOfTurnStatuses('player');
 if (checkBattleEnd()) return { ok: true};
@@ -1961,8 +2378,8 @@ var retainUids = b.flags.retainUids || [];
 var retainChoices = retainInfo().chosen; // pruned to cards still in hand
 var kept = [], rest = [];
 b.hand.forEach(function (inst, handIdx) {
-var def = cardDef(inst), kw = (def && def.kw) || [];
-if (kw.indexOf('ethereal') < 0 &&
+var def = cardDef(inst), kw = effectiveKw(inst);
+if (!inst.temp && kw.indexOf('ethereal') < 0 &&
     (b.flags.retainAll || kw.indexOf('retain') >= 0 || retainUids.indexOf(inst.uid) >= 0)) kept.push(inst);
 else rest.push({ inst: inst, handIdx: handIdx });
 });
@@ -1978,8 +2395,8 @@ return false;
 });
 designated.forEach(function (x) {
 if (!x) return;
-var dkw = (cardDef(x.inst) && cardDef(x.inst).kw) || [];
-if (dkw.indexOf('ethereal') >= 0) rest.push(x);
+var dkw = effectiveKw(x.inst);
+if (dkw.indexOf('ethereal') >= 0 || x.inst.temp) rest.push(x);
 else if (retainBudget > 0) { retainBudget--; kept.push(x.inst); }
 else rest.push(x);
 });
@@ -1988,8 +2405,8 @@ rest.sort(function (x, y) {
 return (cardCost(y.inst) - cardCost(x.inst)) || (x.handIdx - y.handIdx);
 });
 rest.forEach(function (x) {
-var inst = x.inst, def = cardDef(inst), kw = (def && def.kw) || [];
-if (kw.indexOf('ethereal') >= 0) { b.exhaust.push(inst); onExhaust();}
+var inst = x.inst, def = cardDef(inst), kw = effectiveKw(inst);
+if (kw.indexOf('ethereal') >= 0 || inst.temp) { b.exhaust.push(inst); onExhaust();}
 else if (retainBudget > 0) { retainBudget--; kept.push(inst);}
 else b.discard.push(inst);
 });
@@ -2006,6 +2423,7 @@ triggerRelics('summonTurn', { summon: sm});
 if (checkBattleEnd()) return { ok: true};
 decrementDurations('player', ['weak', 'frail', 'silence']);
 // enemy phase
+b.phase = 'enemy';
 b.flags.enemyPhaseDamage = 0;
 aliveEnemies().slice().forEach(function (e) {
 if (b.over || e.hp <= 0) return;
@@ -2071,8 +2489,9 @@ var hits = m.hits || 1;
 var hpBefore = r.hp;
 for (var i = 0; i < hits; i++) {
 if (b.over) break;
-if (b.summons.length && rnd() < 0.25) {
-var sm = pick(b.summons);
+var guardians = b.summons.filter(function (x) { return (x.block || 0) > 0; });
+if (guardians.length && rnd() < 0.25) {
+var sm = pick(guardians);
 var sv = (m.dmg || 0) + (e.statuses.strength || 0) + (i === 0? (e.guardBonus || 0): 0);
 if (i === 0) e.guardBonus = 0;
 if ((e.statuses.weak || 0) > 0) sv = Math.floor(sv * 0.75);
@@ -2097,16 +2516,16 @@ if (m.selfDmg && e.hp > 0) {
   fxq('damage', e.uid, m.selfDmg, '-' + m.selfDmg, '#a16deb');
   if (e.hp <= 0 && !e.dead) onEnemyDeath(e, 'player'); else checkEnemyPhase(e);
 }
-if (m.status && e.hp > 0) applyStatus('player', m.status.s || m.status, m.status.n || 1);
+if (m.status && e.hp > 0 && !b.over) applyStatus('player', m.status.s || m.status, m.status.n || 1);
 // M-415: copied statuses land with the copied strike (Ward can still negate
 // the debuffs aimed at the player; self-mirrored buffs go to the copier).
-if (e.hp > 0 && arr(m.copiedStatus).length) {
+if (e.hp > 0 && !b.over && arr(m.copiedStatus).length) {
   log('enemy', holderName(e) + ' copied status: ' + copiedStatusText(m.copiedStatus));
   m.copiedStatus.forEach(function (c) {
     applyStatus(c.to === 'self' ? e : 'player', c.s, c.n);
   });
 }
-if (m.addCard) addBattleCard(m.addCard, m.addTo || 'discard');
+if (m.addCard && !b.over) addBattleCard(m.addCard, m.addTo || 'discard');
 e.charge = 0; e.chargeDelay = 0;
 break;
 }
@@ -2128,7 +2547,7 @@ if (m.id === 'devour_young') {
     log('boss', holderName(e) + ' devours its young: +15 HP, +2 Strength');
   } else { applyStatus(e, 'strength', 1); log('boss', holderName(e) + ' finds no young to devour: +1 Strength'); }
 } else if (m.id === 'curse_gain') {
-  var curseCount = b.flags.pollutedAtEndTurn != null? b.flags.pollutedAtEndTurn: b.hand.filter(function (c) { var d = cardDefOf(c.id); return d && (d.type === 'curse' || d.type === 'status'); }).length;
+  var curseCount = b.flags.pollutedAtEndTurn != null? b.flags.pollutedAtEndTurn: b.hand.filter(function (c) { return isPollutedCard(cardDefOf(c.id)); }).length;
   var gain = Math.max(1, Math.min(3, curseCount));
   applyStatus(e, 'strength', gain);
   log('boss', 'Curse Resonance: ' + curseCount + ' polluted card(s) in hand, +' + gain + ' Strength (cap 3)');
@@ -2143,7 +2562,7 @@ break;
 }
 case 'debuff': {
 if (m.id === 'inquisition') {
-  var polluted2 = b.flags.pollutedAtEndTurn != null? b.flags.pollutedAtEndTurn: b.hand.filter(function (c) { var d = cardDefOf(c.id); return d && (d.type === 'curse' || d.type === 'status'); }).length;
+  var polluted2 = b.flags.pollutedAtEndTurn != null? b.flags.pollutedAtEndTurn: b.hand.filter(function (c) { return isPollutedCard(cardDefOf(c.id)); }).length;
   var weakN = 1 + Math.min(2, polluted2);
   applyStatus('player', 'weak', weakN);
   log('enemy', 'Hand Judgment: ' + polluted2 + ' polluted card(s), ' + weakN + ' Weak');
@@ -2218,6 +2637,7 @@ log('card', 'Added to ' + (to === 'hand'? 'Hand': to === 'draw'? 'Draw pile': 'D
 }
 function startPlayerTurn() {
 var b = S.battle, r = S.run;
+b.phase = 'player';
 b.turn++; b.seq++; b.phaseStartSeq = b.seq;
 b.lastTurnDamage = b.flags.enemyPhaseDamage || 0;
 // shield expires at owner's next turn start, except the kept fraction
@@ -2230,6 +2650,7 @@ b.energy = Math.max(0, b.maxEnergy - (b.flags.energyDownNext || 0));
 if (b.flags.energyDownNext) log('turn', 'Gravity disruption: -' + b.flags.energyDownNext + ' Energy this turn');
 b.flags.energyDownNext = 0;
 b.flags.playedThisTurn = 0; b.flags.resonancesThisTurn = 0; b.flags.blockThisTurn = 0;
+b.flags.energySpentThisTurn = 0; b.flags.seraphGuardUsed = false; b.flags.frostShatterUsed = false;
 b.flags.rhythmUsed = false; b.flags.moonRhythmUsed = false; b.flags.covenantUsed = false; b.flags.voidPassiveDone = false;
 b.flags.engineUsed = false; b.flags.retainAll = false; b.flags.focusSpentThisCard = false;
 b.flags.retainChoices = [];
@@ -2250,14 +2671,14 @@ function checkBattleEnd() {
 var b = S.battle, r = S.run;
 if (!b || b.over) return!!(b && b.over);
 if (r.hp <= 0) {
-r.hp = 0; b.over = 'lose';
+r.hp = 0; b.over = 'lose'; b.phase = 'over';
 log('battle', 'The Starbinder has fallen…');
 fxq('lose', 'player', 1, 'Defeat', '#ea626d'); sfx('lose');
 finishRun(false);
 return true;
 }
 if (aliveEnemies().length === 0) {
-b.over = 'win';
+b.over = 'win'; b.phase = 'over';
 log('battle', 'Combat won!');
 fxq('win', 'player', 1, 'Victory', '#ffd166'); sfx('win');
 r.stats.wins++; metaStat('battlesWon');
@@ -2272,27 +2693,51 @@ return false;
 }
 
 /* ---------------- rewards / shop / camp / event / treasure ---------------- */
+function bossRewardCards() {
+  var r = S.run;
+  var rarePool = arr(D().cards).filter(function (c) {
+    return c.cls === r.charId && (c.rarity === 'rare' || c.rarity === 'legendary') &&
+      arr(c.kw).indexOf('unplayable') < 0;
+  });
+  var guaranteed = rarePool.length ? pick(rarePool).id : null;
+  var cards = rollRewardCards(3, 6).filter(function (id) { return id !== guaranteed; });
+  if (guaranteed) cards = [guaranteed].concat(cards);
+  var guard = 0;
+  while (cards.length < 3 && guard++ < 12) {
+    var extra = rollRewardCards(1, 6)[0];
+    if (extra && cards.indexOf(extra) < 0) cards.push(extra);
+  }
+  return cards.slice(0, 3);
+}
 function genReward(nodeType) {
 var r = S.run, ch = r.chapter;
+var custom = sanitizeCustom(r.custom || {}), choiceCount = custom.cardChoices || 3;
+var relicFallbackGold = 0;
 var goldRange = [[15, 25], [20, 32], [25, 40], [30, 45]][ch] || [15, 25];
 var gold = ri(goldRange[0], goldRange[1]);
 var cards, relicChoices = [], potion = null;
 if (nodeType === 'boss') {
 gold = ri(75, 125);
-cards = rollRewardCards(3, 6);
+cards = bossRewardCards();
 relicChoices = randomRelicIds(3, true);
+if (!relicChoices.length) { relicFallbackGold = 150; gold += 150; chronicle('The boss relic pool is exhausted; its reward converts to 150 gold.'); }
 if (rnd() < 0.7) potion = randomPotionId();
 } else if (nodeType === 'elite') {
 gold = Math.round(gold * 1.9);
-cards = rollRewardCards(3, 3);
+cards = rollRewardCards(choiceCount, 3);
 var rid = randomRelicId(false); if (rid) relicChoices.push(rid);
+else { relicFallbackGold = 75; gold += 75; chronicle('The elite relic pool is exhausted; its reward converts to 75 gold.'); }
 if (rnd() < 0.55) potion = randomPotionId();
 } else {
-cards = rollRewardCards(3, 0);
+cards = rollRewardCards(choiceCount, 0);
 if (rnd() < 0.35) potion = randomPotionId();
 }
-if (S.battle && S.battle.rift) { gold = Math.round(gold * 1.5); var rr = randomRelicId(true); if (rr) relicChoices.push(rr);}
+var isRift = !!(S.battle && S.battle.rift);
+if (isRift) { gold = Math.round(gold * 1.5); var rr = randomRelicId(true); if (rr) relicChoices.push(rr);
+  chronicle('Rift reward: +50% gold and a boss relic choice.'); }
+if (custom.rewardBonus) gold = Math.max(0, gold + custom.rewardBonus * 10);
 return { nodeType: nodeType, gold: gold, cards: cards, relicChoices: relicChoices, potion: potion,
+rift: isRift, relicFallbackGold: relicFallbackGold,
 claimed: { gold: false, card: false, relic: false, potion: false}, chapter: ch};
 }
 function claimRewardGold() {
@@ -2388,8 +2833,9 @@ shop.relics.push(rid); var rpair = pricePairFor('relic', relicDefOf(rid));
 shop.prices['relic:' + (shop.relics.length - 1)] = rpair.price; shop.basePrices['relic:' + (shop.relics.length - 1)] = rpair.base;
 });
 var potionCount = kind === 'alchemy'? 4: ri(2, 4);
-for (var j = 0; j < potionCount; j++) {
-var pid = randomPotionId();
+var potionBag = shuffle(potionPool().slice());
+for (var j = 0; j < potionCount && j < potionBag.length; j++) {
+var pid = potionBag[j].id;
 if (pid) { shop.potions.push(pid); var ppair = pricePairFor('potion', potionDefOf(pid));
 shop.prices['potion:' + (shop.potions.length - 1)] = ppair.price; shop.basePrices['potion:' + (shop.potions.length - 1)] = ppair.base;}
 }
@@ -2498,10 +2944,28 @@ return { ok: true, price: 120, potionSlots: r.potionSlots };
 }
 return { ok: false, reason: 'Unknown service'};
 }
+function campOptions() {
+  var r = S.run, p = S.pending;
+  if (!r || !p || p.kind !== 'camp') return null;
+  var left = p.actionsLeft == null ? (p.used ? 0 : 1) : p.actionsLeft;
+  return { actionsLeft: left,
+    extraAction: r.relics.indexOf('campfire_ember') >= 0,
+    extraSource: r.relics.indexOf('campfire_ember') >= 0 ? 'Campfire Ember' : null,
+    actions: ['rest', 'smith', 'meditate', 'purify', 'study', 'brew', 'scout'].map(function (a) {
+      var reason = null;
+      if (left <= 0) reason = 'No camp actions left';
+      else if (a === 'rest' && r.hp >= r.maxHp) reason = 'Already at full HP';
+      else if (a === 'purify' && !r.deck.some(function (c) {
+        var d = cardDefOf(c.id); return d && d.type === 'curse'; })) reason = 'No curse in deck';
+      else if (a === 'brew' && r.potions.length >= r.potionSlots) reason = 'Potion slots full';
+      return { id: a, available: !reason, reason: reason };
+    }) };
+}
 function campAction(action, cardUid) {
 var r = S.run, p = S.pending;
 if (!p || p.kind!== 'camp') return { ok: false, reason: 'Not at a campsite'};
-if (p.used) return { ok: false, reason: 'No campsite actions left'};
+if (p.actionsLeft == null) p.actionsLeft = p.used ? 0 : 1;
+if (p.actionsLeft <= 0) return { ok: false, reason: 'No campsite actions left'};
 var result = { ok: true, action: action};
 if (action === 'rest') {
 var bonus = 0, restParts = [];
@@ -2529,6 +2993,7 @@ removeCard(curse.uid); result.text = 'Cleansed a Curse card';
 var studyId = null;
 if (cardUid && ATTRS.indexOf(cardUid) >= 0) {
   var attrPool = rewardPool().filter(function (k) { return k.attr === cardUid; });
+  if (!attrPool.length) return { ok: false, reason: 'No ' + cardUid + ' card is available to study' };
   var attrPick = pick(attrPool); studyId = attrPick && attrPick.id;
 }
 if (!studyId) studyId = rollRewardCards(1, 2)[0];
@@ -2542,7 +3007,7 @@ result.potion = pid;
 r.map.nodes.forEach(function (n) { n.revealed = true;});
 result.text = 'Entire map revealed';
 } else return { ok: false, reason: 'Unknown campsite action'};
-p.used = true; chronicle('Campsite: ' + action);
+p.actionsLeft--; p.used = p.actionsLeft <= 0; chronicle('Campsite: ' + action);
 checkAchievements(); saveRun();
 return result;
 }
@@ -2604,6 +3069,24 @@ default: out.push('A mysterious power surges');
 }
 return out;
 }
+function eventChoiceRisk(idx) {
+  var ev = S.event && byId(D().events, S.event.defId);
+  if (!ev || !S.run) return null;
+  var ch = arr(ev.choices)[idx];
+  if (!ch) return null;
+  var hpLoss = 0, goldCost = ch.costGold || 0;
+  arr(ch.fx).forEach(function (f) { if (f.k === 'damage') hpLoss += f.n || 0; });
+  var req = ch.req || {}, unmet = [];
+  if (req.cls && S.run.charId !== req.cls) unmet.push('Requires class ' + req.cls);
+  if (req.gold && S.run.gold < req.gold) unmet.push('Requires ' + req.gold + ' gold');
+  if (req.relics && S.run.relics.length < req.relics) unmet.push('Requires ' + req.relics + ' relics');
+  if (req.hp && S.run.hp < req.hp) unmet.push('Requires ' + req.hp + ' HP');
+  if (goldCost && S.run.gold < goldCost) unmet.push('Requires ' + goldCost + ' gold');
+  return { index: idx, label: ch.label, hpLoss: hpLoss, goldCost: goldCost,
+    lethal: hpLoss >= S.run.hp, hpAfter: S.run.hp - hpLoss,
+    available: !unmet.length && !S.event.resolved, unmet: unmet,
+    risk: ch.risk || null, reward: ch.reward || null };
+}
 function chooseEvent(idx) {
 var ev = S.event, r = S.run;
 if (!ev || ev.resolved) return { ok: false, reason: 'Event has ended'};
@@ -2630,10 +3113,22 @@ chronicle('Event: ' + ev.result);
 sfx('event'); checkAchievements(); saveRun();
 return { ok: true, result: ev.result};
 }
+function declineTreasure() {
+  var p = S.pending;
+  if (!S.run || !p || p.kind !== 'treasure') return { ok: false, reason: 'No treasure chest' };
+  if (p.opened) return { ok: false, reason: 'Chest already opened' };
+  if (p.declined) return { ok: false, reason: 'Chest already declined' };
+  p.declined = true; p.used = true;
+  p.result = { declined: true, text: 'You leave the chest sealed and move on.' };
+  chronicle('Declined a ' + (p.tier || 'normal') + ' chest.');
+  saveRun();
+  return { ok: true, declined: true, text: p.result.text };
+}
 function openTreasure() {
 var p = S.pending, r = S.run;
 if (!p || p.kind!== 'treasure') return { ok: false, reason: 'No treasure chest'};
 if (p.opened) return { ok: false, reason: 'Chest already opened'};
+if (p.declined) return { ok: false, reason: 'Chest declined'};
 p.opened = true;
 var tier = p.tier || 'normal';
 var gold = tier === 'legend'? ri(90, 140): tier === 'fine'? ri(50, 85): ri(25, 50);
@@ -2647,6 +3142,15 @@ if (cardId) addCardToDeck(cardId);
 p.result = { gold: gold, relic: gotRelic? rid: null, potion: gotPotion? pid: null, card: cardId, tier: tier};
 sfx('treasure'); checkAchievements(); saveRun();
 return { ok: true, result: p.result};
+}
+function observatoryOptions() {
+  var attrs = ['solar', 'lunar', 'void', 'nature', 'astral'], combos = [];
+  attrs.forEach(function (a) { attrs.forEach(function (b) {
+    var res = resonanceFor([a, b, 'astral']) || resonanceFor([a, b, a]);
+    combos.push({ attrs: [a, b], resonanceHint: res ? res.id : null });
+  }); });
+  return { attrs: attrs, combos: combos,
+    hint: 'Choose the first two star slots; the third card you play completes the Resonance.' };
 }
 function specialAction(action, arg) {
 var p = S.pending, r = S.run;
@@ -2673,13 +3177,20 @@ if (!curse) return { ok: false, reason: 'No Curse cards in your deck'};
 removeCard(curse.uid); out.text = 'Curse cleansed';
 } else if (action === 'bless') { out.text = applyRunFx({ k: 'blessing', block: 14, strength: 1}, 'Temple').join('; ');}
 else if (action === 'risk') {
-out.text = applyRunFx({ k: 'damage', n: 8}, 'Temple').concat(applyRunFx({ k: 'relic', boss: true}, 'Temple')).join('; ');
+var riskParts = applyRunFx({ k: 'damage', n: 8}, 'Temple');
+if (r.hp > 0 && !r.finished) // a lethal offering grants nothing (M-437/M-462)
+  riskParts = riskParts.concat(applyRunFx({ k: 'relic', boss: true}, 'Temple'));
+out.text = riskParts.join('; ');
 } else return { ok: false, reason: 'Unknown temple action'};
 } else if (p.kind === 'observatory') {
 if (action === 'constellation') {
-var attrs = ATTRS.filter(function (a) { return a === arg;});
-r.pendingConstellation = [attrs[0] || 'astral', attrs[0] || 'astral'];
-out.text = 'Preset two Astral Track slots for next battle';
+var wanted = Array.isArray(arg) ? arg.slice(0, 2)
+  : (typeof arg === 'string' && arg.indexOf(',') >= 0
+    ? arg.split(',').map(function (x) { return x.trim(); }).slice(0, 2) : [arg, arg]);
+var slots = wanted.filter(function (a) { return ATTRS.indexOf(a) >= 0; });
+if (slots.length < 2) { var fb = ATTRS.indexOf(arg) >= 0 ? arg : 'astral'; slots = [fb, fb]; }
+r.pendingConstellation = slots;
+out.text = 'Preset ' + slots[0] + ' and ' + slots[1] + ' star slots for next battle';
 } else if (action === 'reveal') {
 r.map.nodes.forEach(function (n) { n.revealed = true;});
 out.text = 'Entire star chart revealed';
@@ -2707,7 +3218,13 @@ difficulty: r.difficulty, deckSize: r.deck.length, relics: r.relics.length,
 resonances: r.stats.resonances, elapsed: r.elapsed};
 S.meta.history.unshift(entry);
 S.meta.history = S.meta.history.slice(0, 60);
-if (r.mode === 'daily') S.meta.stats.dailyBest = Math.max(S.meta.stats.dailyBest || 0, score);
+if (r.mode === 'daily') {
+S.meta.stats.dailyBest = Math.max(S.meta.stats.dailyBest || 0, score);
+if (!S.meta.stats.dailyBestByDate || typeof S.meta.stats.dailyBestByDate !== 'object')
+  S.meta.stats.dailyBestByDate = {};
+S.meta.stats.dailyBestByDate[r.seed] =
+  Math.max(S.meta.stats.dailyBestByDate[r.seed] || 0, score);
+}
 if (r.mode !== 'custom') { // custom scores are tracked separately (M-540)
   metaStat(win? 'wins': 'losses');
   if (win) {
@@ -2992,7 +3509,8 @@ var target = aliveEnemies().sort(function (x, y) { return x.hp - y.hp; })[0];
 var weakSummon = 0;
 b.summons.forEach(function (sm, si) { if (sm.hp < b.summons[weakSummon].hp) weakSummon = si; });
 var res = playCard(bestIdx, target && target.uid, def2.attr === 'wild' ? 'solar' : undefined,
-{ replaceSummon: weakSummon, retrieveUid: b.discard.length? b.discard[b.discard.length - 1].uid: undefined });
+{ replaceSummon: weakSummon, retrieveUid: b.discard.length? b.discard[b.discard.length - 1].uid: undefined,
+  copyUid: (copyCandidates(b.hand[bestIdx] && b.hand[bestIdx].uid)[0] || {}).uid });
 acted = res.ok;
 }
 }
@@ -3125,10 +3643,129 @@ S.meta = savedMeta;
 }
 
 /* ---------------- public API ---------------- */
+/* Content validation (M-660/M-661/M-662): unique ids, legal enums, every fx /
+   trigger / intent handled by the engine, obtainable reward pools, authored
+   HP ranges (section 18), no blank player-facing text. Returns error list. */
+function validateContent() {
+  var errors = [], d = D();
+  function err(m) { errors.push(m); }
+  var counts = { cards: 60, relics: 28, potions: 10, enemies: 32, bosses: 8, events: 10, npcs: 12 };
+  Object.keys(counts).forEach(function (k) {
+    if (arr(d[k]).length !== counts[k]) err(k + ' count ' + arr(d[k]).length + ' != ' + counts[k]);
+  });
+  ['cards', 'relics', 'potions', 'enemies', 'bosses', 'events', 'npcs', 'achievements', 'resonances', 'summons']
+  .forEach(function (k) {
+    var seen = {};
+    arr(d[k]).forEach(function (x) {
+      if (!x.id) err(k + ' entry without id');
+      else if (seen[x.id]) err('duplicate ' + k + ' id ' + x.id);
+      seen[x.id] = 1;
+      if (!x.name) err(k + ' ' + x.id + ' missing name');
+    });
+  });
+  var cardFx = ['dmg','block','status','draw','energy','resource','loseHp','summon','retrieve',
+    'power','spendResourceDmg','blockFromShield','blockPerResource','dmgIfLow','dmgPerCard',
+    'dmgPerResource','lastDamage','cleanse','discard','exhaustRandom','search','nextCost',
+    'addCard','retainHand','killHeal','shieldKeep','constellation','copy'];
+  var runFx = ['gold','heal','damage','relic','cardReward','remove','constellation','potion',
+    'maxHp','reveal','upgrade','curse','potionSlot','goldRisk','blessing'];
+  var potionFx = ['heal','energy','block','draw','dmg','constellation','resource'];
+  var triggers = ['firstAttack','battleStart','attackPlayed','resonance','firstBlock','turnStart',
+    'exhaustCard','goldGain','shopDiscount','restHeal','lowHp'];
+  var intents = ['attack','block','multi','buff','charge','debuff','heal','curse','summon'];
+  var summonIds = {};
+  arr(d.summons).forEach(function (sd) {
+    summonIds[sd.id] = 1;
+    if (!(sd.hp > 0) || !sd.desc) err('summon ' + sd.id + ' missing hp/desc');
+  });
+  function checkFx(list, allowed, where) {
+    arr(list).forEach(function (f) {
+      if (allowed.indexOf(f.k) < 0) err(where + ' unhandled fx ' + f.k);
+      if (f.k === 'status' && !(d.statuses || {})[normId(f.s)]) err(where + ' unknown status ' + f.s);
+      if (f.k === 'summon' && !summonIds[f.id]) err(where + ' unknown summon ' + f.id);
+      if (f.k === 'resource' || f.k === 'spendResourceDmg') {
+        if (['resolve','echo','entropy','seed'].indexOf(f.r) < 0) err(where + ' unknown resource ' + f.r);
+      }
+    });
+  }
+  arr(d.cards).forEach(function (c) {
+    if (!c.text || !c.flavor) err('card ' + c.id + ' missing text/flavor');
+    if (['attack','skill','power','ritual','summon','status','curse'].indexOf(c.type) < 0)
+      err('card ' + c.id + ' bad type ' + c.type);
+    if (['solar','lunar','void','nature','astral','wild','none'].indexOf(c.attr) < 0)
+      err('card ' + c.id + ' bad attr ' + c.attr);
+    checkFx(c.fx, cardFx, 'card ' + c.id);
+    if (c.up) checkFx(c.up.fx, cardFx, 'card ' + c.id + '+');
+    if (c.up && !c.upText) err('card ' + c.id + ' missing upText');
+  });
+  arr(d.relics).forEach(function (r) {
+    if (!r.desc || !r.flavor) err('relic ' + r.id + ' missing desc/flavor');
+    if (r.trigger && triggers.indexOf(r.trigger) < 0) err('relic ' + r.id + ' bad trigger ' + r.trigger);
+  });
+  arr(d.potions).forEach(function (po) {
+    if (!po.desc) err('potion ' + po.id + ' missing desc');
+    checkFx(po.fx, potionFx, 'potion ' + po.id);
+  });
+  arr(d.events).forEach(function (ev) {
+    if (!ev.desc) err('event ' + ev.id + ' missing desc');
+    arr(ev.choices).forEach(function (ch) { checkFx(ch.fx, runFx, 'event ' + ev.id); });
+  });
+  var hpRanges = { 1: { normal: [20, 42], elite: [65, 90], boss: [130, 160] },
+    2: { normal: [35, 62], elite: [90, 125], boss: [180, 230] },
+    3: { normal: [50, 90], elite: [120, 165], boss: [250, 320] },
+    4: { normal: [70, 110], elite: [150, 190], boss: [330, 450] } };
+  function checkEnemy(e, tier) {
+    if (!e.mechanic || !e.flavor) err('enemy ' + e.id + ' missing mechanic/flavor');
+    var range = hpRanges[e.chapter] && hpRanges[e.chapter][tier];
+    if (range && (e.hp[0] < range[0] || e.hp[1] > range[1]))
+      err('enemy ' + e.id + ' authored HP ' + e.hp + ' outside ' + range);
+    var pools = [e.moves].concat(arr(e.phaseMoves));
+    pools.forEach(function (pool) {
+      arr(pool).forEach(function (m) {
+        if (intents.indexOf(m.intent) < 0) err('enemy ' + e.id + ' bad intent ' + m.intent);
+        if (m.status && !(d.statuses || {})[normId(m.status.s || m.status)])
+          err('enemy ' + e.id + ' unknown move status');
+        if (m.summon && !enemyDefOf(m.summon)) err('enemy ' + e.id + ' unknown summon ' + m.summon);
+        if (m.addCard && !cardDefOf(m.addCard)) err('enemy ' + e.id + ' unknown addCard ' + m.addCard);
+      });
+    });
+    if (arr(e.phaseAt).length && arr(e.phaseMoves).length < arr(e.phaseAt).length &&
+        e.id !== 'eternity_final_requiem')
+      err('enemy ' + e.id + ' phaseMoves shorter than phaseAt');
+  }
+  arr(d.enemies).forEach(function (e) { checkEnemy(e, e.tier); });
+  arr(d.bosses).forEach(function (e) { checkEnemy(e, 'boss'); });
+  var combos = {};
+  arr(d.resonances).forEach(function (r) {
+    var key = arr(r.combo).join(',');
+    if (combos[key]) err('duplicate resonance combo ' + key);
+    combos[key] = 1;
+    if (!r.desc) err('resonance ' + r.id + ' missing desc');
+  });
+  if (arr(d.resonances).length !== 16) err('resonances != 16');
+  arr(d.achievements).forEach(function (a) {
+    var pr = achievementProgress(a);
+    if (!pr || !(pr.target > 0)) err('achievement ' + a.id + ' has no progress target');
+  });
+  // Every obtainable card must be reachable from some class reward pool.
+  var keepRun = S.run, reachable = {};
+  arr(d.chars).forEach(function (c) {
+    S.run = { charId: c.id };
+    rewardPool().forEach(function (card) { reachable[card.id] = 1; });
+  });
+  S.run = keepRun;
+  arr(d.cards).forEach(function (c) {
+    if (c.rarity !== 'starter' && c.rarity !== 'corrupted' &&
+        c.type !== 'curse' && c.type !== 'status' && !reachable[c.id])
+      err('card ' + c.id + ' not in any reward pool');
+  });
+  return { ok: errors.length === 0, errors: errors };
+}
+
 AR.Engine = {
 init: init, saveMeta: saveMeta, saveRun: saveRun, loadRun: loadRun, hasSave: hasSave, clearRun: clearRun,
-exportSave: exportSave, importSave: importSave,
-newRun: newRun, customRun: customRun, dailySeed: dailySeed,
+exportSave: exportSave, importSave: importSave, saveInfo: saveInfo, storageStatus: storageStatus,
+newRun: newRun, customRun: customRun, dailySeed: dailySeed, dailyInfo: dailyInfo,
 genMap: genMap, availableNodes: availableNodes, enterNode: enterNode, leaveRoom: leaveRoom,
 startBattle: startBattle, cardDef: cardDef, cardCost: cardCost, canPlay: canPlay,
 playCard: playCard, endTurn: endTurn, usePotion: usePotion, discardPotion: discardPotion, drawCards: drawCards,
@@ -3142,7 +3779,9 @@ addCardToDeck: addCardToDeck, removeCard: removeCard, upgradeCard: upgradeCard,
 gainRelic: gainRelic, gainPotion: gainPotion, gainGold: gainGold,
 genShop: genShop, buy: buy, shopService: shopService, shopDiscount: shopDiscount,
 campAction: campAction, restHeal: restHeal, smithUpgrade: smithUpgrade, meditate: meditate,
-chooseEvent: chooseEvent, openTreasure: openTreasure, specialAction: specialAction,
+chooseEvent: chooseEvent, eventChoiceRisk: eventChoiceRisk,
+openTreasure: openTreasure, declineTreasure: declineTreasure, specialAction: specialAction,
+campOptions: campOptions, observatoryOptions: observatoryOptions,
 nextChapter: nextChapter, finishRun: finishRun, checkAchievements: checkAchievements,
 achievementProgress: achievementProgress, buildStats: buildStats,
 growthStage: function () { return updateGrowth(false); }, updateGrowth: updateGrowth,
@@ -3150,6 +3789,8 @@ tacticalHints: tacticalHints, intentSummary: intentSummary,
 shotSetup: shotSetup, simulate: simulate, simulateRun: simulateRun,
 // helpers UI may use for tooltips / previews
 charCls: charCls, scaling: scaling, aliveEnemies: aliveEnemies, enemyByUid: enemyByUid,
-rewardPool: rewardPool, rollRewardCards: rollRewardCards
+rewardPool: rewardPool, rollRewardCards: rollRewardCards,
+stateName: stateName, STATES: STATES, validateContent: validateContent,
+effectiveKw: effectiveKw, copyCandidates: copyCandidates, bossRewardCards: bossRewardCards
 };
 })();

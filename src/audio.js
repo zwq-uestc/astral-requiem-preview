@@ -323,7 +323,22 @@ window.AR = window.AR || {};
         tone(fq, 0.36 - i * 0.07, { gain: 0.06, delay: i * 0.03 });
       });
       tone(880, 0.2, { type: 'triangle', gain: 0.1, slideTo: 440, delay: 0.02 });
-    }
+    },
+    // Round24 B material variants (A-569/570/572 + section78 chest/key/
+    // shard/seal voices). Each is a distinct synthesis, not an alias.
+    buttonMetal: function () { tone(1568, 0.07, { type: 'square', gain: 0.04, filter: 'highpass', filterFreq: 1000 }); tone(622, 0.1, { type: 'triangle', gain: 0.09, delay: 0.015 }); noise(0.05, { freq: 3400, gain: 0.05, q: 2.4 }); },
+    scrollOpen: function () { noise(0.42, { freq: 1100, slideTo: 2600, gain: 0.09, q: 0.5, attack: 0.06 }); noise(0.3, { freq: 2300, slideTo: 1000, gain: 0.06, q: 0.6, delay: 0.2 }); tone(131, 0.2, { type: 'triangle', gain: 0.05, slideTo: 98, delay: 0.36 }); },
+    cardFlip: function () { noise(0.12, { freq: 1800, slideTo: 4200, gain: 0.11, q: 0.8 }); noise(0.1, { freq: 3200, slideTo: 1400, gain: 0.08, q: 0.7, delay: 0.09 }); tone(N.E6, 0.16, { gain: 0.04, delay: 0.12 }); },
+    weaponClash: function () { noise(0.14, { freq: 4600, slideTo: 1100, gain: 0.2, q: 2.6 }); tone(2794, 0.34, { type: 'square', gain: 0.05, delay: 0.02 }); tone(1865, 0.26, { type: 'square', gain: 0.04, delay: 0.03 }); tone(220, 0.18, { type: 'triangle', gain: 0.14, slideTo: 110 }); },
+    voidPull: function () { tone(587, 0.7, { type: 'sawtooth', gain: 0.07, slideTo: 58, filter: 'lowpass', filterFreq: 1800, filterSlide: 160 }); noise(0.65, { freq: 2200, slideTo: 90, gain: 0.1, q: 1.8 }); tone(49, 0.8, { gain: 0.16, attack: 0.18, delay: 0.12 }); },
+    natureGrow: function () { noise(0.55, { freq: 700, slideTo: 2100, gain: 0.055, q: 0.5, attack: 0.14 }); arp([N.E4, N.G4, N.B4, N.E5], 0.11, { gain: 0.085, dur: 0.6, delay: 0.06 }); tone(98, 0.6, { type: 'triangle', gain: 0.07, attack: 0.1 }); },
+    chestPlain: function () { noise(0.3, { freq: 340, slideTo: 760, gain: 0.13, filter: 'lowpass' }); tone(147, 0.22, { type: 'triangle', gain: 0.14, slideTo: 98, delay: 0.1 }); arp([N.C5, N.E5], 0.08, { gain: 0.08, dur: 0.4, delay: 0.24 }); },
+    chestFine: function () { noise(0.26, { freq: 480, slideTo: 1100, gain: 0.1, filter: 'lowpass' }); [2093, 2637].forEach(function (fq, i) { tone(fq, 0.2, { type: 'square', gain: 0.035, delay: 0.14 + i * 0.07 }); }); arp([N.E5, N.G5, N.C6], 0.07, { gain: 0.1, dur: 0.55, delay: 0.2 }); },
+    chestLegendary: function () { tone(65, 1.1, { type: 'sawtooth', gain: 0.12, filter: 'lowpass', filterFreq: 520, attack: 0.05 }); noise(0.5, { freq: 600, slideTo: 2400, gain: 0.07, q: 1.4, attack: 0.1 }); arp([N.C5, N.E5, N.G5, N.C6, N.E6], 0.09, { gain: 0.13, dur: 0.9, delay: 0.22 }); tone(3136, 0.5, { gain: 0.045, delay: 0.55 }); },
+    keyTurn: function () { tone(1175, 0.08, { type: 'square', gain: 0.05, filter: 'highpass', filterFreq: 800 }); noise(0.09, { freq: 2600, slideTo: 1500, gain: 0.09, q: 2, delay: 0.06 }); tone(784, 0.14, { type: 'triangle', gain: 0.1, delay: 0.16 }); tone(196, 0.16, { type: 'triangle', gain: 0.12, slideTo: 147, delay: 0.16 }); },
+    shardChime: function () { [1568, 2093, 2637].forEach(function (fq, i) { tone(fq, 0.4 - i * 0.07, { gain: 0.06, delay: i * 0.06 }); }); noise(0.2, { freq: 5200, slideTo: 7000, gain: 0.035, q: 4 }); },
+    sealStamp: function () { tone(110, 0.24, { type: 'triangle', gain: 0.24, slideTo: 73 }); noise(0.16, { freq: 520, slideTo: 180, gain: 0.16, filter: 'lowpass' }); tone(N.G4, 0.4, { gain: 0.07, delay: 0.1 }); }
+
   };
   // One entrance stinger per boss: distinct root/contour/timbre per identity
   // (king brass, heretic solar flare, architect glass, chronos gears,
@@ -403,7 +418,10 @@ window.AR = window.AR || {};
     transition: 'chapter', weaken: 'debuff', strengthen: 'buff', heartbeat: 'lowHp',
     multi: 'multiHit', rock: 'stone', gem: 'crystal', bottle: 'glass', crate: 'wood',
     law: 'mirrorLaw', resistance: 'resistRotate', elegy: 'finalElegy', bossKill: 'bossDefeat',
-    rockHit: 'stoneHit', gemHit: 'crystalHit', shatter: 'crystalHit'
+    rockHit: 'stoneHit', gemHit: 'crystalHit', shatter: 'crystalHit',
+    metalButton: 'buttonMetal', unroll: 'scrollOpen', flip: 'cardFlip',
+    clash: 'weaponClash', pull: 'voidPull', grow: 'natureGrow',
+    unlock: 'keyTurn', shard: 'shardChime', stamp: 'sealStamp'
   };
   var lastPlayed = {};   // throttle identical spam (hover/draw bursts)
   var duckTimer = null;
@@ -428,7 +446,7 @@ window.AR = window.AR || {};
       var minGap = key === 'hover' ? 70 : 28;
       if (lastPlayed[key] && now - lastPlayed[key] < minGap) return;
       lastPlayed[key] = now;
-      sfxJitter = ['hit', 'sword', 'heavy', 'coin', 'draw', 'card', 'multiHit', 'stone'].indexOf(key) >= 0
+      sfxJitter = ['hit', 'sword', 'heavy', 'coin', 'draw', 'card', 'multiHit', 'stone', 'weaponClash', 'cardFlip', 'buttonMetal', 'keyTurn', 'shardChime'].indexOf(key) >= 0
         ? (Math.random() - 0.5) * 0.055 : 0;
       SFX[key]();
       sfxJitter = 0;

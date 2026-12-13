@@ -19,7 +19,7 @@ function $all(sel,root){return Array.prototype.slice.call((root||document).query
 function byId(list,id){return arr(list).filter(function(x){return x&&(x.id===id)})[0]||null}
 function num(v,d){return (typeof v==='number'&&isFinite(v))?v:(d||0)}
 /* ---------- settings / language ---------- */
-var settings={lang:'en',master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1,textSize:1,highContrast:false,particles:'high',reduceMotion:false,colorblind:false,flash:true};
+var settings={lang:'en',master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1,textSize:1,highContrast:false,particles:'high',reduceMotion:false,colorblind:false,flash:true,cursor:true};
 try{var saved=JSON.parse(localStorage.getItem('ar_settings')||'null');if(saved)for(var k in saved)settings[k]=saved[k];}catch(e){}
 settings.lang='en';if(settings.master==null)settings.master=100;if(settings.ambient==null)settings.ambient=60;
 if([1,1.12,1.25].indexOf(settings.textSize)<0)settings.textSize=1;
@@ -41,7 +41,9 @@ function applyUiScale(){try{var z=settings.uiScale||1;
  h.classList.toggle('ar-reduce-motion',!!settings.reduceMotion);
  h.classList.toggle('ar-no-flash',!settings.flash);
  h.classList.toggle('ar-particles-off',settings.particles==='off');
- h.classList.toggle('ar-particles-low',settings.particles==='low')}catch(e){}}
+ h.classList.toggle('ar-particles-low',settings.particles==='low');
+ /* A-497: custom star cursors can be switched back to the system pointer */
+ h.classList.toggle('ar-syscursor',settings.cursor===false)}catch(e){}}
 function saveSettings(){applyUiScale();try{localStorage.setItem('ar_settings',JSON.stringify(settings))}catch(e){}
  if(AR.Audio){try{AR.Audio.setVolume&&AR.Audio.setVolume({master:(settings.master==null?100:settings.master)/100,music:settings.music/100,sfx:settings.sfx/100,ambient:(settings.ambient==null?60:settings.ambient)/100});AR.Audio.mute&&AR.Audio.mute(settings.mute)}catch(e){}}}
 var L={
@@ -139,10 +141,31 @@ function snd(name){if(AR.Audio&&AR.Audio.play){try{AR.Audio.play(name)}catch(e){
 function music(ch,boss){if(AR.Audio&&AR.Audio.music){try{AR.Audio.music(ch,boss)}catch(e){}}}
 /* ---------- toast / modal / tooltip / confirm ---------- */
 function toast(msg,ic,color){var root=document.getElementById('toast-root');if(!root)return;
+ /* A-494: identical notices merge into one with a xN counter instead of
+    stacking; at most 3 queue, each shows its remaining-life bar and
+    pauses while hovered so it can be read. */
+ var plain=String(msg).replace(/<[^>]*>/g,'');
+ for(var i=0;i<root.children.length;i++){var ex=root.children[i];
+  if(ex._plain===plain){ex._n=(ex._n||1)+1;
+   var cnt=ex.querySelector('.toast-n');if(cnt)cnt.textContent='×'+ex._n;
+   ex.classList.remove('toast-bump');void ex.offsetWidth;ex.classList.add('toast-bump');
+   if(ex._arm)ex._arm();return}}
  while(root.children.length>=3)root.firstChild.remove();
- var d=document.createElement('div');d.className='toast';d.setAttribute('role','status');d.innerHTML=icon(ic||'star',color||'#c69a50')+'<span>'+msg+'</span>';
- root.appendChild(d);setTimeout(function(){d.style.opacity='0';d.style.transition='opacity .4s';
- setTimeout(function(){d.remove()},420)},3400)}
+ var d=document.createElement('div');d.className='toast';d.setAttribute('role','status');
+ d._plain=plain;d._n=1;
+ d.innerHTML=icon(ic||'star',color||'#c69a50')+'<span>'+msg+'</span><b class="toast-n"></b><i class="toast-bar"></i>';
+ root.appendChild(d);
+ var life=3400,timer=null,bar=d.querySelector('.toast-bar');
+ function arm(){clearTimeout(timer);
+  if(bar){bar.style.transition='none';bar.style.width='100%';void bar.offsetWidth;
+   bar.style.transition='width '+life+'ms linear';bar.style.width='0%'}
+  timer=setTimeout(function(){d.style.opacity='0';d.style.transition='opacity .4s';
+   setTimeout(function(){d.remove()},420)},life)}
+ d._arm=arm;arm();
+ d.addEventListener('mouseenter',function(){clearTimeout(timer);
+  if(bar){var w=bar.getBoundingClientRect().width,pw=d.getBoundingClientRect().width||1;
+   bar.style.transition='none';bar.style.width=Math.max(0,w/pw*100)+'%'}});
+ d.addEventListener('mouseleave',arm)}
 var modalStack=[];
 function openModal(title,bodyHTML,wide){var root=document.getElementById('modal-root');
  var back=document.createElement('div');back.className='modal-back';
@@ -164,11 +187,56 @@ function closeModal(){var m=modalStack.pop();if(!m)return;var prev=m._prevFocus;
   var again=document.querySelector('[data-act="'+prev.getAttribute('data-act')+'"]');
   if(again)try{again.focus()}catch(e){}}}
 function closeAllModals(){while(modalStack.length)closeModal()}
-function confirmBox(title,msg,onYes,danger){var m=openModal(title,'<p style="font-size:15px;line-height:1.6;padding:6px 2px 14px">'+msg+'</p>'+
+function confirmBox(title,msg,onYes,danger){var m=openModal(title,
+ (danger?'<div class="confirm-danger">'+icon('skull','#d94d58')+
+  '<span><b>Irreversible</b><small>Read carefully — this cannot be undone.</small></span></div>':'')+
+ '<p style="font-size:15px;line-height:1.6;padding:6px 2px 14px">'+msg+'</p>'+
  '<div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" data-no>'+t('cancel')+'</button>'+
  '<button class="btn '+(danger?'danger':'primary')+'" data-yes>'+t('confirm')+'</button></div>');
  m.querySelector('[data-no]').onclick=closeModal;
- m.querySelector('[data-yes]').onclick=function(){closeModal();onYes&&onYes()}}
+ m.querySelector('[data-yes]').onclick=function(){closeModal();onYes&&onYes()};
+ /* A-487/A-493: danger confirms focus Cancel first, so a stray Enter
+    never confirms destruction; ESC already closes via keydown. */
+ if(danger)try{m.querySelector('[data-no]').focus()}catch(e){}}
+/* A-486/A-488: button loading + result feedback. runBusy locks the
+   button at its current size, shows a small rotating star-orbit,
+   blocks repeat clicks, then flashes gold-green on success or a
+   single soft-red shake on failure (never continuous screen shake).
+   work() returns false / {ok:false} for failure; anything else is
+   success. If work() re-renders, pass flashSel to flash the fresh
+   element that represents the result. */
+var pendingFlash=null;
+function flashAfterRender(sel){pendingFlash=sel||null}
+function applyPendingFlash(){if(!pendingFlash)return;var sel=pendingFlash;pendingFlash=null;
+ try{var el=document.querySelector(sel);if(!el)return;
+  el.classList.add('flash-ok');
+  setTimeout(function(){el.classList.remove('flash-ok')},1500)}catch(e){}}
+function btnResult(btn,ok){if(!btn||!document.contains(btn))return;
+ btn.classList.remove('btn-loading');btn.removeAttribute('aria-busy');
+ btn.classList.add(ok?'btn-ok':'btn-fail');
+ if(ok)snd('confirm');
+ setTimeout(function(){if(document.contains(btn)){
+  btn.classList.remove('btn-ok','btn-fail');
+  if(!btn._wasDisabled)btn.disabled=false;
+  btn.style.minWidth='';btn.style.minHeight=''}},ok?650:720)}
+function runBusy(btn,work,flashSel){
+ if(btn&&btn._busy)return false;
+ var delay=settings.reduceMotion?0:280/(settings.speed||1);
+ if(btn){btn._busy=true;btn._wasDisabled=!!btn.disabled;
+  var r=btn.getBoundingClientRect();
+  if(r.width)btn.style.minWidth=r.width+'px';
+  if(r.height)btn.style.minHeight=r.height+'px';
+  btn.disabled=true;btn.setAttribute('aria-busy','true');
+  btn.classList.add('btn-loading')}
+ setTimeout(function(){
+  var res;try{res=work()}catch(e){res={ok:false}}
+  var ok=!(res===false||(res&&res.ok===false));
+  if(btn)btn._busy=false;
+  if(ok&&flashSel)flashAfterRender(flashSel);
+  if(btn&&document.contains(btn))btnResult(btn,ok);
+  applyPendingFlash();
+ },delay);
+ return true}
 var tipEl=null;
 var TIP_GLOSS={Block:'Absorbs damage before HP; usually clears at turn start.',
  Exhaust:'Removed from this combat after use.',Retain:'Kept in hand at end of turn.',
@@ -177,21 +245,35 @@ var TIP_GLOSS={Block:'Absorbs damage before HP; usually clears at turn start.',
  Strength:'Attacks deal that much extra damage.',Resonance:'Three affinities in order trigger a Constellation effect.',
  Corrosion:'Loses HP each turn, then ticks down.',Burn:'Takes damage each turn, then ticks down.',
  Ward:'Negates the next debuff.',Barrier:'Prevents HP loss, then ticks down.'};
-function tipHTML(raw){var out=raw||'',added=0;
+function tipHTML(raw){var out=raw||'',added=0,seen={};
  Object.keys(TIP_GLOSS).forEach(function(k){
-  if(added<2&&out.indexOf(k)>=0&&out.indexOf('tip-gloss')<0||added<2&&out.indexOf(k)>=0&&out.indexOf(k+':')<0){
+  if(added<2&&out.indexOf(k)>=0&&out.indexOf(k+':')<0){
    if(out.indexOf('>'+k+'<')>=0||out.indexOf(k+' ')>=0||out.indexOf(k+'<')>=0){
-    out+='<div class="tip-gloss"><b>'+k+':</b> '+TIP_GLOSS[k]+'</div>';added++}}});
+    out+='<div class="tip-gloss"><b>'+k+':</b> '+TIP_GLOSS[k]+'</div>';added++;seen[k]=1}}});
+ /* A-481: one nested level only — a keyword named inside a glossary
+    line gets its own smaller sub-line; deeper nesting is refused. */
+ if(added){var sub=0;
+  Object.keys(TIP_GLOSS).forEach(function(k){
+   if(sub>=1||seen[k])return;
+   var inGloss=Object.keys(seen).some(function(s){return TIP_GLOSS[s].indexOf(k)>=0});
+   if(inGloss){out+='<div class="tip-gloss tip-gloss2"><b>'+k+':</b> '+TIP_GLOSS[k]+'</div>';sub++}})}
  return out}
 function hideTip(){if(tipEl)tipEl.classList.remove('show')}
 document.addEventListener('pointerdown',hideTip,true);
 document.addEventListener('scroll',hideTip,true);
+var tipTimer=null;
 function bindTips(root){$all('[data-tip]',root||document).forEach(function(el){
  if(el._tipBound)return;el._tipBound=true;
- el.addEventListener('mouseenter',function(e){tipEl=tipEl||document.getElementById('tooltip');
-  tipEl.innerHTML=tipHTML(el.getAttribute('data-tip'));tipEl.classList.add('show');moveTip(e)});
+ /* A-480: 140ms hover intent — sweeping the mouse across a dense
+    screen no longer strobes tooltips; one shared element only. */
+ el.addEventListener('mouseenter',function(e){
+  clearTimeout(tipTimer);
+  tipTimer=setTimeout(function(){tipEl=tipEl||document.getElementById('tooltip');
+   if(!tipEl)return;
+   tipEl.innerHTML=tipHTML(el.getAttribute('data-tip'));tipEl.classList.add('show');moveTip(e)},140)});
  el.addEventListener('mousemove',moveTip);
- el.addEventListener('mouseleave',function(){if(tipEl)tipEl.classList.remove('show')});
+ el.addEventListener('mouseleave',function(){clearTimeout(tipTimer);
+  if(tipEl)tipEl.classList.remove('show')});
  el.addEventListener('focus',function(){tipEl=tipEl||document.getElementById('tooltip');
   if(!tipEl)return;tipEl.setAttribute('role','tooltip');
   tipEl.innerHTML=tipHTML(el.getAttribute('data-tip'));tipEl.classList.add('show');
@@ -507,7 +589,7 @@ function openDeckBrowser(title,cards,opt){opt=opt||{};cards=arr(cards);
    return String(da.name).localeCompare(String(db.name))});
   return '<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:8px">'+
    '<span class="chip">Total <b>'+list.length+'</b> cards</span>'+
-   '<span class="search-box">'+icon('eye','#d9c49a')+'<input type="search" data-f="q" placeholder="Search name / effect" aria-label="Search cards" value="'+esc(state.q)+'">'+
+   '<span class="search-box"><span class="ic search-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#f4ce83" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="#f4ce83" stroke-width="2.8" stroke-linecap="round"/><circle cx="10.5" cy="10.5" r="1.6" fill="#f4ce83"/></svg></span><input type="search" data-f="q" placeholder="Search name / effect" aria-label="Search cards" value="'+esc(state.q)+'">'+
    (state.q?'<button type="button" data-clearq aria-label="Clear search">✕</button>':'')+'</span>'+
    '<select data-f="sort"><option value="name">By Name</option><option value="cost">By Cost</option><option value="rarity">By Rarity</option></select>'+
    '<select data-f="type"><option value="all">All Types</option>'+Object.keys(TYPE).map(function(k){return '<option value="'+k+'">'+TYPE[k]+'</option>'}).join('')+'</select>'+
@@ -574,11 +656,27 @@ function render(){/* Round 14: in-battle actions update only changed regions */
     if(el)el.innerHTML=x[1]});
    hydrateKeeps(app);bindCommon();bindTips(app);
    if(VIEWS.battleBind)VIEWS.battleBind();checkAchUnlocks();postRenderFx();return}}
- var fn=VIEWS[view]||VIEWS.title;app.innerHTML=fn();hydrateKeeps(app);
+ var fn=VIEWS[view]||VIEWS.title;
+ /* A-560: a render fault shows a recovery panel (title / reload)
+    instead of a blank page; the error still reaches the console. */
+ try{app.innerHTML=fn()}catch(err){
+  if(window.console)console.error(err);
+  app.innerHTML='<div class="screen"><div class="shell" style="align-items:center;justify-content:center">'+
+   '<div class="panel recover-panel">'+icon('star','#d94d58')+
+   '<h2 class="serif">The star chart flickered</h2>'+
+   '<p>This screen failed to draw. Your saved expedition is untouched.</p>'+
+   '<div style="display:flex;gap:10px;justify-content:center">'+
+   '<button class="btn primary" data-recover="title">Back to Title</button>'+
+   '<button class="btn" data-recover="reload">Reload Game</button></div></div></div></div>';
+  $all('[data-recover]',app).forEach(function(b){b.onclick=function(){
+   if(b.getAttribute('data-recover')==='reload')location.reload();else go('title')}});
+  return}
+ hydrateKeeps(app);
  var scr=app.querySelector('.screen');
  if(scr&&!settings.reduceMotion&&!isShotMode())scr.classList.add('screen-enter');
  bindCommon();bindTips(app);
- if(VIEWS[view+'Bind'])VIEWS[view+'Bind']();checkAchUnlocks();postRenderFx()}
+ if(VIEWS[view+'Bind'])VIEWS[view+'Bind']();checkAchUnlocks();postRenderFx();
+ applyPendingFlash()}
 /* Round23C diff FX: real state changes drive effects — gold roll + coin
    flight, new-relic flash, heal petals, shield gain/break, draw /
    discard / exhaust pile flights, boss entrance banner, log scroll. */
@@ -1007,12 +1105,25 @@ VIEWS.mapBind=function(){bindMapTut();
  var preview=document.getElementById('map-preview');
  function showPreview(b){if(!preview)return;var st=b.getAttribute('data-nstate');
   var label=(b.getAttribute('aria-label')||'');
-  var hint=st==='avail'?'Click to enter · reward and route shown on entry':
+  var type=b.getAttribute('data-ntype');
+  var reward={battle:'Reward: gold + choose 1 of 3 cards',elite:'Reward: relic + cards',
+   event:'Reward: a choice — fortune or risk',shop:'Buy cards, relics, potions; remove a card',
+   camp:'Rest, smith, meditate and more',treasure:'Chest: gold, potion, maybe a relic',
+   boss:'Chapter Boss: choose 1 of 3 major relics',smith:'Upgrade / transform / duplicate a card',
+   alchemy:'Brew and exchange potions',shrine:'Blessing or cleanse a curse',
+   observatory:'Preset constellation slots, reveal chart',rift:'High risk, high reward'}[type]||'';
+  var r=run(),nodes=arr(r&&r.map&&r.map.nodes);
+  var me=nodes.filter(function(n){return String(n.id)===b.getAttribute('data-node')})[0];
+  var down=me?arr(me.next).length:0;
+  var hint=st==='avail'?reward+(down?' · leads to '+down+' route'+(down>1?'s':''):''):
    st==='done'?'Completed — this road is behind you':
    st==='current'?'You are here':'Locked — clear a connected glowing node first';
   preview.innerHTML=icon(st==='avail'?'sword':st==='done'?'check':'lock',
    st==='avail'?'#f4ce83':st==='done'?'#6fbf8f':'#b6a38d')+
-   '<span><b>'+esc(label)+'</b><small>'+hint+'</small></span>'}
+   '<span><b>'+esc(label)+'</b><small>'+esc(hint)+'</small></span>'+
+   (st==='avail'?'<button class="btn sm primary map-enter" data-map-enter="'+esc(b.getAttribute('data-node'))+'">Enter ›</button>':'');
+  var eb=preview.querySelector('[data-map-enter]');
+  if(eb)eb.onclick=function(){b.click()}}
  $all('[data-node]').forEach(function(b){
   b.addEventListener('mouseenter',function(){showPreview(b)});
   b.addEventListener('focus',function(){showPreview(b)});
@@ -1437,6 +1548,9 @@ function playCardAnimFx(def,targetUid){try{
  else{var fog='';var gn=particleCount(7);
   for(var k2=0;k2<gn;k2++)fog+='<i class="fog" style="--a:'+(k2*360/Math.max(1,gn))+'deg;animation-delay:'+(k2*0.06)+'s"></i>';
   inner='<span class="fogs">'+fog+'</span><i class="core dark"></i>'}
+ var fxKind={slash:'slash',cast:'astral',aura:'heal',ritual:'fire',summon:'astral',pollute:'voidrift'}[kind]||'astral';
+ if(def&&def.type==='attack'&&kind==='slash')fxKind='slash';
+ try{if(AR.Art&&AR.Art.fxArt)inner+='<span class="fx-shape" style="position:absolute;inset:6%;display:block">'+AR.Art.fxArt(fxKind,col)+'</span>'}catch(e){}
  d.innerHTML=inner;document.body.appendChild(d);
  setTimeout(function(){d.remove()},(settings.reduceMotion?520:980)/settings.speed);
 }catch(e){}}
@@ -1585,6 +1699,7 @@ function tryPlayCard(idx,targetUid,opts){var b=battle();if(!b)return;var inst=ar
  try{res=E().playCard&&E().playCard(idx,targetUid,wild,opts||{})}catch(e){toast(esc(e.message),'skull','#d94d58');return}
  if(res&&res.needSummonReplace){openSummonPicker(idx,targetUid,wild,opts,res.summons);return}
  if(res&&res.needRetrieve){openRetrievePicker(idx,targetUid,wild,opts,res.candidates);return}
+ if(res&&res.needCopy){openCopyPicker(idx,targetUid,wild,opts,res.candidates);return}
  if(res&&res.ok===false){snd('error');toast(esc(res.reason||'Cannot play this card'),'energy','#d94d58');return}
  flyCard(idx,targetUid,def);playCardAnimFx(def,targetUid);
  pendingAnim={who:'hero',targetUid:targetUid||null};
@@ -1613,6 +1728,14 @@ function openRetrievePicker(idx,targetUid,wild,opts,candidates){
   return '<button class="wild-btn" data-retrieve="'+esc(c.uid)+'"><div style="font-family:var(--serif);font-size:16px">'+esc(c.name||c.id)+(c.up?' +':'')+'</div><small>Return to hand</small></button>'}).join('')+'</div>');
  $all('[data-retrieve]',m).forEach(function(b){b.onclick=function(){var o=Object.assign({},opts||{});
   o.retrieveUid=b.getAttribute('data-retrieve');pendingWild=wild;closeModal();tryPlayCard(idx,targetUid,o)}})}
+function openCopyPicker(idx,targetUid,wild,opts,candidates){
+ var m=openModal('Mirage — Choose a Card to Copy',
+  '<p style="text-align:center;color:#e5d7be;margin-bottom:12px">The copy is temporary: it Exhausts, cannot be Retained, and cannot be copied again. Nothing is spent until you choose.</p>'+
+  '<div class="wild-grid">'+arr(candidates).map(function(c){
+   return '<button class="wild-btn" data-copy="'+esc(c.uid)+'"><div style="font-family:var(--serif);font-size:16px">'+esc(c.name||c.id)+(c.up?' +':'')+'</div><small>Cost '+num(c.cost)+' — copy to hand</small></button>'}).join('')+'</div>');
+ snd('cardFlip');
+ $all('[data-copy]',m).forEach(function(b){b.onclick=function(){var o=Object.assign({},opts||{});
+  o.copyUid=b.getAttribute('data-copy');pendingWild=wild;closeModal();tryPlayCard(idx,targetUid,o)}})}
 var endingTurn=false;
 function endTurnUI(){var b=battle();if(!b||b.over||endingTurn)return;
  var doEnd=function(){endingTurn=true;
@@ -1648,7 +1771,15 @@ VIEWS.battleBind=function(){var b=battle();if(!b)return;noteBossAlive();
     if(first)tryPlayCard(idx,first.uid)}});
   el.addEventListener('dragstart',function(e){
    if(e.target.closest&&e.target.closest('[data-retain]')){e.preventDefault();return}
-   e.dataTransfer.setData('text/plain',String(idx));selHand=idx})});
+   e.dataTransfer.setData('text/plain',String(idx));selHand=idx;el.classList.add('drag-src')});
+  el.addEventListener('dragend',function(e){el.classList.remove('drag-src');
+   /* dropped nowhere legal: snap back with a shake + one reason */
+   if(e.dataTransfer&&e.dataTransfer.dropEffect==='none'&&battle()&&!battle().over){
+    el.classList.remove('snap-back');void el.offsetWidth;el.classList.add('snap-back');
+    var d=cardDefOf(arr(b.hand)[idx]);
+    toast(d&&d.target==='enemy'?'Drag onto a glowing enemy to play it':'Drop on the battlefield to play it',
+     'target','#d9c49a');
+    setTimeout(function(){el.classList.remove('snap-back')},520)}})});
  /* M-305: Retain designation toggles (mouse + native button keyboard). */
  $all('[data-retain]').forEach(function(el){if(el._bb)return;el._bb=true;
   el.addEventListener('click',function(ev){ev.stopPropagation();ev.preventDefault();
@@ -1664,8 +1795,10 @@ VIEWS.battleBind=function(){var b=battle();if(!b)return;noteBossAlive();
   el.addEventListener('click',function(){
    if(selHand>=0){tryPlayCard(selHand,uid)}
    else{b.selectedTarget=uid;openEnemyDetail(uid);render()}});
-  el.addEventListener('dragover',function(e){e.preventDefault()});
-  el.addEventListener('drop',function(e){e.preventDefault();
+  el.addEventListener('dragover',function(e){e.preventDefault();
+   e.dataTransfer.dropEffect='copy';el.classList.add('drop-hot')});
+  el.addEventListener('dragleave',function(){el.classList.remove('drop-hot')});
+  el.addEventListener('drop',function(e){e.preventDefault();el.classList.remove('drop-hot');
    var raw=e.dataTransfer.getData('text/plain');
    if(raw.indexOf('potion:')===0){usePotionUI(+raw.slice(7),uid);return}
    var idx=+raw;tryPlayCard(idx,uid)})});
@@ -1811,6 +1944,8 @@ VIEWS.reward=function(){var r=run(),rw=S().reward||{};if(!r)return VIEWS.title()
  '<span>🪙 Gold <b style="color:#f4ce83">+'+num(rw.gold)+'</b></span>'+
  (pot?'<span>🧪 Potions '+esc(pot.name||pot.cn)+'</span>':'')+
  (rw.heal?'<span>❤ Heal '+rw.heal+'</span>':'')+
+ (rw.rift?'<span style="color:#B070D0">✦ Rift bonus reward</span>':'')+
+ (num(rw.relicFallbackGold)>0?'<span style="color:#F0B568">Relic pool exhausted — converted to +'+num(rw.relicFallbackGold)+' Gold</span>':'')+
  '<button class="btn sm" data-act="claimGold" '+(claimed.gold?'disabled':'')+'>'+(claimed.gold?'Gold claimed':'Claim Gold 🪙'+num(rw.gold))+'</button>'+
  (pot?'<button class="btn sm" data-act="claimPotion" '+(claimed.potion?'disabled':'')+'>'+(claimed.potion?'Potion claimed':'Claim Potion 🧪')+'</button>':'')+
  '</div></div>'+
@@ -1830,7 +1965,16 @@ VIEWS.reward=function(){var r=run(),rw=S().reward||{};if(!r)return VIEWS.title()
    '<button data-act="openDeck">View Deck›</button>')+
   '<div style="display:flex;gap:16px;justify-content:center;align-items:center;flex:1;min-height:0;overflow-x:auto;padding:8px">'+
   (claimed.card?[]:cards).map(function(c,i){var inst=typeof c==='string'?{id:c}:c;
-   return '<div style="text-align:center">'+cardHTML(inst,{size:'lg',attrs:'data-reward-card="'+i+'"'})+
+   var d=cardDefOf(inst)||{};
+   var copies=arr(r.deck).filter(function(x){var dd=cardDefOf(x);return dd&&dd.id===d.id}).length;
+   var relOwned=arr(r.relics).filter(function(x){var rd=relicDefOf(x);
+    return rd&&((rd.cat==='attack'&&d.type==='attack')||(rd.cat==='defense'&&d.type==='skill'))}).length;
+   return '<div class="reward-pick'+((d.rarity==='rare'||d.rarity==='legendary')?' rare-reveal':'')+'" style="text-align:center">'+
+   cardHTML(inst,{size:'lg',attrs:'data-reward-card="'+i+'"'})+
+   (d.upText?'<div class="reward-up" title="Upgraded form">★ '+esc(d.upText)+'</div>':'')+
+   '<div class="log-cats" style="justify-content:center;margin-top:4px">'+
+   (copies?fxChip('eye','#F0D070','In deck <b>×'+copies+'</b>'):fxChip('deck','#62B879','<b>New</b> to deck'))+
+   (relOwned?fxChip('relic','#F0B568','<b>'+relOwned+'</b> relics support it'):'')+'</div>'+
    '<button class="btn sm primary" data-reward-card="'+i+'" style="margin-top:7px">'+t('choose')+'</button></div>'}).join('')+
   ((cards.length&&!claimed.card)?'':'<span style="color:var(--mut)">Card reward claimed</span>')+'</div>'+
   '<div style="display:flex;gap:10px;justify-content:center;padding-top:6px">'+
@@ -1860,10 +2004,12 @@ VIEWS.rewardBind=function(){
   snd('card');toast('Card added to Deck','deck','#6fbf8f');render()}
 
  $all('[data-reward-relic]').forEach(function(el){el.onclick=function(){
-  var rw=S().reward||{};var rel=arr(rw.relicChoices||rw.relics)[+el.getAttribute('data-reward-relic')];
-  var res=null;try{res=E().takeRewardRelic&&E().takeRewardRelic(typeof rel==='string'?rel:rel.id)}catch(e){}
-  if(res&&res.ok===false){toast(esc(res.reason||'Selected'),'relic','#d94d58');return}
-  snd('relic');toast('Relic obtained','relic','#f4ce83');render()}});
+  el.classList.add('chosen-fx');
+  runBusy(el,function(){
+   var rw=S().reward||{};var rel=arr(rw.relicChoices||rw.relics)[+el.getAttribute('data-reward-relic')];
+   var res=null;try{res=E().takeRewardRelic&&E().takeRewardRelic(typeof rel==='string'?rel:rel.id)}catch(e){}
+   if(res&&res.ok===false){toast(esc(res.reason||'Selected'),'relic','#d94d58');return res}
+   snd('relic');toast('Relic obtained','relic','#f4ce83');render();return{ok:true}})}});
  bindPotionButtons(app);bindCardDetail(app)};
 function finishReward(){var res=null;
  try{res=E().skipReward?E().skipReward():null}catch(e){}
@@ -1904,6 +2050,81 @@ function eventFxChips(c,r){var out=[],hp=num(r.hp),maxHp=num(r.maxHp),gold=num(r
    case 'potionSlot':out.push(fxChip('potion','#62B879','<b>+1 Potion slot</b> → '+(potionCap(r)+1)));break;
    default:out.push(fxChip('star','#f0e4cc','<b>'+esc(f.k)+'</b>'+(n?' '+n:'')))}});
  return out.join('')}
+/* A-426: selected shop item (kind:index) driving the right preview */
+var shopSel=null;
+function shopItemInfo(kind,i){var r=run(),shop=S().shop||{};
+ var list=kind==='card'?arr(shop.cards):kind==='relic'?arr(shop.relics):arr(shop.potions);
+ var it=list[i];if(!it)return null;
+ var def=kind==='card'?cardDefOf(it):kind==='relic'?relicDefOf(it):potionDefOf(it);
+ if(!def)return null;
+ var price=num(it.price!=null?it.price:(shop.prices||{})[kind+':'+i]);
+ var sold=!!it.sold||!!(shop.sold||{})[kind+':'+i];
+ return{kind:kind,i:i,def:def,price:price,sold:sold,
+  cant:num(r.gold)<price,
+  potFull:kind==='potion'&&arr(r.potions).filter(Boolean).length>=potionCap(r)}}
+function shopPreviewHTML(){var r=run();if(!shopSel)return'';
+ var info=shopItemInfo(shopSel.kind,shopSel.i);if(!info)return'';
+ var def=info.def,kind=info.kind,price=info.price;
+ var visual=kind==='card'?cardHTML(def,{size:'lg'}):
+  '<div class="big-ic shop-prev-ic">'+art(kind==='relic'?'relicIcon':'potionIcon','',def)+'</div>';
+ var rel=[];
+ if(kind==='card'){var st=buildStats();
+  var copies=arr(r.deck).filter(function(x){var d=cardDefOf(x);return d&&d.id===def.id}).length;
+  rel.push(fxChip('deck','#d9c49a','Deck <b>'+arr(r.deck).length+'→'+(arr(r.deck).length+1)+'</b>'));
+  if(ATTR[def.attr])rel.push(fxChip('star',ATTR[def.attr].c,ATTR[def.attr].cn+' in deck <b>'+((st.byAttr||{})[def.attr]||0)+'→'+(((st.byAttr||{})[def.attr]||0)+1)+'</b>'));
+  rel.push(fxChip('sword','#d98a94',(TYPE[def.type]||def.type)+' <b>'+((st.byType||{})[def.type]||0)+'→'+(((st.byType||{})[def.type]||0)+1)+'</b>'));
+  if(copies)rel.push(fxChip('eye','#F05070','<b>Already in deck ×'+copies+'</b>'));
+  var reso=arr(D().resonances).filter(function(rs){return arr(rs.combo).indexOf(def.attr)>=0}).slice(0,2);
+  if(reso.length)rel.push(fxChip('star','#f0e4cc','Feeds <b>'+esc(reso.map(function(x){return x.name||x.cn}).join(' · '))+'</b>'))}
+ else if(kind==='relic'){
+  var owned=arr(r.relics).some(function(x){return (x&&x.id||x)===def.id});
+  var sameCat=arr(r.relics).filter(function(x){var d=relicDefOf(x);return d&&d.cat===def.cat}).length;
+  rel.push(fxChip('relic','#F0B568','Relics <b>'+arr(r.relics).length+'→'+(arr(r.relics).length+1)+'</b>'));
+  rel.push(fxChip('star','#f0e4cc',esc(RELIC_CAT[def.cat]||def.cat||'Relic')+' owned <b>'+sameCat+'</b>'));
+  if(owned)rel.push(fxChip('eye','#F05070','<b>Already owned</b>'))}
+ else{var used=arr(r.potions).filter(Boolean).length;
+  var held=arr(r.potions).filter(function(x){return (x&&x.id||x)===def.id}).length;
+  rel.push(fxChip('potion','#62B879','Slots <b>'+used+'→'+Math.min(potionCap(r),used+1)+'/'+potionCap(r)+'</b>'));
+  if(held)rel.push(fxChip('eye','#F0D070','<b>Already held ×'+held+'</b>'))}
+ var blocked=info.sold||info.cant||info.potFull;
+ var reason=info.sold?'Sold out':info.cant?'Need '+(price-num(r.gold))+' more Gold':
+  info.potFull?'Potion slots full':'';
+ return '<aside class="shop-preview" role="complementary" aria-label="Selected item preview">'+
+  '<div class="shop-prev-head">'+panelTitle('eye','Item Preview','#f4ce83')+
+  '<button class="x-btn" data-shop-close aria-label="Close preview">✕</button></div>'+
+  '<div class="shop-prev-visual">'+visual+'</div>'+
+  '<b class="serif shop-prev-name">'+esc(def.name||'')+'</b>'+
+  '<div class="shop-prev-tags">'+
+   (kind==='card'?fxChip('star',(ATTR[def.attr]||ATTR.none).c,(ATTR[def.attr]||ATTR.none).cn+' · '+(TYPE[def.type]||''))+
+     fxChip('relic','#f4ce83',RAR[def.rarity]||def.rarity||'')
+    :fxChip(kind==='relic'?'relic':'potion','#f4ce83',RAR[def.rarity]||(kind==='relic'?'Relic':'Potion')))+
+  '</div>'+
+  '<p class="shop-prev-desc">'+esc(kind==='card'?(def.text||''):def.desc||'')+'</p>'+
+  (kind==='card'&&def.upText?'<p class="shop-prev-up">★ '+esc(def.upText)+'</p>':'')+
+  (def.flavor?'<p class="shop-prev-flavor"><i>'+esc(def.flavor)+'</i></p>':'')+
+  '<div class="shop-prev-gold">'+icon('coin')+'<span>Gold <b>'+num(r.gold)+'</b>'+
+   (info.cant?' · <b class="bad">short '+(price-num(r.gold))+'</b>'
+    :' → <b class="good">'+(num(r.gold)-price)+'</b>')+'</span>'+
+   '<span class="price'+(info.cant?' cant':'')+'">'+icon('coin')+price+'</span></div>'+
+  '<div class="shop-prev-rel">'+rel.join('')+'</div>'+
+  '<div class="shop-prev-fill">'+panelTitle('deck','Your Build','#d9c49a')+
+   '<div class="log-cats">'+(function(){var st=buildStats();
+     return ['solar','lunar','void','nature','astral','wild'].map(function(a){
+      return '<span class="chip" style="border-color:'+ATTR[a].c+'">'+attrIcon(a)+ATTR[a].cn+' <b>'+((st.byAttr||{})[a]||0)+'</b></span>'}).join('')+
+     '<span class="chip">'+icon('sword','#d98a94')+'Attack <b>'+((st.byType||{}).attack||0)+'</b></span>'+
+     '<span class="chip">'+icon('shield','#c69a50')+'Skill <b>'+((st.byType||{}).skill||0)+'</b></span>'+
+     '<span class="chip">'+icon('star','#9864bd')+'Lasts <b>'+((st.byType||{}).power||0)+'</b></span>'+
+     '<span class="chip">'+icon('hammer','#f4ce83')+'★ <b>'+(st.upgraded||0)+'</b></span>'})()+'</div>'+
+   '<div class="shop-prev-owned"><small>Relics owned · '+arr(r.relics).length+'</small>'+
+    '<div class="relic-grid" style="grid-template-columns:repeat(6,1fr)">'+
+    arr(r.relics).slice(0,12).map(relicCell).join('')+'</div></div>'+
+   '<p class="shop-prev-tip">“'+(info.cant?'Come back with a heavier purse, Starbinder.'
+     :info.sold?'That piece has found its keeper.'
+     :'A fine eye — this one suits your constellation.')+'” — Meridian</p></div>'+
+  '<button class="btn '+(blocked?'':'primary')+' shop-prev-buy" data-buy="'+kind+':'+info.i+'" '+
+   (blocked?'disabled title="'+esc(reason)+'"':'')+'>'+
+   (info.sold?t('sold'):reason||t('buy'))+'</button>'+
+  '<small class="shop-prev-hint">← → browse shelves · Esc closes</small></aside>'}
 VIEWS.shop=function(){var r=run(),shop=S().shop||{};if(!r)return VIEWS.title();
  var npc=npcByRole(['meridian','curator','merchant'],0);
  function itemCard(it,i,kind){var def=kind==='card'?cardDefOf(it):kind==='relic'?relicDefOf(it):potionDefOf(it);
@@ -1919,12 +2140,15 @@ VIEWS.shop=function(){var r=run(),shop=S().shop||{};if(!r)return VIEWS.title();
    :'Slots <b>'+potUsed+'→'+(potUsed+1)+'/'+potionCap(r)+'</b>';
   var preview=it.sold?fxChip('check','#b6a38d','<b>Sold</b>')
    :fxChip('coin',cant?'#F05070':'#F0D070',cant?'<b>-'+price+' Gold</b> · need '+(price-num(r.gold))+' more':'<b>-'+price+' Gold</b> → '+(num(r.gold)-price)+' · '+gainTxt);
-  return '<div class="shop-item'+(it.sold?' sold':'')+'" style="min-height:0;padding:2px 6px;gap:1px">'+visual+
+  var isSel=shopSel&&shopSel.kind===kind&&shopSel.i===i;
+  var reason=it.sold?'Sold out':cant?'Need '+(price-num(r.gold))+' more Gold':
+   potFull?'Potion slots full ('+potUsed+'/'+potionCap(r)+')':'';
+  return '<div class="shop-item'+(it.sold?' sold':'')+(isSel?' sel':'')+'" data-shop-sel="'+kind+':'+i+'" tabindex="0" role="button" aria-pressed="'+!!isSel+'" aria-label="Preview '+esc(def.name||kind)+'" style="min-height:0;padding:2px 6px;gap:1px">'+visual+
    (kind!=='card'?'<b class="serif" style="color:#f0e4cc;text-align:center;line-height:1.2">'+esc(def.name||'')+
     ((def.cn&&def.cn!==def.name)?' <small style="color:var(--lunar)">'+esc(def.cn)+'</small>':'')+'</b><small style="color:#e5d7be;text-align:center;line-height:1.3">'+esc(def.desc||'')+'</small>':'')+
-   '<span style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;font-size:9.5px">'+
+   '<span style="display:flex;flex-wrap:wrap;gap:5px;justify-content:center;align-items:center;font-size:11px">'+
    '<span class="price'+(cant?' cant':'')+'">'+icon('coin')+price+'</span>'+preview+'</span>'+
-   '<button class="btn sm '+(cant||potFull?'':'primary')+'" style="padding:1px 16px;font-size:12px;line-height:1.25;position:relative;z-index:5;margin-bottom:7px" data-buy="'+kind+':'+i+'" '+(it.sold||cant||potFull?'disabled':'')+'>'+
+   '<button class="btn sm '+(cant||potFull?'':'primary')+'" style="padding:1px 16px;font-size:12px;line-height:1.25;position:relative;z-index:5;margin-bottom:7px" data-buy="'+kind+':'+i+'" '+(it.sold||cant||potFull?'disabled title="'+esc(reason)+'"':'')+'>'+
    (it.sold?t('sold'):cant?'Not enough Gold':potFull?'Slots Full':t('buy'))+'</button></div>'}
  var services=arr(shop.services).slice();
  if(shop.kind==='alchemy'){services=services.concat([
@@ -1942,7 +2166,7 @@ VIEWS.shop=function(){var r=run(),shop=S().shop||{};if(!r)return VIEWS.title();
   '<div class="shop-scroll"><div class="panel">'+panelTitle('deck','Card Shelf','#d9c49a')+
    '<div class="shop-grid" style="grid-template-columns:repeat('+Math.max(1,arr(shop.cards).length)+',1fr)">'+
    arr(shop.cards).map(function(it,i){return itemCard(it,i,'card')}).join('')+'</div>'+
-   '<div class="shop-fill"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">My Deck Composition · '+arr(r.deck).length+' cards (compare affinity & type before buying)</div>'+
+   '<div class="shop-fill"><div style="font-size:12px;color:var(--mut);margin-bottom:3px">My Deck Composition · '+arr(r.deck).length+' cards (compare affinity & type before buying)</div>'+
    '<div class="log-cats">'+(function(){var st=buildStats();
      return ['solar','lunar','void','nature','astral','wild'].map(function(a){
       return '<span class="chip" style="border-color:'+ATTR[a].c+'">'+attrIcon(a)+ATTR[a].cn+' <b>'+((st.byAttr||{})[a]||0)+'</b></span>'}).join('')+
@@ -1953,12 +2177,12 @@ VIEWS.shop=function(){var r=run(),shop=S().shop||{};if(!r)return VIEWS.title();
   '<div class="grid cols2"><div class="panel" style="display:flex;flex-direction:column">'+panelTitle('relic','Relic Collection','#D09050')+
    '<div class="shop-grid" style="grid-template-columns:repeat('+Math.max(1,arr(shop.relics).length)+',1fr)">'+
    arr(shop.relics).map(function(it,i){return itemCard(it,i,'relic')}).join('')+'</div>'+
-   '<div class="shop-fill"><div style="font-size:11px;color:var(--mut);margin-bottom:3px">Relics Owned · '+arr(r.relics).length+' items</div>'+
+   '<div class="shop-fill"><div style="font-size:12px;color:var(--mut);margin-bottom:3px">Relics Owned · '+arr(r.relics).length+' items</div>'+
    '<div class="relic-grid" style="grid-template-columns:repeat(8,1fr)">'+arr(r.relics).slice(0,8).map(relicCell).join('')+'</div></div></div>'+
   '<div style="display:flex;flex-direction:column;gap:6px;min-height:0"><div class="panel potion-panel" style="flex:1.35;display:flex;flex-direction:column;min-height:0">'+panelTitle('potion','Potion','#62B879')+
    '<div class="shop-grid" style="grid-template-columns:repeat('+Math.max(1,arr(shop.potions).length)+',1fr)">'+
    arr(shop.potions).map(function(it,i){return itemCard(it,i,'potion')}).join('')+'</div>'+
-   '<div class="shop-fill" style="display:flex;align-items:center;gap:10px;padding-top:3px"><span style="font-size:11px;color:var(--mut)">Potion slots '+arr(r.potions).filter(Boolean).length+'/'+potionCap(r)+'</span>'+
+   '<div class="shop-fill" style="display:flex;align-items:center;gap:10px;padding-top:3px"><span style="font-size:12px;color:var(--mut)">Potion slots '+arr(r.potions).filter(Boolean).length+'/'+potionCap(r)+'</span>'+
    '<span style="display:flex;gap:4px;height:36px;overflow:hidden;align-items:flex-start"><span style="display:flex;gap:4px;transform:scale(.64);transform-origin:left top">'+arr(r.potions).map(function(p,i){return potionBtn(p,i)}).join('')+'</span></span></div></div>'+
   '<div class="panel">'+panelTitle('hammer','Services','#F0B568')+
    services.map(function(s,i){var cant=num(r.gold)<num(s.price);
@@ -1979,25 +2203,43 @@ VIEWS.shop=function(){var r=run(),shop=S().shop||{};if(!r)return VIEWS.title();
     var blocked=cant||s.sold||(s.kind==='reroll'&&rerollsLeft<=0)||(s.kind==='upgrade'&&!unUp);
     return '<div class="svc-row'+(cant?' cant':'')+'" style="padding:2px 8px"><span class="svc-disc" style="--sc:'+sm[1]+';width:30px;height:30px;flex:none">'+icon(s.icon||sm[0],sm[1])+'</span>'+
     '<span class="svc-main"><b>'+esc(s.label||s.kind)+'</b> <small>'+sm[2]+'</small>'+
-    '<span class="svc-tags" style="display:flex;flex-wrap:wrap;gap:3px;font-size:10.5px">'+sm[3]+
+    '<span class="svc-tags" style="display:flex;flex-wrap:wrap;gap:3px;font-size:11.5px">'+sm[3]+
     fxChip('coin',cant?'#F05070':'#F0D070','<b>-'+num(s.price)+' Gold</b> → '+(num(r.gold)-num(s.price))+(cant?' · need '+(num(s.price)-num(r.gold))+' more':''))+'</span></span>'+
     '<span class="price'+(cant?' cant':'')+'">'+icon('coin')+num(s.price)+'</span>'+
-    '<button class="btn sm '+(blocked?'':'primary')+'" data-service="'+i+'" '+(blocked?'disabled':'')+'>'+(s.sold?'Used':'Use')+'</button></div>'}).join('')+
-   '</div></div></div></div></div></div></div>'};
+    '<button class="btn sm '+(blocked?'':'primary')+'" data-service="'+i+'" '+(blocked?'disabled title="'+esc(s.sold?'Already used here':cant?'Need '+(num(s.price)-num(r.gold))+' more Gold':(s.kind==='reroll'&&rerollsLeft<=0)?'No rerolls left':'Nothing eligible')+'"':'')+'>'+(s.sold?'Used':'Use')+'</button></div>'}).join('')+
+   '</div></div></div></div></div>'+shopPreviewHTML()+'</div></div>'};
 VIEWS.shopBind=function(){var shop=S().shop||{};
  var svcList=arr(shop.services).slice();
  if(shop.kind==='alchemy')svcList=svcList.concat([{kind:'brew'},{kind:'exchange'},{kind:'expandSlots'}]);
  if(!svcList.length)svcList=[{kind:'remove'},{kind:'upgrade'},{kind:'transform'},{kind:'reroll'}];
+ /* A-426: click a shelf item to select it; the right preview panel
+    shows detail, gold before/after, build relation, duplicates. */
+ $all('[data-shop-sel]').forEach(function(el){
+  function select(){var p=el.getAttribute('data-shop-sel').split(':');
+   shopSel={kind:p[0],i:+p[1]};snd('click');render()}
+  el.addEventListener('click',function(e){
+   if(e.target.closest&&e.target.closest('[data-buy]'))return;select()});
+  el.addEventListener('keydown',function(e){
+   if(e.key==='Enter'||e.key===' '){e.preventDefault();select()}})});
+ $all('[data-shop-close]').forEach(function(b){b.onclick=function(){
+  shopSel=null;snd('click');render()}});
  $all('[data-buy]').forEach(function(b){b.onclick=function(){var p=b.getAttribute('data-buy').split(':');
-  confirmBox('Confirm Purchase','Spend Gold to buy this item?',function(){
-   var res=null;try{res=E().buy?E().buy(p[0],+p[1]):null}catch(e){toast(esc(e.message),'coin','#F05070')}
-   if(res&&res.ok===false)toast(esc(res.reason||'Purchase failed'),'coin','#F05070');
-   else{snd('coin');toast('Purchase Successful','coin','#F0D070');coinFly(b)}render()})}});
+  var info=shopItemInfo(p[0],+p[1]);
+  confirmBox('Confirm Purchase','Buy <b>'+esc(info?info.def.name||'this item':'this item')+
+   '</b> for <b>'+(info?info.price:0)+' Gold</b>?'+
+   (info?' Gold '+num(run().gold)+' → '+(num(run().gold)-info.price)+'.':''),function(){
+   runBusy(b,function(){
+    var res=null;try{res=E().buy?E().buy(p[0],+p[1]):null}catch(e){toast(esc(e.message),'coin','#F05070');return{ok:false}}
+    if(res&&res.ok===false){toast(esc(res.reason||'Purchase failed'),'coin','#F05070');return res}
+    snd('coin');toast('Purchase Successful','coin','#F0D070');coinFly(b);render();
+    return{ok:true}},'[data-shop-sel="'+p[0]+':'+p[1]+'"]')})}});
  $all('[data-service]').forEach(function(b){b.onclick=function(){
   var kind=(svcList[+b.getAttribute('data-service')]||{}).kind;
-  function svc(uid){var res=null;try{res=E().shopService?E().shopService(kind,uid):null}catch(e){}
-   if(res&&res.ok===false){toast(esc(res.reason||'Service Failed'),'hammer','#F05070');return}
-   snd('coin');toast('Service Complete','hammer','#F0D070');render()}
+  function svc(uid){runBusy(b,function(){
+   var res=null;try{res=E().shopService?E().shopService(kind,uid):null}catch(e){}
+   if(res&&res.ok===false){toast(esc(res.reason||'Service Failed'),'hammer','#F05070');return res}
+   snd('coin');toast('Service Complete','hammer','#F0D070');render();return{ok:true}},
+   '.svc-row')}
   if(kind==='reroll'||kind==='brew'||kind==='expandSlots')svc(null);
   else if(kind==='exchange'){var r2=run(),sel=[];
    var m=openModal('Exchange — Pick 2 Potions','<div style="display:flex;gap:10px;flex-wrap:wrap">'+
@@ -2060,7 +2302,7 @@ VIEWS.camp=function(){var r=run();if(!r)return VIEWS.title();
   '<div class="npc-stage">'+npcStage(mira,'“The fire still burns. Sit a while. Rest, forge, or simply gaze at the stars — then we journey on.”',r.chapter,false,'greet')+
   '<div style="display:flex;flex-direction:column;gap:10px;min-height:0;height:100%">'+
   '<div class="choice-grid" style="grid-template-columns:repeat(4,1fr);flex:1;min-height:0">'+opts.map(function(o){
-   return '<button class="choice" data-camp="'+o[0]+'"'+(o[6]?' disabled':'')+
+   return '<button class="choice" data-camp="'+o[0]+'"'+(o[6]?' disabled title="Not available right now — see the highlighted requirement"':'')+
     ' style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;min-height:0">'+
     '<span style="position:absolute;right:-24px;bottom:-24px;width:170px;height:170px;opacity:.12;pointer-events:none">'+icon(o[1],o[4])+'</span>'+
     '<span class="ic" style="width:58px;height:58px">'+icon(o[1],o[4])+'</span>'+
@@ -2088,12 +2330,16 @@ VIEWS.camp=function(){var r=run();if(!r)return VIEWS.title();
   '</div></div></div></div>'};
 VIEWS.campBind=function(){$all('[data-camp]').forEach(function(b){b.onclick=function(){
  var k=b.getAttribute('data-camp');
- function done(res){if(res&&res.ok===false){toast(esc(res.reason||'Action failed'),'flame','#F05070');return}
-  snd('heal');toast('Camp action complete'+(res&&res.text?'：'+esc(res.text):''),'flame','#F0D070');
-  try{E().leaveRoom&&E().leaveRoom()}catch(e){}go('map')}
- function act(uid){var res=null;try{res=E().campAction?E().campAction(k,uid):null}catch(e){}
-  if(!res){try{res=k==='rest'?E().restHeal():k==='smith'?E().smithUpgrade(uid):E().meditate&&E().meditate()}catch(e){}}
-  done(res)}
+ function done(res){if(res&&res.ok===false){toast(esc(res.reason||'Action failed'),'flame','#F05070');return res}
+  snd('heal');toast('Camp action complete'+(res&&res.text?': '+esc(res.text):''),'flame','#F0D070');
+  var co=null;try{co=E().campOptions&&E().campOptions()}catch(e){}
+  if(co&&co.actionsLeft>0){toast('Campfire Ember — one more camp action remains','flame','#62B879');render();return{ok:true}}
+  try{E().leaveRoom&&E().leaveRoom()}catch(e){}go('map');return{ok:true}}
+ function act(uid){b.classList.add('chosen-fx');
+  runBusy(b,function(){
+   var res=null;try{res=E().campAction?E().campAction(k,uid):null}catch(e){}
+   if(!res){try{res=k==='rest'?E().restHeal():k==='smith'?E().smithUpgrade(uid):E().meditate&&E().meditate()}catch(e){}}
+   return done(res)})}
  if(k==='smith')pickDeckCard('Bram\'s Anvil — Choose a card to upgrade',function(inst){act(inst.uid)},
   function(inst){return !isUp(inst)});
  else if(k==='study'){var m=openModal('Study — Choose an Attribute',
@@ -2122,8 +2368,12 @@ VIEWS.event=function(){var r=run(),ev=S().event||{};if(!r)return VIEWS.title();
    '<span class="log-cats">'+choices.map(function(c,i){
      return '<span class="chip" style="border-color:#F0D070">'+icon('star','#F0D070')+'Option '+(i+1)+' '+esc(c.label||c.cn||'')+'</span>'}).join('')+
    '</span></span></div></div>'+
-  (ev.result?'<div class="result-banner"><div style="font-size:16px;line-height:1.6">'+
-    esc(typeof ev.result==='string'?ev.result:ev.result.text||'')+'</div></div>'+
+  (ev.result?'<div class="result-banner event-result">'+icon('star','#f4ce83')+
+    '<div style="font-size:16px;line-height:1.6">'+
+    esc(typeof ev.result==='string'?ev.result:ev.result.text||'')+'</div>'+
+    (choices[ev._picked]?'<div class="log-cats" style="justify-content:center;margin-top:6px">'+
+     fxChip('check','#62B879','Chose <b>'+esc(choices[ev._picked].label||choices[ev._picked].cn||'')+'</b>')+
+     eventFxChips(choices[ev._picked],r)+'</div>':'')+'</div>'+
     '<div style="text-align:center">'+backToMapBtn()+'</div>'
    :'<div class="event-choices">'+choices.map(function(c,i){
      var firstFx=arr(c.fx)[0];
@@ -2141,7 +2391,9 @@ VIEWS.event=function(){var r=run(),ev=S().event||{};if(!r)return VIEWS.title();
      '<span class="eo-icon" style="color:'+col+';border-color:'+col+'">'+icon(ik,col)+'</span>'+
      '<span class="eo-main"><h3>'+esc(c.label||c.name||c.cn||('Option '+(i+1)))+'</h3><p>'+esc(c.desc||c.text||'')+'</p>'+
      '<span class="eo-chips" style="display:flex;flex-direction:row;flex-wrap:wrap;gap:4px;align-items:center;margin-top:7px;font-size:11.5px">'+
-     eventFxChips(c,r)+(reqTxt?fxChip('lock',reqBlock?'#F05070':'#62B879','<b>'+esc(reqTxt)+'</b>'):'')+
+     eventFxChips(c,r)+(function(){var rk=null;try{rk=E().eventChoiceRisk&&E().eventChoiceRisk(i)}catch(e){}
+      return rk&&rk.lethal?fxChip('skull','#F05070','<b>Lethal — HP '+num(rk.hpAfter)+'</b>'):''})()+
+     (reqTxt?fxChip('lock',reqBlock?'#F05070':'#62B879','<b>'+esc(reqTxt)+'</b>'):'')+
      ((c.costGold&&num(r.gold)<c.costGold)?fxChip('lock','#F05070','<b>Need '+(c.costGold-num(r.gold))+' more Gold</b>'):'')+'</span></span>'+
      '<span class="eo-go">'+icon('arrow','#F0D070')+'<small>'+(blocked?'Locked':'Select')+'</small></span></button>'}).join('')+'</div>')+
   '<div class="panel party-strip"><span class="thumb">'+heroFig(r.charId)+'</span>'+
@@ -2155,15 +2407,22 @@ VIEWS.event=function(){var r=run(),ev=S().event||{};if(!r)return VIEWS.title();
    '</span><span style="display:flex;gap:4px">'+arr(r.potions).map(function(p,i){return potionBtn(p,i)}).join('')+'</span></div>'+
   '</div></div></div></div>'};
 VIEWS.eventBind=function(){$all('[data-event-choice]').forEach(function(b){b.onclick=function(){
- var i=+b.getAttribute('data-event-choice');var res=null;
- try{res=E().chooseEvent&&E().chooseEvent(i)}catch(e){toast(esc(e.message),'moon','#F05070');return}
- snd('event');
- if(battle()&&!battle().over){go('battle');return}
- if(res&&res.ok===false){toast(esc(res.reason||'Selection failed'),'moon','#F05070');return}
- if(res&&typeof res==='object'&&res.result&&S().event)S().event.result=res.result;
- else if(typeof res==='string'&&S().event)S().event.result=res;
- if(S().event&&!S().event.result)S().event.result='The threads of fate tremble softly; your choice has taken effect.';
- render()}})};
+ var i=+b.getAttribute('data-event-choice');
+ var rk=null;try{rk=E().eventChoiceRisk&&E().eventChoiceRisk(i)}catch(e){}
+ if(rk&&rk.lethal&&!b._lethalOk){confirmBox('This choice is lethal',
+  'It costs <b style="color:#F05070">'+num(rk.hpLoss)+' HP</b> and would end the expedition. Choose it anyway?',
+  function(){b._lethalOk=true;b.click()});return}
+ b.classList.add('chosen-fx');
+ runBusy(b,function(){var res=null;
+  try{res=E().chooseEvent&&E().chooseEvent(i)}catch(e){toast(esc(e.message),'moon','#F05070');return{ok:false}}
+  snd('event');
+  if(battle()&&!battle().over){go('battle');return{ok:true}}
+  if(res&&res.ok===false){toast(esc(res.reason||'Selection failed'),'moon','#F05070');return res}
+  if(res&&typeof res==='object'&&res.result&&S().event)S().event.result=res.result;
+  else if(typeof res==='string'&&S().event)S().event.result=res;
+  if(S().event&&!S().event.result)S().event.result='The threads of fate tremble softly; your choice has taken effect.';
+  if(S().event)S().event._picked=i;
+  render();return{ok:true}},'.result-banner')}})};
 VIEWS.treasure=function(){var r=run();if(!r)return VIEWS.title();
  var opened=S().pending&&S().pending.opened?(S().pending._uiText||'Chest Opened'):null;
  return '<div class="screen">'+sceneBg(r.chapter||0,false,1)+topBar(false)+'<div class="shell">'+
@@ -2174,19 +2433,27 @@ VIEWS.treasure=function(){var r=run();if(!r)return VIEWS.title();
    art('icon','<svg viewBox="0 0 200 160"><rect x="25" y="65" width="150" height="75" rx="10" fill="#5d3a0e" stroke="#c69a50" stroke-width="5"/><path d="M25 70a75 55 0 0 1 150 0z" fill="#8a5a1d" stroke="#c69a50" stroke-width="5"/><circle cx="100" cy="82" r="15" fill="#f4ce83"/></svg>','chest','#f4ce83')+'</button>'+
   (opened?'<div class="result-banner"><h2 style="font-size:26px">Treasure Chest Opened</h2><div>'+esc(opened)+'</div></div>'+backToMapBtn()
    :'<div style="display:flex;gap:11px"><button class="btn primary" data-act="openChest">'+icon('chest')+'Open Chest</button>'+
+    '<button class="btn" data-act="declineChest">'+icon('lock')+'Decline Treasure</button>'+
     '<button class="btn" data-act="toMap">Abandon and Leave</button></div>')+
   '</div></div></div>'};
 VIEWS.treasureBind=function(){var b=document.getElementById('chest-btn');
- function open(){var res=null;try{res=E().openTreasure&&E().openTreasure()}catch(e){}
+ function open(){if(b&&b._opening)return;if(b){b._opening=true;b.classList.add('chest-opening');snd((S().pending&&S().pending.tier>=3)?'chestLegendary':(S().pending&&S().pending.tier===2)?'chestFine':'chestPlain')}
+  var wait=(settings.reduceMotion||isShotMode())?0:680/(settings.speed||1);
+  setTimeout(function(){var res=null;try{res=E().openTreasure&&E().openTreasure()}catch(e){}
   if(res&&res.ok===false){toast(esc(res.reason||'Failed to open'),'chest','#d94d58');return}
   var rr=(res&&res.result)||{};
   var txt='🪙 +'+num(rr.gold)+' Gold';
   if(rr.relic){var rd=relicDefOf(rr.relic);txt+='　·　✦ Relics '+(rd?(rd.name||rd.cn):rr.relic)}
   if(rr.potion){var pd=potionDefOf(rr.potion);txt+='　·　🧪 Potions '+(pd?(pd.name||pd.cn):rr.potion)}
   S().pending=S().pending||{};S().pending.opened=true;S().pending._uiText=txt;
-  snd('chest');render()}
+  snd('coin');render()},wait)}
  if(b)b.onclick=open;
- $all('[data-act="openChest"]').forEach(function(x){x.onclick=open})};
+ $all('[data-act="openChest"]').forEach(function(x){x.onclick=open});
+ $all('[data-act="declineChest"]').forEach(function(x){x.onclick=function(){
+  var res=null;try{res=E().declineTreasure&&E().declineTreasure()}catch(e){}
+  if(res&&res.ok===false){toast(esc(res.reason||'Cannot decline'),'lock','#F05070');return}
+  snd('keyTurn');toast('Treasure declined — the chest stays sealed','lock','#d9c49a');
+  try{E().leaveRoom&&E().leaveRoom()}catch(e){}go('map')}})};
 VIEWS.special=function(){var r=run(),kind=viewArg||'special';if(!r)return VIEWS.title();
  var conf={forge:{npc:['bram','smith'],title:'Ember Smithy',speech:'“Upgrade, transmute, duplicate — anything can be reforged upon the anvil.”'},
   smith:{npc:['bram','smith'],title:'Ember Smithy',speech:'“Upgrade, transmute, duplicate — anything can be reforged upon the anvil.”'},
@@ -2214,10 +2481,11 @@ VIEWS.special=function(){var r=run(),kind=viewArg||'special';if(!r)return VIEWS.
   '</div></div></div></div>'};
 VIEWS.specialBind=function(){$all('[data-special]').forEach(function(b){b.onclick=function(){
  var raw=b.getAttribute('data-special'),parts=raw.split(':'),k=parts[0],arg=parts[1]||null;
- function done(res){if(res&&res.ok===false){toast(esc(res.reason||'Action failed'),'star','#d94d58');return}
-  snd('relic');toast('Complete'+(res&&res.text?'：'+esc(res.text):''),'star','#f4ce83');
-  try{E().leaveRoom&&E().leaveRoom()}catch(e){}go('map')}
- function act(a){var res=null;try{res=E().specialAction?E().specialAction(k,a):null}catch(e){}done(res)}
+ function done(res){if(res&&res.ok===false){toast(esc(res.reason||'Action failed'),'star','#d94d58');return res}
+  snd('relic');toast('Complete'+(res&&res.text?': '+esc(res.text):''),'star','#f4ce83');
+  try{E().leaveRoom&&E().leaveRoom()}catch(e){}go('map');return{ok:true}}
+ function act(a){b.classList.add('chosen-fx');
+  runBusy(b,function(){var res=null;try{res=E().specialAction?E().specialAction(k,a):null}catch(e){}return done(res)})}
  if(k==='upgrade'||k==='transform'||k==='copy')
   pickDeckCard(k==='upgrade'?'Upgrade a Card':k==='transform'?'Transform a Card':'Duplicate a Card',
    function(inst){act(inst.uid)},k==='upgrade'?function(inst){return !isUp(inst)}:null);
@@ -2256,7 +2524,7 @@ function codexNav(active){var items=[
  ['atlas','star','Resonances',arr(D().resonances).length,'#f0e4cc']];
  return '<div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:2px 0 8px">'+
   items.map(function(x){var on=active===x[0];
-   return '<button data-codex-nav="'+x[0]+'" style="display:inline-flex;align-items:center;gap:5px;padding:5px 13px;border-radius:999px;cursor:pointer;font-weight:700;font-size:13px;color:'+(on?'#1D140A':'#f0e4cc')+';border:1.5px solid '+x[4]+';background:'+(on?'linear-gradient(180deg,#F0D070,#B9823F)':'linear-gradient(180deg,#492413,#1E1517)')+'">'+
+   return '<button class="codex-tab'+(on?' on':'')+'" data-codex-nav="'+x[0]+'" aria-pressed="'+on+'" style="display:inline-flex;align-items:center;gap:5px;padding:5px 13px;border-radius:999px;cursor:pointer;font-weight:700;font-size:13px;color:'+(on?'#1D140A':'#f0e4cc')+';border:1.5px solid '+x[4]+';background:'+(on?'linear-gradient(180deg,#F0D070,#B9823F)':'linear-gradient(180deg,#492413,#1E1517)')+'">'+
    icon(x[1],on?'#1E1517':x[4])+x[2]+' <b>'+x[3]+'</b></button>'}).join('')+'</div>'}
 function codexShell(title,sub,left,center,right,active){return '<div class="screen">'+sceneBg(1,false,1)+
  '<div class="shell">'+shellHead(title,sub,'')+codexNav(active||'')+'<div class="codex">'+
@@ -2291,7 +2559,7 @@ VIEWS.cards=function(){var cards=arr(D().cards),m=meta();
      byAttr=countBy(cards,function(c){return c.attr}),byType=countBy(cards,function(c){return c.type});
  return codexShell(t('cards'),'Total '+cards.length+' cards · Discovered '+metaSetCount('cardsCollected'),
   panelTitle('deck','Filter by Category')+
-  '<span class="search-box">'+icon('eye','#d9c49a')+'<input type="search" id="codex-q" placeholder="Search name / effect" aria-label="Search cards" value="'+esc(f.q||'')+'">'+
+  '<span class="search-box"><span class="ic search-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="#f4ce83" stroke-width="2.4"/><path d="M15.5 15.5 L21 21" stroke="#f4ce83" stroke-width="2.8" stroke-linecap="round"/><circle cx="10.5" cy="10.5" r="1.6" fill="#f4ce83"/></svg></span><input type="search" id="codex-q" placeholder="Search name / effect" aria-label="Search cards" value="'+esc(f.q||'')+'">'+
   (f.q?'<button type="button" data-creset aria-label="Clear search and filters">✕</button>':'')+'</span>'+
   '<div class="ptitle" style="margin-top:6px">Class</div>'+filterBtns('cls',[['all','All',cards.length]].concat(
     Object.keys(CLS).map(function(k){return[k,CLS[k].cn,byCls[k]||0]})))+
@@ -2710,7 +2978,8 @@ function openSettings(){var m=openModal(t('settings'),
    return '<button type="button" data-uiscale="'+v+'" aria-pressed="'+(((settings.uiScale||1)===v))+'" class="'+((settings.uiScale||1)===v?'on':'')+'">'+Math.round(v*100)+'%</button>'}).join('')+'</span></label>'+
  '<label class="f">Animation Speed <span class="seg" id="set-speed">'+[0.5,1,1.5,2,3].map(function(v){
    return '<button type="button" data-speed="'+v+'" aria-pressed="'+(settings.speed===v)+'" class="'+(settings.speed===v?'on':'')+'">×'+v+'</button>'}).join('')+'</span></label>'+
- '<label class="f"><input type="checkbox" id="set-shake" '+(settings.shake?'checked':'')+'> Screen Shake</label></section>'+
+ '<label class="f"><input type="checkbox" id="set-shake" '+(settings.shake?'checked':'')+'> Screen Shake</label>'+
+ '<label class="f"><input type="checkbox" id="set-cursor" '+(settings.cursor!==false?'checked':'')+'> Custom Star Cursor (off = system pointer)</label></section>'+
  '<section id="setcat-gameplay" aria-label="Gameplay settings"><div class="ptitle">'+icon('sword')+'Gameplay</div>'+
  '<label class="f"><input type="checkbox" id="set-confirm" '+(settings.confirmEnd?'checked':'')+'> Confirm before ending turn while playable cards remain</label>'+
  '<label class="f"><input type="checkbox" id="set-tips" '+(settings.tips?'checked':'')+'> Tactical Hints</label></section>'+
@@ -2747,6 +3016,7 @@ function openSettings(){var m=openModal(t('settings'),
  m.querySelector('#set-mute').onchange=function(e){settings.mute=e.target.checked;saveSettings()};
  m.querySelector('#set-confirm').onchange=function(e){settings.confirmEnd=e.target.checked;saveSettings()};
  m.querySelector('#set-shake').onchange=function(e){settings.shake=e.target.checked;saveSettings()};
+ m.querySelector('#set-cursor').onchange=function(e){settings.cursor=e.target.checked;saveSettings()};
  m.querySelector('#set-tips').onchange=function(e){settings.tips=e.target.checked;saveSettings();if(view==='battle')render()};
  m.querySelector('#set-contrast').onchange=function(e){settings.highContrast=e.target.checked;saveSettings()};
  m.querySelector('#set-colorblind').onchange=function(e){settings.colorblind=e.target.checked;saveSettings();render()};
@@ -2776,7 +3046,7 @@ function openSettings(){var m=openModal(t('settings'),
    catch(e){toast('Import failed: invalid save text','scroll','#d94d58')}}
   else if(k==='wipe')confirmBox('Delete this adventure?','Your current adventure will be deleted; career records will be kept.',function(){
    try{E().clearRun&&E().clearRun()}catch(e){}S().run=null;S().battle=null;closeAllModals();go('title')},true);
-  else{settings={lang:settings.lang,master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1,textSize:1,highContrast:false,particles:'high',reduceMotion:false,colorblind:false,flash:true};
+  else{settings={lang:settings.lang,master:100,music:70,sfx:80,ambient:60,mute:false,speed:1,confirmEnd:true,shake:true,tips:true,uiScale:1,textSize:1,highContrast:false,particles:'high',reduceMotion:false,colorblind:false,flash:true,cursor:true};
    saveSettings();closeModal();openSettings()}}})}
 function openPause(){var r=run();
  var chap=chapterDef(r?r.chapter||0:0);
@@ -2802,7 +3072,15 @@ function openPause(){var r=run();
   else if(k==='abandon')confirmBox('Abandon this run?','This run will be settled as a defeat and recorded in history.',function(){
    try{E().finishRun&&E().finishRun(false)}catch(e){}go('result',{win:false})},true)}})}
 /* ---------- common actions ---------- */
+var lastHoverSnd=0;
 function bindCommon(){
+ /* A-483: brief hover tick on interactive controls (throttled so
+    sweeping a dense screen stays quiet). */
+ if(!document._hoverSnd){document._hoverSnd=true;
+  document.addEventListener('mouseover',function(e){
+   var el=e.target&&e.target.closest&&e.target.closest('.btn:not(:disabled),.choice:not(:disabled),.pick,.menu-btn');
+   if(!el||el.contains(e.relatedTarget))return;
+   var now=Date.now();if(now-lastHoverSnd<110)return;lastHoverSnd=now;snd('hover')})}
  $all('[data-act]').forEach(function(el){if(el._act)return;el._act=true;
   el.addEventListener('click',function(){handleAct(el.getAttribute('data-act'),el)})});
  $all('[data-relic]').forEach(function(el){if(el._rel)return;el._rel=true;
@@ -2901,10 +3179,12 @@ function handleAct(act,el){var r=run(),b=battle();snd('click');
   case 'orinReveal':arr(r&&r.map&&r.map.nodes).forEach(function(n){n.revealed=true});
    toast('Orin revealed all nodes 👁','eye','#d9c49a');render();break;
   case 'skipReward':finishReward();break;
-  case 'claimGold':{var rg=null;try{rg=E().claimRewardGold&&E().claimRewardGold()}catch(e){}
-   if(rg&&rg.ok===false)toast(esc(rg.reason||''),'coin','#d94d58');else snd('coin');render();break}
-  case 'claimPotion':{var rp=null;try{rp=E().claimRewardPotion&&E().claimRewardPotion()}catch(e){}
-   if(rp&&rp.ok===false)toast(esc(rp.reason||'Potion slots full'),'potion','#d94d58');else snd('potion');render();break}
+  case 'claimGold':runBusy(el,function(){var rg=null;try{rg=E().claimRewardGold&&E().claimRewardGold()}catch(e){}
+   if(rg&&rg.ok===false){toast(esc(rg.reason||''),'coin','#d94d58');return rg}
+   snd('coin');coinFly(el);render();return{ok:true}});break;
+  case 'claimPotion':runBusy(el,function(){var rp=null;try{rp=E().claimRewardPotion&&E().claimRewardPotion()}catch(e){}
+   if(rp&&rp.ok===false){toast(esc(rp.reason||'Potion slots full'),'potion','#d94d58');return rp}
+   snd('potion');render();return{ok:true}});break;
  }}
 window.__arGoMap=function(){modalStack=[];go('map')};
 function skipFx(){var els=$all('.reso-fx:not(.hold),.reso-glow,.card-anim-fx,.ach-unlock:not(.hold),.chapter-overlay');
@@ -2919,6 +3199,7 @@ document.addEventListener('keydown',function(e){
  var tag=(e.target&&e.target.tagName)||'';
  if(e.key==='Escape'){if(skipFx())return;
   if(modalStack.length)closeModal();
+  else if(view==='shop'&&shopSel){shopSel=null;render()}
   else if(selHand>=0){selHand=-1;render()}
   else if(view==='battle'||view==='map')openPause();return}
  if(/INPUT|TEXTAREA|SELECT/.test(tag))return;
@@ -2937,6 +3218,19 @@ document.addEventListener('keydown',function(e){
   e.preventDefault();e.target.click();return}
  if(tag==='BUTTON'&&(e.key==='Enter'||e.key===' '))return;
  var b=battle(),k=e.key.toLowerCase();
+ /* A-426 keyboard: arrows browse shop shelves into the preview */
+ if(view==='shop'&&(e.key==='ArrowLeft'||e.key==='ArrowRight'||
+    e.key==='ArrowUp'||e.key==='ArrowDown')){
+  e.preventDefault();
+  var items=$all('[data-shop-sel]');if(!items.length)return;
+  var cur=-1;items.forEach(function(el,i){
+   if(shopSel&&el.getAttribute('data-shop-sel')===shopSel.kind+':'+shopSel.i)cur=i});
+  var step=(e.key==='ArrowRight'||e.key==='ArrowDown')?1:-1;
+  var nxt=items[(cur+step+items.length)%items.length];
+  var p=nxt.getAttribute('data-shop-sel').split(':');
+  shopSel={kind:p[0],i:+p[1]};snd('click');render();
+  var again=document.querySelector('[data-shop-sel="'+p[0]+':'+p[1]+'"]');
+  if(again)again.focus();return}
  if(view==='battle'&&b&&!b.over){
   if(/^[0-9]$/.test(e.key)){var idx=e.key==='0'?9:+e.key-1;var inst=arr(b.hand)[idx];if(!inst)return;
    var def=cardDefOf(inst);
