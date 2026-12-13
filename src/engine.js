@@ -3452,16 +3452,31 @@ startBattle('boss', {});
 enrichBattleForShot();
 return S;
 }
-// default: battle
-var first = availableNodes()[0];
-if (first) { first.type = 'battle'; enterNode(first.id);}
-else startBattle('battle', {});
-if (S.battle && S.battle.enemies.length < 2) {
-var extra = makeEnemy(pick(chapterPool('normal')), 'normal', false);
-extra.intent = chooseIntent(extra);
-S.battle.enemies.push(extra);
-}
+// default: battle — reference lineup (shot only): Dawn Sentinel (hero,
+// set above) vs Sunshark Beast + Crownless God. Data has no sunshark id;
+// sunshard_beast is the sun beast (art body 'beast'), crownless_god as-is.
+startBattle('battle', { enemyIds: ['sunshard_beast', 'crownless_god'] });
 enrichBattleForShot();
+// Pin HP/intent to the reference after enrich (it re-rolls intents):
+// beast 36 HP with its real Shard Charge intent (11), god 96 HP with
+// its real Divine Heavy Fist intent (15).
+var shotBeast = S.battle.enemies[0], shotGod = S.battle.enemies[1];
+if (shotBeast) {
+shotBeast.name = 'Sunshark Beast';
+shotBeast.hp = shotBeast.maxHp = 36;
+shotBeast.intent = clone(arr(enemyDefOf(shotBeast.defId).moves)
+  .filter(function (m) { return m.id === 'charge'; })[0] ||
+  { id: 'charge', name: 'Shard Charge', intent: 'attack', dmg: 11 });
+shotBeast.intent.dmg = 11;
+}
+if (shotGod) {
+shotGod.name = 'Crownless God';
+shotGod.hp = shotGod.maxHp = 96;
+shotGod.intent = clone(arr(enemyDefOf(shotGod.defId).moves)
+  .filter(function (m) { return m.id === 'godfist'; })[0] ||
+  { id: 'godfist', name: 'Divine Heavy Fist', intent: 'attack', dmg: 15 });
+shotGod.intent.dmg = 15;
+}
 if (kind === 'resonance') { /* screenshot-only: freeze one resonance FX frame */
   var rb = S.battle, eclipse = resonanceFor(['solar', 'lunar', 'void']);
   rb.constellation = [];

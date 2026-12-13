@@ -417,7 +417,9 @@ function relicGainLine(id){try{var g=(run()&&run().relicGain||{})[id];if(!g||typ
 function relicTriggerCount(r,def){try{var st=run()&&run().relicStats;
  if(st&&st[def.id]!=null)return num(st[def.id])}catch(e){}
  return r&&r.count!=null?num(r.count):null}
-function relicCell(r){var def=relicDefOf(r);if(!def)return'';
+function relicShortName(def){var w=String((def&&def.name)||(def&&def.cn)||'').split(/\s+/).filter(Boolean);
+ return w.length?w[w.length-1]:''}
+function relicCell(r,shortName){var def=relicDefOf(r);if(!def)return'';
  var used=r&&r.used,avail=r&&r.available,trigs=relicTriggerCount(r,def);
  return '<button class="relic-cell'+(r&&r.flash?' flash':'')+'" data-relic="'+esc(def.id)+'" aria-label="Relic: '+esc(def.name||def.id)+'. '+esc(def.desc||def.text||'')+
   (trigs!=null?'. Triggered '+trigs+' times':'')+'"'+
@@ -425,15 +427,20 @@ function relicCell(r){var def=relicDefOf(r);if(!def)return'';
    (trigs!=null?'<br><b>Triggered '+trigs+' time'+(trigs===1?'':'s')+'</b>':'<br>Not triggered yet this run')+
    relicGainLine(def.id))+
   '>'+svgImg(art('relicIcon','<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="16" fill="#c69a50"/></svg>',def))+
-  '<small>'+esc(def.name||def.cn||'')+'</small>'+
+  '<small'+(shortName===true?' class="relic-short"':'')+'>'+
+  esc(shortName===true?relicShortName(def):(def.name||def.cn||''))+'</small>'+
   (trigs?'<span class="relic-trigs" title="Triggered '+trigs+' times">×'+trigs+'</span>':'')+
   (avail&&!used?'<span class="dot"></span>':'')+'</button>'}
-function potionBtn(p,i,cls){var def=potionDefOf(p);
+function potionShortName(def){var w=String((def&&def.name)||'').split(/\s+/)[0]||'';
+ return w==='Healing'?'Heal':w}
+function potionBtn(p,i,cls,label){var def=potionDefOf(p);
  if(!def)return '<button class="'+(cls||'potion-slot')+' empty" disabled aria-label="Empty potion slot"'+tipAttr('Empty Potion Slot')+'>'+
-  svgImg(art('potionIcon','<svg viewBox="0 0 48 48"><path d="M20 6h8v10l7 10v14a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V26l7-10z" fill="#6b333c"/></svg>',null))+'</button>';
+  svgImg(art('potionIcon','<svg viewBox="0 0 48 48"><path d="M20 6h8v10l7 10v14a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V26l7-10z" fill="#6b333c"/></svg>',null))+
+  (label?'<small class="potion-lab">Empty</small>':'')+'</button>';
  return '<button class="'+(cls||'potion-slot')+'" data-potion="'+i+'" draggable="true" aria-label="Potion: '+esc(def.name||def.id)+'. '+esc(def.desc||def.text||'')+'"'+
   tipAttr('<b>'+esc(def.name||'')+' '+esc(def.cn||'')+'</b><br>'+esc(def.desc||def.text||'')+'<br>Click to confirm use · or drag onto the battlefield / an enemy')+
-  '>'+svgImg(art('potionIcon','<svg viewBox="0 0 48 48"><path d="M20 6h8v10l7 10v14a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V26l7-10z" fill="#c69a50"/></svg>',def))+'</button>'}
+  '>'+svgImg(art('potionIcon','<svg viewBox="0 0 48 48"><path d="M20 6h8v10l7 10v14a4 4 0 0 1-4 4H17a4 4 0 0 1-4-4V26l7-10z" fill="#c69a50"/></svg>',def))+
+  (label?'<small class="potion-lab">'+esc(potionShortName(def))+'</small>':'')+'</button>'}
 function hpBar(hp,max,block){var pct=max?Math.max(0,Math.min(100,hp/max*100)):0;
  return '<div class="bar hp"><i style="width:'+pct+'%"></i><span>'+hp+' / '+max+
   (block?'　🛡'+block:'')+'</span></div>'}
@@ -448,6 +455,16 @@ function growthBadge(compact){var r=run()||{};var st=Math.max(1,Math.min(4,num(r
   (compact?'':'<b>Phase '+st+' '+esc(label)+'</b>')+'</span>'}
 function panelTitle(icName,title,color,extra){return '<div class="ptitle">'+icon(icName,color||'#c69a50')+
  '<span>'+esc(title)+'</span><span class="sp"></span>'+(extra||'')+'</div>'}
+/* short room name for the top bar: node type, or the label's core words */
+function roomShortName(r){var label=String((r&&r.roomLabel)||'').trim();
+ if(label){var core=label.replace(/^The\s+/,'').split(/[·—–-]/)[0].trim().split(/\s+/);
+  return core.slice(-2).join(' ')}
+ var nodes=arr(r&&r.map&&r.map.nodes),cur=nodes.filter(function(n){
+  return r&&r.map&&n.id===r.map.current})[0];
+ var type=(cur&&cur.type)||(battle()&&battle().nodeType)||'battle';
+ return {battle:'Battle',elite:'Elite',boss:'Boss',shop:'Shop',camp:'Camp',
+  event:'Event',treasure:'Chest',smith:'Smith',forge:'Smith',alchemy:'Alchemy',
+  shrine:'Temple',hidden:'Hidden',observatory:'Observatory',rift:'Rift'}[type]||'Battle'}
 /* top HUD shared by battle/map */
 function topBar(inBattle){var r=run()||{};var ch=charDefOf(r.charId);var chap=chapterDef(r.chapter||0);
  var diff=byId(D().difficulties,r.difficulty)||arr(D().difficulties)[r.difficulty||0]||{};
@@ -460,8 +477,10 @@ function topBar(inBattle){var r=run()||{};var ch=charDefOf(r.charId);var chap=ch
    '><span class="ava">'+heroFig(ch.id,null,'ava')+'</span><span><span class="lab">'+'Starbinder'+'</span><span class="val">'+esc(ch.name||'')+'</span></span></button>'+
   hud('heart',t('hp'),'<b>'+num(r.hp)+'</b>/'+num(r.maxHp),'hpLog','hp','Health · Click to view damage / healing history')+
   hud('coin',t('gold'),'<b>'+num(r.gold)+'</b>','goldLog','gold','Gold · Click to view economy log')+
-  hud('chapter',t('chapter'),esc(chap.name||chap.cn||''),'chapterInfo','','Chapter Lore and Progress')+
-  hud('room',t('room'),num(r.floor)+' · '+esc(r.roomLabel||''),'roomInfo','','Current Room Details')+
+  hud('chapter',t('chapter'),esc(String(chap.name||chap.cn||'').replace(/^The\s+/,'')),
+   'chapterInfo','','<b>'+esc(chap.name||chap.cn||'')+'</b><br>Chapter Lore and Progress')+
+  hud('room',t('room'),num(r.floor)+' · '+esc(roomShortName(r)),'roomInfo','',
+   'Current Room Details'+(r.roomLabel?'<br>'+esc(r.roomLabel):''))+
   hud('map',t('map'),'M','openMap','','Open Full Map (M)')+
   hud('deck',t('deck'),arr(r.deck).length,'openDeck','','Deck Browser (D)')+
   hud('relic',t('relics'),arr(r.relics).length,'openRelics','','Relic Collection')+
@@ -569,11 +588,11 @@ function chroniclePanel(){var r=run()||{};var rows=arr(r.chronicle).slice(view==
    return '<span class="chip" style="border-color:'+x[3]+'">'+icon(x[0],x[3])+x[1]+' <b>'+x[2]+'</b></span>'}).join('')+
   '</div></div>'}
 function relicVaultPanel(){var r=run()||{};var rels=arr(r.relics);
- var slots=Math.max(view==='battle'?6:12,rels.length),cells=rels.map(relicCell).join('');
+ var slots=Math.max(view==='battle'?6:12,rels.length),cells=rels.map(function(r){return relicCell(r,true)}).join('');
  for(var i=rels.length;i<slots;i++)
   cells+='<span class="relic-cell empty-slot"'+tipAttr('Empty relic slot — Elites, chests, and Bosses drop Relics')+'>'+
    art('relicIcon','<svg viewBox="0 0 48 48"><circle cx="24" cy="24" r="15" fill="none" stroke="#87673d" stroke-dasharray="4 4"/></svg>',null)+
-   '<small>Empty</small></span>';
+   '<small class="relic-short">Empty</small></span>';
  return '<div class="panel relicvault">'+panelTitle('relic',t('vault')+' · '+rels.length,'#d9a84f','<button data-act="openRelics">Collection›</button>')+
   '<div class="relic-strip">'+cells+'</div></div>'}
 /* deck browser modal with sort/filter/upgrade compare */
@@ -1197,7 +1216,7 @@ function routeAfterEnter(res){var type=(res&&(res.type||res.screen))||'';
  go('map')}
 /* ---------- battle ---------- */
 var selHand=-1,hoverHand=-1,pendingWild=null,bannerHTML='';
-function enemyDefOf(e){if(!e)return{};return byId(D().enemies,e.defId||e.id)||byId(D().bosses,e.defId||e.id)||e.def||e}
+function enemyDefOf(e){if(!e)return{};var d=byId(D().enemies,e.defId||e.id)||byId(D().bosses,e.defId||e.id)||e.def||e;return e.name?Object.assign({},d,{name:e.name,cn:e.name}):d}
 function intentOf(e){var it=e.intent||{};return{kind:it.kind||it.type||it.intent||'attack',dmg:num(it.dmg!=null?it.dmg:it.damage),
  hits:num(it.hits,1),label:it.label||it.name||'',block:num(it.block),copiedStatus:arr(it.copiedStatus)}}
 /* M-415: copied statuses shown on the badge, panel and tooltip alike. */
@@ -1223,7 +1242,7 @@ function resonanceSlotsHTML(previewAttr){var b=battle()||{};var slots=arr(b.cons
  for(var i=0;i<3;i++){var a=slots[i];var isPreview=!a&&previewAttr&&i===slots.length;
   var show=a||(isPreview?previewAttr:null);var m=ATTR[show]||ATTR.none;
   html+=(i?'<span class="slot-link"></span>':'')+
-  '<span class="slot'+(show?' filled':'')+'" style="border-color:'+(show?m.c:'#87673d')+
+  '<span class="slot slot-'+names[i].toLowerCase()+(show?' filled':'')+'" style="border-color:'+(show?m.c:'#87673d')+
    ';box-shadow:'+(show?'0 0 16px '+m.c:'none')+';opacity:'+(isPreview?0.55:1)+'"'+
    tipAttr('<b>'+names[i]+'</b><br>'+(a?m.cn+' Astral attribute filled':isPreview?'Playing the hovered card will fill '+m.cn:'Empty slot — play a star card to fill it'))+'>'+
    (show?attrIcon(show):'<span style="color:#786e62;font-size:19px">✦</span>')+'<small>'+names[i]+'</small></span>'}
@@ -1263,7 +1282,7 @@ function intentPanel(){var b=battle()||{};var sum=null;
  return '<div class="panel intentbox">'+panelTitle('eye',t('intent'),'#d94d58')+
   '<div style="overflow-y:auto;min-height:0">'+arr(b.enemies).filter(function(e){return e.hp>0}).map(function(e){
    var def=enemyDefOf(e),it=intentOf(e);
-   return '<button class="intent-row" data-enemy-focus="'+esc(e.uid)+'"><span class="thumb">'+enemyFig(def,e.boss,e.phase,'intent')+'</span>'+
+   return '<button class="intent-row" data-enemy-focus="'+esc(e.uid)+'"><span class="foe-plus" aria-hidden="true">+</span><span class="thumb">'+enemyFig(def,e.boss,e.phase,'intent')+'</span>'+
    '<span style="flex:1;min-width:0;overflow-wrap:break-word;line-height:1.15"><b style="font-family:var(--serif)">'+
    esc(def.name||def.cn||'')+'</b> <small style="color:var(--mut)">'+
    esc(it.label||it.kind)+'</small>'+(it.copiedStatus.length?'<br>'+copiedStatusHTML(it.copiedStatus):'')+
@@ -1347,7 +1366,7 @@ function handSideRight(){var r=run()||{},b=battle()||{};
  var foes=arr(b.enemies).filter(function(e){return e.hp>0});
  return '<div class="hand-side right"><div class="hs-title">'+icon('eye','#d94d58')+'Enemy Intent</div>'+
   foes.map(function(e){var def=enemyDefOf(e),it=intentOf(e);
-   return '<button class="hs-foe" data-enemy-focus="'+esc(e.uid)+'"><span class="thumb">'+enemyFig(def,e.boss,e.phase,'hs')+'</span>'+
+   return '<button class="hs-foe" data-enemy-focus="'+esc(e.uid)+'"><span class="foe-plus" aria-hidden="true">+</span><span class="thumb">'+enemyFig(def,e.boss,e.phase,'hs')+'</span>'+
    '<span class="hs-foe-main"><b>'+esc(def.name||def.cn||'')+'</b><small>'+esc(it.label||it.kind)+'</small>'+
    '<span class="hs-hp"><i style="width:'+Math.max(0,Math.min(100,e.hp/e.maxHp*100))+'%"></i></span></span>'+
    '<span class="hs-intent">'+art('intentIcon','',it.kind)+
@@ -1443,7 +1462,7 @@ function battleRegions(){var r=run(),b=battle();if(!r||!b)return null;
    '<button class="btn primary endturn" data-act="endTurn">'+t('endTurn')+
     '<small>'+t('turn')+' '+(b.turn||1)+' · Energy left '+num(b.energy)+' · Playable '+playable+' cards (E)</small></button>'+
    '<div class="potion-row">'+Array.from({length:r.potionCap||3}).map(function(_,i){
-     return potionBtn(arr(r.potions)[i],i)}).join('')+'</div>'+
+     return potionBtn(arr(r.potions)[i],i,'potion-slot belt',true)}).join('')+'</div>'+
    '<div class="tool-row">'+
     '<button class="tool-btn" data-act="speed">'+icon('clock')+'Speed ×'+settings.speed+'</button>'+
     '<button class="tool-btn" data-act="keys">'+icon('book')+'Hotkeys</button>'+
