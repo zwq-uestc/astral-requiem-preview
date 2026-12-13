@@ -5590,3 +5590,164 @@ body,.battle{background:#171310}
 .bmid>.bcol:last-child .resobox{filter:brightness(.72) saturate(1.0)}
 .stage .scene-bg>svg,.stage .scene-bg>img{
  filter:brightness(.97) saturate(1.14) contrast(1.05) sepia(.40) hue-rotate(-13deg)!important}
+
+/* ===== R40: fine palette + element drawing + no truncation =====
+   Sampled v51 vs ref small blocks: card art median -54R (too dark/muddy),
+   card text +11/+11 p90 +37 (too bright), energy zone +38R brown wash,
+   characters G +15..28 (sepia filter), glass +12/+16, carpet -11R.
+   Visible truncation: build chips row2, chronicle chips, combat-log
+   title wrap, Counter Oath name/text, hand cards bottom 911>909,
+   hand-side relic row, My Status right edge. */
+/* --- layout: every panel/card fully inside, nothing cut --- */
+@media (min-width:1501px) and (min-height:801px){
+ .battle{grid-template-rows:46px minmax(0,1fr) 214px}
+ .hand .card{height:188px}
+}
+.hand{padding:4px 0 4px;align-items:center}
+.hand .card .art{height:96px!important;flex:0 0 96px!important}
+.card .chead{min-height:34px;padding-top:4px;overflow:visible}
+.card .cname b{font-size:14px;line-height:1.12}
+.card .cname small{font-size:9.5px;line-height:1.1}
+.card .ctext{padding:3px 7px 2px;font-size:11px;line-height:1.28;
+ display:flex;align-items:center;justify-content:center}
+.card .ctype{padding:1px 4px;font-size:10px;line-height:1.2}
+.card .cfoot{padding-bottom:2px}
+/* left column rebalance: build + chronicle get the rows they need */
+.profile{flex:1.08}.relicvault{flex:.62}.buildbox{flex:1.52}
+.statusbox{flex:.5}.objbox{flex:1.22}.chronbox{flex:1.3}
+.build-chips{flex-wrap:wrap}
+.build-chips .chip{font-size:8.8px;padding:0 3.5px;line-height:1.3;white-space:nowrap}
+.chronbox .log-cats{flex-wrap:wrap}
+.chronbox .log-cats .chip{font-size:8.8px;padding:0 3px;line-height:1.3}
+.chronbox .chron-row{font-size:10px;line-height:1.14}
+/* right column: combat log title one line, stats/tactics keep room */
+.intentbox{flex:1.3}.resobox{flex:.92}.logbox{flex:.92}
+.statbox{flex:1.36}.tactbox{flex:1.14}
+.logbox .ptitle{white-space:nowrap;font-size:11px;gap:3px}
+.logbox .ptitle .chip{font-size:8.8px;padding:0 4px;line-height:1.3}
+.stat-cell{font-size:10px;line-height:1.12}
+.tactbox .tact-row{font-size:10.5px;line-height:1.22}
+/* hand-side: relic row + status fully visible, no right-edge cut */
+.hand-side{gap:2px;padding:4px 5px}
+.hand-side .hs-relics{max-height:none;overflow:visible}
+.hand-side .hs-status{max-height:none;overflow:visible}
+.hand-side .hs-status .status-chip{flex:1 1 44%;min-width:0;
+ font-size:9.5px;padding:1px 4px 1px 2px;white-space:nowrap}
+.hand-side .hs-foe{padding:1px 3px}
+.hand-side .hs-foe b{font-size:11px;line-height:1.15}
+.hand-side .hs-foe small{font-size:9.5px;line-height:1.1}
+/* --- palette: top capsules near-black neutral, bronze rim --- */
+.topbar{background:linear-gradient(180deg,#16110d,#0d0a07 70%,#120c08)!important}
+.hud,.topbar .hud{background:linear-gradient(180deg,#211a14,#14100b 55%,#0d0a07)!important;
+ border-color:#6e5228!important;box-shadow:inset 0 1px 0 rgba(255,230,180,.22),0 2px 6px rgba(0,0,0,.6)!important}
+.topbar .hud:nth-child(even),.topbar .top-fill .hud:nth-child(odd){
+ background:linear-gradient(180deg,#1d1712,#120e0a 55%,#0b0806)!important}
+/* panel headers: dark red-brown strip like ref, gold title */
+.bcol .ptitle{background:linear-gradient(90deg,rgba(96,26,22,.62),rgba(60,18,14,.28) 70%,transparent);
+ border-radius:4px;padding-left:4px;color:#d9b878}
+/* scene: less sepia (characters G too high), deeper wall, warm vignette */
+.stage .scene-bg>svg,.stage .scene-bg>img{
+ filter:brightness(.96) saturate(1.16) contrast(1.06) sepia(.22) hue-rotate(-10deg)!important}
+.fighter .fig img,.fighter .fig svg{
+ filter:saturate(1.18) brightness(1.0) contrast(1.1)
+ drop-shadow(2.5px 0 0 #140a06) drop-shadow(-2.5px 0 0 #140a06)
+ drop-shadow(0 2.5px 0 #140a06) drop-shadow(0 -2.5px 0 #140a06)
+ drop-shadow(0 10px 12px rgba(0,0,0,.7)) drop-shadow(0 0 12px rgba(255,180,70,.28))!important}
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img{transform:scale(1.05,.84)}
+/* crown regalia: band sized to head, smaller gems, darker backing */
+.cr-crown{left:24%;width:52%;top:9.8%;height:10.5%}
+.cr-crown::after{background:linear-gradient(180deg,#4a3828,#2c1e14)}
+.cr-gem{width:22px;height:22px;bottom:20%}
+.cr-gem:nth-child(1){left:calc(18% - 11px)}
+.cr-gem:nth-child(2){left:calc(50% - 11px)}
+.cr-gem:nth-child(3){left:calc(82% - 11px)}
+.cr-spire{left:31%;width:38%;top:-17%}
+.cr-banner{left:16%;width:68%}
+/* nameplates: deep red-brown for all three, readable HP numbers */
+.stage .fighter .nameplate{
+ background:linear-gradient(180deg,rgba(74,16,20,.97),rgba(42,8,12,.97) 58%,rgba(24,4,8,.98))!important;
+ border-color:#7a5a2e!important}
+.nameplate .bar{height:13px}
+.nameplate .bar span{font-size:11px;font-weight:800;text-shadow:0 1px 2px #000}
+/* bottom-left energy: kill brown wash, keep orb glow */
+.bbottom .rg[data-region="energy"]{background:linear-gradient(180deg,#100c06,#080503)!important;filter:none}
+.bbottom .energy-orb{background:radial-gradient(circle at 50% 38%,rgba(154,86,13,.22),#0d0703 76%)!important}
+.bbottom .energy-orb .orb{filter:brightness(.92) saturate(1.15) drop-shadow(0 0 10px rgba(255,175,60,.5))!important}
+/* cards: art brighter/saturated amber (was -54R muddy), text deeper */
+.card .art img,.card .art-img{filter:brightness(.94) saturate(1.38) contrast(1.1) sepia(.16) hue-rotate(-4deg)!important}
+.card .art svg{filter:brightness(.98) saturate(1.34) contrast(1.08) sepia(.14)!important}
+.card{background:linear-gradient(165deg,#4a2c10,#2e1a08 55%,#1a0f04)!important;border-color:#8a6535!important}
+.card .chead{background:linear-gradient(180deg,#38200c,#201204)!important}
+.card .ctext{background:linear-gradient(180deg,#241404,#160b02)!important;color:#e3d0a4!important}
+.card .cfoot{background:linear-gradient(180deg,#1c1004,#100802)!important;color:#c8a55e!important}
+.card .ctype{background:linear-gradient(90deg,#6e4a1e,#a97c34 50%,#6e4a1e)!important;color:#1d1004!important}
+/* end turn: saturated amber like ref, dark readable text */
+.endturn,.turnbox .endturn,.btn.primary.endturn{
+ background:linear-gradient(180deg,#d99a34,#b57a1e 52%,#7d5010)!important;
+ color:#241304!important;filter:saturate(1.12)!important}
+.endturn small,.turnbox .endturn small{color:#38220a!important;font-weight:700}
+/* constellation cyan toned toward ref teal-green, less neon */
+.bbottom .constellation,.hand-side .constellation{filter:brightness(.9) saturate(1.05)}
+
+/* R40 pass2: v52 check — card text overlapped type line (art 96 too tall),
+   Counter name clipped, profile Resolve row + chronicle Gold chip cut,
+   intent Expected bar + reso preview line2 cut, hand-side relics cut. */
+.hand .card .art{height:80px!important;flex:0 0 80px!important}
+.card .chead{min-height:38px;align-items:center}
+.card .cname b{font-size:13.5px;line-height:1.1}
+.card .ctext{display:block;padding:4px 7px 2px;font-size:11px;line-height:1.3}
+.card .ctype{line-height:1.25;padding:1.5px 4px}
+.profile{flex:1.18}.buildbox{flex:1.46}.objbox{flex:1.18}.chronbox{flex:1.24}
+.profile .kv{line-height:1.12;padding:0 3px}
+.chronbox .log-cats{flex-wrap:nowrap}
+.chronbox .log-cats .chip{font-size:8.6px;padding:0 2.5px;white-space:nowrap}
+.intentbox{flex:1.42}.resobox{flex:1.0}.logbox{flex:.88}
+.intent-row{padding:1px 4px;margin-bottom:1.5px}
+.intent-row .thumb{width:23px;height:23px}
+.resobox .constellation{transform:scale(.92);transform-origin:top center}
+.reso-preview{font-size:10.5px;line-height:1.18}
+.hand-side .hs-relics{display:flex;gap:3px}
+.hand-side .hs-relics>*{flex:1 1 0;min-width:0}
+.hand-side .constellation{transform:scale(.94);transform-origin:top center}
+
+/* R40 pass3: v52b check — Counter name top, card text line2, logbox
+   chip row, objective node row2, Regeneration chip still clipped. */
+.hand .card .art{height:72px!important;flex:0 0 72px!important}
+.card .chead{min-height:42px;padding:3px 5px 2px}
+.card .cname b{font-size:12.5px;line-height:1.08}
+.card .cname small{font-size:9px;line-height:1.05}
+.card .ctext{font-size:10.5px;line-height:1.26;padding:3px 6px 1px}
+.logbox{flex:.98}.statbox{flex:1.32}.tactbox{flex:1.08}
+.logbox .foe-hp{padding:0 3px}
+.objbox{flex:1.27}.chronbox{flex:1.2}.buildbox{flex:1.42}
+.hand-side .hs-status .status-chip{font-size:9px;letter-spacing:-.02em}
+
+/* R40 pass4: card text line2 + Counter name top still clipped in v52c */
+.hand{padding-top:8px}
+@media (min-width:1501px) and (min-height:801px){.hand .card{height:184px}}
+.hand .card .art{height:62px!important;flex:0 0 62px!important}
+.card .chead{min-height:40px}
+.card .ctext{min-height:34px}
+
+/* R40 pass5: Counter chead content 44px > min-height; profile Resolve */
+.card .chead{height:46px;flex:0 0 46px;align-items:flex-start}
+.hand .card .art{height:56px!important;flex:0 0 56px!important}
+.profile .pname{font-size:13px}
+.profile .hpbar,.profile .bar.hp{height:11px}
+.profile .kv{font-size:10px;line-height:1.1}
+.profile .growth-row{line-height:1.05}
+
+/* R40 pass6: ctype line + profile Resolve */
+.card .chead{height:42px;flex:0 0 42px}
+.card .cname b{font-size:12px}
+.hand .card .art{height:52px!important;flex:0 0 52px!important}
+.card .ctype{flex:0 0 16px;height:16px;line-height:14px;padding:0 4px}
+.profile{flex:1.26}.relicvault{flex:.58}.buildbox{flex:1.4}
+
+/* R40 pass7: fine-sampling table — top capsules deep plum (not brown),
+   panel title rows ink-green/plum (not red), card frame/cost bright gold */
+.hud,.topbar .hud{background:linear-gradient(180deg,#2a1a22,#1a1118 55%,#100a10)!important}
+.bcol .ptitle{background:linear-gradient(90deg,rgba(14,26,16,.85),rgba(21,11,25,.45) 70%,transparent)}
+.card{border-color:#a97c34!important;box-shadow:0 10px 22px rgba(0,0,0,.7),inset 0 0 0 1px rgba(194,149,64,.65)}
+.card .cost{filter:brightness(1.12) saturate(1.15) drop-shadow(0 0 6px rgba(255,195,80,.55))}
+.bbottom .rg[data-region="energy"]{background:linear-gradient(180deg,#0e180c,#060d05)!important}
