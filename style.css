@@ -4848,3 +4848,110 @@ html.ar-reduce-motion .slot-origin::before,html.ar-reduce-motion .slot-origin::a
    background from the v41c3 layer above is kept unchanged */
 .stage-floor::before{left:36%;right:36%;
  clip-path:polygon(23% 0,77% 0,100% 100%,0 100%)}
+
+/* ===== v44 tile-14: reference enemy stations (screenshot lineup) =====
+   Measured on the reference at acceptance size: Sunshark centre ~55%
+   of screen, spike tips ~29.5% down, feet ~52.5%; Crownless centre
+   ~71-72%, gold spire apex ~8.5%, name banner y20-22.5%, three-gem
+   crown y22.5-27%, feet ~52.5%. Fighter box there is 330x434 with
+   its top at y18%, so the percentages below are fighter-relative.
+   Everything here is scoped to .shot-lineup (set only by
+   engine shotSetup); real battles keep the generic stations. */
+/* beast: wide, low quadruped — squash the tall fig to the reference
+   silhouette, feet planted (origin bottom), slight width gain */
+.stage .fighter.shot-lineup.foe-sunshard-beast .fig img{
+ transform:scale(1.07,.72);transform-origin:50% 100%}
+/* god: gentle vertical settle so the art banner/crown land exactly
+   under the regalia overlay and the eyes clear the crown band */
+.stage .fighter.shot-lineup.foe-crownless-god .fig img{
+ transform:scale(1,.93);transform-origin:50% 100%}
+/* intent badges: beast badge drops to the reference height (y~17%,
+   floating over the sun emblem); god badge steps right of the spire
+   instead of covering it */
+.stage .fighter.shot-lineup.foe-sunshard-beast .intent-badge{top:-6px}
+.stage .fighter.shot-lineup.foe-crownless-god .intent-badge{
+ left:auto;right:-46px;top:2%}
+/* plates: nudge toward the reference plate centres (beast ~56.8%,
+   god ~74.3%) while keeping the two plates just touching */
+.stage .fighter.shot-lineup.foe-sunshard-beast .nameplate{
+ transform:translateX(calc(-50% + 10px))}
+.stage .fighter.shot-lineup.foe-crownless-god .nameplate{
+ transform:translateX(calc(-50% + 16px))}
+/* Crownless regalia overlay: spire cone + name banner + gem crown */
+.crown-regalia{position:absolute;inset:0;z-index:7;pointer-events:none}
+.cr-spire{position:absolute;left:26%;width:48%;top:-20%;aspect-ratio:1.22;
+ clip-path:polygon(50% 0,100% 100%,0 100%);
+ background:
+  repeating-linear-gradient(0deg,transparent 0 25px,rgba(122,74,18,.22) 25px 27px),
+  linear-gradient(90deg,#6e4514,#b57a28 26%,#f4ce83 47%,#ffe9b0 50%,#e0a83f 56%,#8a5a1e 82%,#5f3a10);
+ filter:drop-shadow(0 3px 4px rgba(0,0,0,.55))}
+.cr-spire::after{content:"";position:absolute;inset:0;
+ clip-path:polygon(50% 0,100% 100%,50% 100%);
+ background:linear-gradient(90deg,rgba(255,246,218,.20),rgba(122,74,18,.34))}
+.cr-banner{position:absolute;left:13.5%;width:73%;top:4.2%;height:5.4%;
+ display:flex;align-items:center;justify-content:flex-start;gap:9px;padding:0 12px;
+ border:2px solid #c69a50;border-radius:999px;box-sizing:border-box;
+ background:linear-gradient(180deg,#1d3320,#0c1a10 60%,#071209);
+ box-shadow:0 3px 8px rgba(0,0,0,.75),inset 0 1px 0 rgba(244,206,131,.55)}
+.cr-arrow{flex:none;width:19px;height:19px;border-radius:50%;
+ display:flex;align-items:center;justify-content:center;
+ font-size:11px;line-height:1;color:#f0e4cc;
+ background:radial-gradient(circle at 35% 30%,#8fd0a8,#4d9b73 58%,#24513a);
+ border:1.5px solid #c69a50;box-shadow:0 0 7px rgba(77,155,115,.8)}
+.cr-name{font-family:var(--serif);font-weight:700;letter-spacing:.05em;
+ font-size:clamp(10px,1.65vh,15px);color:#f4ce83;white-space:nowrap;
+ text-shadow:0 1px 3px #000}
+.cr-crown{position:absolute;left:11%;width:78%;top:9.4%;height:12%;
+ filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))}
+.cr-crown::before{content:"";position:absolute;inset:0;
+ clip-path:polygon(0 100%,0 42%,12% 66%,25% 14%,38% 62%,50% 8%,
+  62% 62%,75% 14%,88% 66%,100% 42%,100% 100%,72% 100%,64% 58%,
+  36% 58%,28% 100%);
+ background:
+  repeating-linear-gradient(90deg,transparent 0 31px,rgba(56,36,26,.28) 31px 33px),
+  linear-gradient(180deg,#dcc9ac,#b39468 34%,#7d5c3a 58%,#43301f 82%,#33241a)}
+.cr-gem{position:absolute;bottom:24%;width:30px;height:30px;border-radius:50%;
+ border:2px solid #38222e;box-sizing:border-box;
+ box-shadow:inset 0 -4px 6px rgba(0,0,0,.35),0 1px 3px rgba(0,0,0,.6)}
+.cr-gem:nth-child(1){left:calc(15% - 15px)}
+.cr-gem:nth-child(2){left:calc(45% - 15px)}
+.cr-gem:nth-child(3){left:calc(75% - 15px)}
+.cr-gem.pink{background:radial-gradient(circle at 35% 28%,#fff0f7,#f2a7c3 48%,#c65b8a)}
+.cr-gem.blue{background:radial-gradient(circle at 35% 28%,#eefaff,#9fd8e8 48%,#4d8fb0)}
+
+/* v44b: reference red banner hanging left of the Crownless (tile-14
+   left edge: x61-65% of screen, y12-36%, gold star), drawn as part
+   of the shot-lineup regalia since scene art is out of scope here */
+.cr-flag{position:absolute;left:-12.5%;width:20%;top:-13.5%;height:51%;
+ background:linear-gradient(180deg,#f4ce83,#8a5a1e);background-size:112% 7px;
+ background-position:50% 0;background-repeat:no-repeat;
+ filter:drop-shadow(0 4px 5px rgba(0,0,0,.55))}
+.cr-flag::before{content:"";position:absolute;left:3%;right:3%;top:7px;bottom:0;
+ clip-path:polygon(0 0,100% 0,100% 86%,50% 100%,0 86%);
+ background:
+  repeating-linear-gradient(90deg,transparent 0 13px,rgba(0,0,0,.20) 13px 15px),
+  linear-gradient(90deg,#43101d,#7e1e2e 34%,#a52c3e 52%,#711a29 76%,#3c0e1a);
+ box-shadow:inset 0 0 0 2px rgba(198,154,80,.55)}
+.cr-flag::after{content:"\2726";position:absolute;left:0;right:0;top:21%;
+ text-align:center;font-size:34px;line-height:1;color:#f4ce83;
+ text-shadow:0 0 10px rgba(244,206,131,.9),0 2px 3px #000}
+
+.cr-dot{flex:none;width:11px;height:11px;border-radius:50%;
+ border:1.5px solid #38222e;box-sizing:border-box}
+.cr-dot.pink{margin-left:auto;
+ background:radial-gradient(circle at 35% 28%,#fff0f7,#f2a7c3 50%,#c65b8a)}
+.cr-dot.blue{background:radial-gradient(circle at 35% 28%,#eefaff,#9fd8e8 50%,#4d8fb0)}
+/* v44c: dark crown backing band (reference strip under the gems)
+   hides the art crown's small gems/teeth between the overlay gems;
+   centre notch keeps the eyes clear */
+.cr-crown::after{content:"";position:absolute;inset:0;
+ clip-path:polygon(0 36%,100% 36%,100% 100%,72% 100%,64% 58%,36% 58%,28% 100%,0 100%);
+ background:linear-gradient(180deg,#5a4030,#38241a)}
+.cr-gem{z-index:1}
+.cr-flag::after{top:29%}
+
+/* v44 tile-39: kill blurred floor light-dots, let crystal beds show */
+.stage-floor::after{background:none!important;opacity:0!important}
+.stage-floor{opacity:.92}
+.stage-floor{opacity:.62}
+.stage-floor::before{opacity:1}
