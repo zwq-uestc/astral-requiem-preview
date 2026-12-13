@@ -3601,7 +3601,7 @@ function r46Scene(ctx, cfg, chapterIdx, bossBool) {
        + PG([[lx - 13, ly + 48], [lx + 13, ly + 48], [lx, ly + 62]], '#54341a', ' stroke="' + INK + '" stroke-width="2"');
   });
   /* --- big rose / star disc, orange with mint core (blocks 12/13) --- */
-  var rcx = 600, rcy = 160, rr = 72;
+  var rcx = 618, rcy = 232, rr = 0; /* R46: disc drawn once in r43Final */
   s += EL(rcx, rcy, 96, 96, '#e88a2e', ' opacity=".12"')
      + rays(rcx, rcy, rr + 8, rr + 22, 18, '#b98a3c', 0.65)
      + CI(rcx, rcy, rr + 12, '#7a5224', ' stroke="' + INK + '" stroke-width="4.2"')
@@ -3775,7 +3775,7 @@ function r43FinalScene(ctx, chapterIdx) {
      on the wall up-left of the beast, so centre (485,190) keeps the
      whole compass rose visible in the hero/beast gap, cast shadow
      on the wall proving it floats in front of it. */
-  var rcx = 485, rcy = 190, rr = 54;
+  var rcx = 522, rcy = 208, rr = 42; /* R46 disc in hero/beast gap, whole */
   s += EL(rcx + 14, rcy + 18, 72, 72, '#000000', ' opacity=".42"')
      + EL(rcx, rcy, 76, 76, '#e88a2e', ' opacity=".16"')
      + rays(rcx, rcy, rr + 6, rr + 18, 18, '#b98a3c', 0.7)
@@ -3797,6 +3797,41 @@ function r43FinalScene(ctx, chapterIdx) {
   return s;
 }
 
+/* R46 wall gaps + layered palette: fill plain brick between windows with
+   green tapestries, sconces, pennants, arch trim; darken wall grade. */
+function r47Scene(ctx, chapterIdx) {
+  if ((chapterIdx || 0) !== 0) return '';
+  var s = '', i;
+  s += RC(0, 170, 1200, 304, '#2a1208', ' opacity=".16"');
+  [300, 600, 900].forEach(function (px, pi) {
+    var c = pi === 1 ? '#5e1220' : '#1e4a2c';
+    s += P('M' + (px - 34) + ' 474 L' + (px - 34) + ' 252 Q' + px + ' 206 ' + (px + 34) + ' 252 L' + (px + 34) + ' 474Z',
+        ctx.grad(c, '#0d1a10', 0.7, 1), ' stroke="#96682a" stroke-width="3" opacity=".96"')
+      + P('M' + (px - 25) + ' 474 L' + (px - 25) + ' 258 Q' + px + ' 220 ' + (px + 25) + ' 258 L' + (px + 25) + ' 474',
+        'none', ' stroke="#c69a50" stroke-width="2" fill="none" opacity=".7"')
+      + ST(px, 300, 17, '#e8bc58', 0.92) + CI(px, 300, 6, '#7d1220')
+      + LN(px - 18, 348, px + 18, 348, '#c69a50', 3, 0.8)
+      + PG([[px, 372], [px + 12, 390], [px, 408], [px - 12, 390]], 'none',
+          ' stroke="#e8bc58" stroke-width="2.2" fill="none" opacity=".85"');
+    for (i = 0; i < 5; i++) s += LN(px - 20 + i * 10, 452, px - 20 + i * 10, 470, '#c69a50', 2.4, 0.85);
+  });
+  [196, 404, 796, 1004].forEach(function (x) {
+    s += EL(x, 292, 52, 66, '#f09030', ' opacity=".16"')
+      + PG([[x - 12, 306], [x + 12, 306], [x + 6, 334], [x - 6, 334]],
+          ctx.grad('#c69a50', '#5c3a14', 0.7, 1), ' stroke="' + INK + '" stroke-width="2.2"')
+      + LN(x, 334, x, 366, '#3a2410', 6)
+      + flame(x, 308, 40, '#f0642e', '#ffe9a8');
+  });
+  s += P('M0 128 Q300 162 600 144 Q900 162 1200 128', 'none',
+      ' stroke="#140a06" stroke-width="3" fill="none" opacity=".85"');
+  for (i = 0; i < 21; i++) {
+    var px2 = 24 + i * 56, py2 = 130 + Math.sin(i / 20 * Math.PI) * 20;
+    s += PG([[px2, py2], [px2 + 26, py2 + 2], [px2 + 13, py2 + 30]],
+      ['#8e1c2a', '#b85a24', '#1e5634', '#a87c34'][i % 4],
+      ' opacity=".95" stroke="' + INK + '" stroke-width="1.8"');
+  }
+  return s;
+}
 function sceneArt(chapterIdx, bossBool, phase) {
   var CFGS = [
     { sky1: '#3d2044', sky2: '#1d1026', far: '#4a2748', mid: '#7e492c', stone: '#624838', accent: '#d09050', glow: '#f0d070', floor1: '#33291a', floor2: '#1d140a', glass: ['#ff7a1a', '#ffd23e', '#e02030', '#28a745'], banner: '#701018' },
@@ -3963,6 +3998,7 @@ function sceneArt(chapterIdx, bossBool, phase) {
   s += r45Scene(ctx, cfg);
   s += r46Scene(ctx, cfg, chapterIdx, bossBool);
   s += r43FinalScene(ctx, chapterIdx);
+  s += r47Scene(ctx, chapterIdx);
   return ctx.svg('0 0 1200 620', s, 'xMidYMid slice', specAttr('scene'));
 }
 
