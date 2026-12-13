@@ -6721,3 +6721,46 @@ html.ar-reduce-motion .hand .card .art::after{animation:none!important}
 .stage .fighter.shot-lineup.foe-sunshard-beast .fig svg{
  transform:scale(1.02,.80) translateY(-2%);transform-origin:50% 100%}
 .stage::before{opacity:.35!important}
+
+/* ===== R52: wall G down / 720 truncation / texture ===== */
+/* sepia was lifting the wall G channel (olive mustard vs ref red-brown):
+   near-zero sepia, hue toward red, slightly darker scene */
+.stage .scene-bg>svg,.stage .scene-bg>img{
+ filter:brightness(.94) saturate(1.08) contrast(1.07) sepia(0) hue-rotate(-15deg)!important}
+/* 1280x720 truncated card names, nameplate chips and side panels:
+   compact type/padding at <=1400 wide, content complete in place */
+@media (max-width:1400px){
+ .card .cname{font-size:11.5px!important;line-height:1.12}
+ .hand .card .cname b{font-size:11.5px!important;letter-spacing:0}
+ .status-chip{font-size:7px!important;padding:0 1px!important;gap:1px!important;letter-spacing:-.03em}
+ .status-chip .ic{width:8px!important;height:8px!important}
+ .nameplate{padding:3px 4px 4px!important}
+ .nameplate .status-row,.nameplate .chips{gap:1px!important;flex-wrap:wrap!important}
+ .card .cname small{font-size:8.5px!important}
+ .card .ctype{font-size:8.5px!important;letter-spacing:0}
+ .card .ctext{font-size:10px!important;line-height:1.18}
+ .card .cfoot{font-size:9px!important}
+ .nameplate .nm{font-size:15px!important}
+ .nameplate .chip,.bcol .chip{font-size:10px!important;padding:1px 5px!important}
+ .nameplate .chips{gap:3px!important;flex-wrap:wrap}
+ .bcol{font-size:11px}
+ .bcol .obj-row,.bcol .chron-row,.bcol .kv{font-size:10.5px!important}
+ .logbox .ptitle{font-size:10px!important;white-space:normal}
+ .topbar .hud{padding:2px 6px!important;gap:4px!important}
+ .topbar .hud .val,.topbar .hud b{font-size:11px!important}
+ .fighter .tag,.intent-pill{font-size:9.5px!important}
+ .card .ctext{font-size:9.5px!important}
+ .topbar .hud .lab{display:none!important}
+}
+/* texture: fine static grain composited over the panel gradient
+   (grain layers first, original panel wash kept underneath) */
+.bcol .panel{
+ background-image:radial-gradient(rgba(255,220,170,.055) 1px,transparent 1.4px),
+  radial-gradient(rgba(0,0,0,.18) 1px,transparent 1.4px),
+  radial-gradient(120% 55% at 18% 0%,rgba(46,92,58,.18),transparent 58%),
+  linear-gradient(168deg,#0a120b,#060a06 58%,#030503)!important;
+ background-size:7px 7px,11px 11px,auto,auto;background-position:0 0,3px 5px,0 0,0 0}
+.card .inner{
+ background-image:radial-gradient(rgba(255,220,170,.05) 1px,transparent 1.4px),
+  linear-gradient(180deg,#281407,#190c03 72%)!important;
+ background-size:7px 7px,auto}
