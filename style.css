@@ -5241,3 +5241,352 @@ body,.battle{background:#171310}
 .bbottom{filter:brightness(.82) saturate(1.06)}
 .bcol{filter:brightness(.94)}
 .bcol{filter:brightness(.90) saturate(1.04)}
+
+/* ===== R36 palette: kk said wrong. Median-matching (R34/R35) crushed
+   highlights: p90 luminance vs reference was top -12 left -18 right -19
+   scene -33 windows -35 bottom -22 cards -13, and side panels lost the
+   reference green-black hue (ref med #0d1410/#0e1411, v47 brown #18130d).
+   Restore dark ground + vivid highlights; align hue + p90, not median. */
+/* undo zone dimming coefficients */
+.bbottom{filter:none!important}
+.bcol{filter:none!important}
+/* top bar: warm dark brown, bright gold capsules/icons (ref p90 #93694c) */
+.topbar{background:linear-gradient(180deg,#3d2c1f,#271a12)!important;border-bottom:2px solid #c69a50!important}
+.hud,.topbar .hud{background:linear-gradient(180deg,#46331f,#2e1f12)!important;border-color:#c69a50!important;
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.55),0 3px 10px rgba(0,0,0,.6)}
+.topbar .hud .ic,.topbar .hud .ava{filter:saturate(1.55) brightness(1.18) drop-shadow(0 0 5px rgba(244,206,131,.5))}
+/* side columns: green-black ground (hue), bright gold frames/icons */
+.bmid>.bcol:first-child .panel{background:radial-gradient(120% 55% at 20% 0%,rgba(77,155,115,.20),transparent 60%),linear-gradient(168deg,#16241a,#0b1710 58%,#060f09)!important;border-color:#b98a45!important}
+.bmid>.bcol:last-child .panel{background:radial-gradient(120% 55% at 80% 0%,rgba(77,155,115,.16),transparent 60%),linear-gradient(168deg,#1a2417,#0e1710 58%,#070f08)!important;border-color:#b98a45!important}
+.bcol .ptitle{color:#ffd98a;text-shadow:0 1px 3px #000,0 0 10px rgba(244,206,131,.65)}
+.bcol .ic,.hand-side .ic{filter:saturate(1.7) brightness(1.22) drop-shadow(0 0 5px rgba(244,206,131,.45))!important}
+.bcol .profile{background:radial-gradient(110% 60% at 18% 0%,rgba(98,184,121,.30),transparent 62%),linear-gradient(168deg,#1a2e1e,#0d1c12 58%,#071209)!important}
+.profile .portrait{background:radial-gradient(90% 90% at 50% 30%,#4a6b42,#16241a 72%)}
+.profile .portrait svg,.profile .portrait img{filter:saturate(1.6) brightness(1.18)}
+.bcol .relic-cell{border-color:rgba(233,185,94,.85)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n+1){background:radial-gradient(circle at 50% 30%,rgba(240,80,112,.60),#2a0a12 78%)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n+2){background:radial-gradient(circle at 50% 30%,rgba(244,206,131,.62),#2a1a04 78%)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n+3){background:radial-gradient(circle at 50% 30%,rgba(176,112,208,.60),#1c0a2a 78%)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n){background:radial-gradient(circle at 50% 30%,rgba(98,184,121,.60),#07231a 78%)!important}
+.bcol .relic-cell svg,.bcol .relic-cell img{filter:saturate(1.8) brightness(1.25) drop-shadow(0 3px 6px rgba(0,0,0,.7))}
+.bcol .chip,.status-chip{background:linear-gradient(180deg,#33220f,#1c1107)!important;border-color:rgba(233,185,94,.75)!important}
+.foe-hp .bar>i,.hpbar>i{background:linear-gradient(180deg,#ff9eb5,#f03050 45%,#a8122e)!important}
+/* scene: vivid stained glass / orange highlights, no brown veil */
+.stage .scene-bg>svg,.stage .scene-bg>img{filter:brightness(1.07) saturate(1.48) contrast(1.07) sepia(.07)!important}
+.stage::after{background:radial-gradient(85% 75% at 50% 42%,transparent 55%,rgba(46,18,10,.20) 100%)!important}
+.stage::before{opacity:.85}
+.fighter .fig img,.fighter .fig svg{filter:saturate(1.30) brightness(1.09) contrast(1.10) drop-shadow(0 10px 14px rgba(0,0,0,.75)) drop-shadow(0 0 20px rgba(255,180,70,.45))}
+.nameplate{background:linear-gradient(180deg,rgba(26,16,10,.96),rgba(12,7,4,.96))!important;border-color:#e9b95e!important;
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.5),0 6px 16px rgba(0,0,0,.75)}
+/* bottom: warm gold-brown, bright energy/end-turn (ref bottom p90 #d18a55) */
+.bbottom{background:linear-gradient(180deg,#3d2812,#281806)!important}
+.hand-zone{background:linear-gradient(180deg,#402a12,#2a1a08)!important}
+.pile,.hand-side{background:linear-gradient(168deg,#2e1f0e,#1c1206 58%,#120a03)!important;border-color:#b98a45!important}
+.energy-orb,.energy-disc,.orb{filter:brightness(1.22) saturate(1.35) drop-shadow(0 0 18px rgba(255,175,60,.75))}
+.endturn,.turnbox .endturn{filter:brightness(1.18) saturate(1.30) drop-shadow(0 0 20px rgba(255,165,50,.65))}
+.turnbox .potion-slot.belt{background:radial-gradient(circle at 50% 32%,rgba(244,206,131,.50),#2a1804 78%)!important;border-color:#c69a50!important}
+.turnbox .tool-btn{background:linear-gradient(168deg,#33220f,#1c1107)!important;border-color:rgba(233,185,94,.8)!important}
+.pile .ic,.hand-side .ic,.turnbox .ic{filter:saturate(1.7) brightness(1.22)!important}
+/* cards: warm gold frame, vivid art, light parchment (ref cards p90 #e49f69) */
+.card{background:linear-gradient(165deg,#6b421c,#472a10 55%,#2e1a08)!important;border-color:#e9b95e!important;
+ box-shadow:0 10px 22px rgba(0,0,0,.7),0 0 18px rgba(244,190,90,.55),inset 0 0 0 1px rgba(255,240,200,.45)}
+.card .inner{background:linear-gradient(180deg,#54341a,#33200c 72%)!important;border-color:rgba(240,208,112,.85)!important}
+.card .chead,.card[class*="attr-"] .chead,.card[class*="type-"] .chead{background:linear-gradient(180deg,#4a2e14,#2a1808)!important;border-bottom-color:#e9b95e!important}
+.card .art{background:#2a1808!important;border-color:#e9b95e!important}
+.card .art svg{filter:brightness(1.12) saturate(1.55) contrast(1.10)!important}
+.card .ctype,.card[class*="type-"] .ctype{background:linear-gradient(180deg,#4a2e14,#33200c)!important;border-color:#e9b95e!important;color:#f8ecd2!important}
+.card .ctext{background:linear-gradient(180deg,#e8cf9a,#c9a86f)!important;color:#38240a!important}
+.card .cfoot{background:linear-gradient(180deg,#c9a86f,#a9824f)!important;color:#38240a!important}
+.card .cost{filter:brightness(1.25) saturate(1.35) drop-shadow(0 0 8px rgba(255,195,80,.8))}
+
+/* R36b fine-tile pass (192 subtiles, parts/palette-fine-v48.md):
+   worst overshoots were card parchment subtiles 43-46 (ref card text
+   zone is DARK brown, not light parchment), top/bottom chrome +25..47
+   p90, carpet orange +33. Dial chrome back midway, keep scene vivid. */
+.topbar{background:linear-gradient(180deg,#2e2118,#1e140e)!important}
+.hud,.topbar .hud{background:linear-gradient(180deg,#38281a,#261a10)!important;border-color:#b98a45!important}
+.topbar .hud .ic,.topbar .hud .ava{filter:saturate(1.4) brightness(1.05)}
+.bmid>.bcol:first-child .panel{background:radial-gradient(120% 55% at 20% 0%,rgba(77,155,115,.18),transparent 60%),linear-gradient(168deg,#122016,#09150d 58%,#050d07)!important}
+.bmid>.bcol:last-child .panel{background:radial-gradient(120% 55% at 80% 0%,rgba(77,155,115,.14),transparent 60%),linear-gradient(168deg,#141f13,#0c150d 58%,#060d07)!important}
+.bcol .ptitle{color:#f4ce83}
+.bcol .ic,.hand-side .ic{filter:saturate(1.55) brightness(1.08) drop-shadow(0 0 4px rgba(244,206,131,.4))!important}
+.bcol .relic-cell svg,.bcol .relic-cell img{filter:saturate(1.65) brightness(1.12) drop-shadow(0 3px 6px rgba(0,0,0,.7))}
+.stage .scene-bg>svg,.stage .scene-bg>img{filter:brightness(1.03) saturate(1.38) contrast(1.07) sepia(.14) hue-rotate(-5deg)!important}
+.stage-floor::before{background:repeating-linear-gradient(45deg,rgba(244,206,131,.08) 0 2px,transparent 2px 30px),repeating-linear-gradient(-45deg,rgba(244,206,131,.06) 0 2px,transparent 2px 30px),radial-gradient(46% 62% at 50% 58%,transparent 62%,rgba(244,206,131,.14) 63%,transparent 66%),linear-gradient(180deg,#5c0a1c,#701024 52%,#4a0816)!important}
+.fighter .fig img,.fighter .fig svg{filter:saturate(1.24) brightness(1.04) contrast(1.10) drop-shadow(0 10px 14px rgba(0,0,0,.75)) drop-shadow(0 0 18px rgba(255,180,70,.4))}
+.bbottom{background:linear-gradient(180deg,#2e1e0e,#1f1307)!important}
+.hand-zone{background:linear-gradient(180deg,#33220f,#221608)!important}
+.pile,.hand-side{background:linear-gradient(168deg,#261a0c,#180f05 58%,#0f0803)!important}
+.energy-orb,.energy-disc,.orb{filter:brightness(1.08) saturate(1.25) drop-shadow(0 0 14px rgba(255,175,60,.65))}
+.endturn,.turnbox .endturn{filter:brightness(1.0) saturate(1.22) drop-shadow(0 0 16px rgba(255,165,50,.55))}
+.card{background:linear-gradient(165deg,#5c3a18,#3d2510 55%,#281708)!important;border-color:#d9a84f!important}
+.card .ctext{background:linear-gradient(180deg,#4a2c14,#33200c)!important;color:#f0e4cc!important}
+.card .cfoot{background:linear-gradient(180deg,#3a2610,#281806)!important;color:#f4ce83!important}
+.card .art svg{filter:brightness(1.05) saturate(1.45) contrast(1.10)!important}
+.card .cost{filter:brightness(1.12) saturate(1.25) drop-shadow(0 0 7px rgba(255,195,80,.7))}
+
+/* R36c fine pass2: p90 was dominated by bright thick gold borders
+   everywhere (ref borders are dark antique bronze, highlight is a thin
+   inner line); left inner rows still brown vs ref green-black. */
+.topbar{border-bottom-color:#8a6535!important}
+.hud,.topbar .hud{border-color:#8a6535!important;box-shadow:inset 0 1px 0 rgba(255,235,190,.35),0 3px 10px rgba(0,0,0,.6)}
+.bmid>.bcol .panel{border-color:#8a6535!important;box-shadow:inset 0 1px 0 rgba(255,235,190,.28),inset 0 -14px 24px rgba(0,0,0,.5),0 5px 16px rgba(0,0,0,.6)}
+.bcol .stat-cell,.bcol .chron-row,.bcol .tact-row,.bcol .obj-row,.bcol .kv,.bcol .mini-row,.bcol .intent-row,.bcol .foe-hp{background:linear-gradient(90deg,rgba(8,18,12,.62),rgba(8,18,12,.30))!important}
+.bcol .ptitle{border-bottom-color:rgba(169,124,52,.65)}
+.nameplate{border-color:#a97c34!important}
+.pile,.hand-side{border-color:#8a6535!important}
+.card{border-color:#a97c34!important;box-shadow:0 10px 22px rgba(0,0,0,.7),0 0 12px rgba(244,190,90,.35),inset 0 0 0 1px rgba(255,240,200,.30)}
+.card .inner{border-color:rgba(217,168,79,.7)!important}
+.card .chead,.card[class*="attr-"] .chead,.card[class*="type-"] .chead{border-bottom-color:#a97c34!important}
+.card .art{border-color:#a97c34!important}
+.card .art svg{filter:brightness(.94) saturate(1.38) contrast(1.10)!important}
+.card .ctype,.card[class*="type-"] .ctype{border-color:#a97c34!important}
+.stage-floor::before{background:repeating-linear-gradient(45deg,rgba(244,206,131,.045) 0 2px,transparent 2px 30px),repeating-linear-gradient(-45deg,rgba(244,206,131,.035) 0 2px,transparent 2px 30px),radial-gradient(46% 62% at 50% 58%,transparent 62%,rgba(244,206,131,.09) 63%,transparent 66%),linear-gradient(180deg,#4a0816,#5c0f22 52%,#3d0612)!important;filter:none!important}
+.endturn,.turnbox .endturn{filter:brightness(.94) saturate(1.18) drop-shadow(0 0 12px rgba(255,165,50,.45))}
+.energy-orb,.energy-disc,.orb{filter:brightness(1.02) saturate(1.2) drop-shadow(0 0 11px rgba(255,175,60,.55))}
+
+/* ===== R37 fine palette (192 subtiles): left/right/bottom/cards/carpet
+   p90 still +16..+25 over reference, driven by bright thick gold borders
+   and icon/title highlights, not grounds. Antique-bronze borders, thinner
+   inner highlight, dimmer icons/titles; carpet deep burgundy; scene
+   amber-shifted so stained glass reads amber/gem, not primary. ===== */
+.topbar{background:linear-gradient(180deg,#261a12,#190f09)!important;border-bottom-color:#6e4f24!important}
+.hud,.topbar .hud{background:linear-gradient(180deg,#2e2013,#20140b)!important;border-color:#6e4f24!important;
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.22),0 3px 10px rgba(0,0,0,.6)}
+.topbar .hud .ic,.topbar .hud .ava{filter:saturate(1.3) brightness(.94)}
+.bmid>.bcol .panel{border-color:#6e4f24!important;
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.16),inset 0 -14px 24px rgba(0,0,0,.5),0 5px 16px rgba(0,0,0,.6)}
+.bcol .ptitle{color:#d9b878;text-shadow:0 1px 3px #000,0 0 6px rgba(244,206,131,.35);border-bottom-color:rgba(140,100,45,.5)}
+.bcol .ic,.hand-side .ic{filter:saturate(1.4) brightness(.94) drop-shadow(0 0 3px rgba(244,206,131,.3))!important}
+.bcol .relic-cell{border-color:rgba(169,124,52,.65)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n+1){background:radial-gradient(circle at 50% 30%,rgba(240,80,112,.38),#22080e 78%)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n+2){background:radial-gradient(circle at 50% 30%,rgba(244,206,131,.40),#211304 78%)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n+3){background:radial-gradient(circle at 50% 30%,rgba(176,112,208,.38),#150720 78%)!important}
+.bcol .relic-grid .relic-cell:nth-child(4n){background:radial-gradient(circle at 50% 30%,rgba(98,184,121,.38),#051a12 78%)!important}
+.bcol .relic-cell svg,.bcol .relic-cell img{filter:saturate(1.5) brightness(.98) drop-shadow(0 3px 6px rgba(0,0,0,.7))}
+.bcol .chip,.status-chip{border-color:rgba(169,124,52,.55)!important}
+.nameplate{border-color:#7a5a2e!important;box-shadow:inset 0 1px 0 rgba(255,235,190,.25),0 6px 16px rgba(0,0,0,.75)}
+/* scene: amber gem glass, carpet deep burgundy */
+.stage .scene-bg>svg,.stage .scene-bg>img{filter:brightness(.99) saturate(1.24) contrast(1.06) sepia(.24) hue-rotate(-8deg)!important}
+.stage-floor::before{background:repeating-linear-gradient(45deg,rgba(244,206,131,.03) 0 2px,transparent 2px 30px),repeating-linear-gradient(-45deg,rgba(244,206,131,.025) 0 2px,transparent 2px 30px),radial-gradient(46% 62% at 50% 58%,transparent 62%,rgba(244,206,131,.06) 63%,transparent 66%),linear-gradient(180deg,#38040f,#4a0816 52%,#2e030c)!important;filter:none!important}
+.stage-floor{box-shadow:inset 0 0 0 2px rgba(198,154,80,.35)}
+/* bottom + cards: darker grounds, bronze borders, dimmer highlights */
+.bbottom{background:linear-gradient(180deg,#261809,#1a0f05)!important}
+.hand-zone{background:linear-gradient(180deg,#2a1c0b,#1d1206)!important}
+.pile,.hand-side{background:linear-gradient(168deg,#201507,#140c04 58%,#0d0702)!important;border-color:#6e4f24!important}
+.energy-orb,.energy-disc,.orb{filter:brightness(.94) saturate(1.15) drop-shadow(0 0 9px rgba(255,175,60,.45))}
+.endturn,.turnbox .endturn{filter:brightness(.88) saturate(1.12) drop-shadow(0 0 10px rgba(255,165,50,.38))}
+.turnbox .potion-slot.belt{background:radial-gradient(circle at 50% 32%,rgba(244,206,131,.32),#201204 78%)!important;border-color:#7a5a2e!important}
+.turnbox .tool-btn{border-color:rgba(169,124,52,.6)!important}
+.pile .ic,.hand-side .ic,.turnbox .ic{filter:saturate(1.4) brightness(.94)!important}
+.card{background:linear-gradient(165deg,#4a2f14,#33200c 55%,#201304)!important;border-color:#7a5a2e!important;
+ box-shadow:0 10px 22px rgba(0,0,0,.7),0 0 8px rgba(244,190,90,.22),inset 0 0 0 1px rgba(255,240,200,.18)}
+.card .inner{background:linear-gradient(180deg,#452a12,#281806 72%)!important;border-color:rgba(198,154,80,.5)!important}
+.card .chead,.card[class*="attr-"] .chead,.card[class*="type-"] .chead{background:linear-gradient(180deg,#3a2410,#221304)!important;border-bottom-color:#7a5a2e!important}
+.card .art{background:#221304!important;border-color:#7a5a2e!important}
+.card .art svg{filter:brightness(.88) saturate(1.3) contrast(1.08)!important}
+.card .ctype,.card[class*="type-"] .ctype{background:linear-gradient(180deg,#3a2410,#281806)!important;border-color:#7a5a2e!important;color:#e8d5a8!important}
+.card .ctext{background:linear-gradient(180deg,#3d2510,#2a1808)!important;color:#e8d9b8!important}
+.card .cfoot{background:linear-gradient(180deg,#2e1c0a,#201304)!important;color:#d9b878!important}
+.card .cost{filter:brightness(1.0) saturate(1.15) drop-shadow(0 0 5px rgba(255,195,80,.5))}
+
+/* R37 pass2: subtile p90 left +17 right +20 cards +18 top +23.
+   Dim title/icon/text highlights and card-art cream, keep grounds. */
+.topbar .hud,.topbar{color:#e0d0ac}
+.hud,.topbar .hud{background:linear-gradient(180deg,#261a0f,#1a1108)!important;border-color:#5d4526!important}
+.topbar .hud .ic,.topbar .hud .ava{filter:saturate(1.2) brightness(.85)}
+.bmid>.bcol .panel{border-color:#5d4526!important}
+.bcol{color:#d8c9a8}
+.bcol .ptitle{color:#c8a55e;text-shadow:0 1px 3px #000}
+.bcol .ic,.hand-side .ic{filter:saturate(1.3) brightness(.84)!important}
+.bcol .relic-cell svg,.bcol .relic-cell img{filter:saturate(1.4) brightness(.88)}
+.profile .portrait svg,.profile .portrait img{filter:saturate(1.35) brightness(.95)}
+.card{background:linear-gradient(165deg,#402812,#2a1a0a 55%,#1a0f04)!important;border-color:#6e4f24!important}
+.card .art svg{filter:brightness(.76) saturate(1.22) contrast(1.06) sepia(.28)!important}
+.card .ctext{background:linear-gradient(180deg,#33200c,#221304)!important;color:#dcc9a0!important}
+.card .chead,.card[class*="attr-"] .chead,.card[class*="type-"] .chead{color:#e8d5a8}
+.card .cost{filter:brightness(.92) saturate(1.1)}
+.endturn,.turnbox .endturn{filter:brightness(.84) saturate(1.1) drop-shadow(0 0 8px rgba(255,165,50,.32))}
+.energy-orb,.energy-disc,.orb{filter:brightness(.9) saturate(1.12) drop-shadow(0 0 8px rgba(255,175,60,.4))}
+.stage-floor::before{background:repeating-linear-gradient(45deg,rgba(244,206,131,.025) 0 2px,transparent 2px 30px),repeating-linear-gradient(-45deg,rgba(244,206,131,.02) 0 2px,transparent 2px 30px),radial-gradient(46% 62% at 50% 58%,transparent 62%,rgba(244,206,131,.05) 63%,transparent 66%),linear-gradient(180deg,#2e030c,#3d0612 52%,#26020a)!important}
+
+/* ===== R38 fine palette: multi-image subtile pass.
+   Measured v49b vs reference (same fractional regions):
+   left med +14/+7/-1, p75 +15, p90 +17 (brown-olive midtones, lost green-black);
+   right med +11/+2/0, p75 +18, p90 +11 (bright row washes, teal constellation);
+   cards med +29/+26/+8, p90 +32 (cream art #baa077 vs ref saturated #c08852,
+   card text/footer mid-browns too light). Darken midtones only; keep p95 gems,
+   red bars and gold accents alive. ===== */
+/* left column: deep forest green-black ground, green-black inner rows */
+.bmid>.bcol:first-child .panel{background:radial-gradient(120% 55% at 20% 0%,rgba(62,120,82,.16),transparent 60%),linear-gradient(168deg,#0c1a10,#071209 58%,#030a05)!important;border-color:#4a3a20!important}
+.bmid>.bcol:first-child .profile{background:radial-gradient(110% 60% at 18% 0%,rgba(74,140,96,.20),transparent 62%),linear-gradient(168deg,#0e2013,#08160c 58%,#040d06)!important}
+.bmid>.bcol:first-child .stat-cell,.bmid>.bcol:first-child .chron-row,.bmid>.bcol:first-child .tact-row,.bmid>.bcol:first-child .obj-row,.bmid>.bcol:first-child .kv,.bmid>.bcol:first-child .mini-row,.bmid>.bcol:first-child .attrbar,.bmid>.bcol:first-child .rarity-row{background:linear-gradient(90deg,rgba(4,14,8,.72),rgba(4,14,8,.38))!important}
+.bmid>.bcol:first-child{color:#c9b995}
+.bmid>.bcol:first-child .ptitle{color:#b99555}
+.bmid>.bcol:first-child .ic{filter:saturate(1.35) brightness(.76)!important}
+.bmid>.bcol:first-child .relic-cell svg,.bmid>.bcol:first-child .relic-cell img{filter:saturate(1.45) brightness(.82)}
+.bmid>.bcol:first-child .profile .portrait svg,.bmid>.bcol:first-child .profile .portrait img{filter:saturate(1.3) brightness(.86)}
+.bmid>.bcol:first-child .chip,.bmid>.bcol:first-child .status-chip{background:linear-gradient(180deg,#101a10,#070f08)!important;border-color:rgba(122,92,46,.5)!important}
+/* right column: darker green-black, kill bright row washes + teal constellation */
+.bmid>.bcol:last-child .panel{background:radial-gradient(120% 55% at 80% 0%,rgba(62,120,82,.12),transparent 60%),linear-gradient(168deg,#0d1a10,#081209 58%,#030a05)!important;border-color:#4a3a20!important}
+.bmid>.bcol:last-child .stat-cell,.bmid>.bcol:last-child .chron-row,.bmid>.bcol:last-child .tact-row,.bmid>.bcol:last-child .obj-row,.bmid>.bcol:last-child .kv,.bmid>.bcol:last-child .mini-row,.bmid>.bcol:last-child .intent-row,.bmid>.bcol:last-child .foe-hp{background:linear-gradient(90deg,rgba(4,14,8,.74),rgba(4,14,8,.40))!important}
+.bmid>.bcol:last-child{color:#c9b995}
+.bmid>.bcol:last-child .ptitle{color:#b99555}
+.bmid>.bcol:last-child .ic{filter:saturate(1.35) brightness(.78)!important}
+.bmid>.bcol:last-child .constellation,.bmid>.bcol:last-child .co-node{filter:brightness(.82) saturate(1.15)}
+.bmid>.bcol:last-child .intent-row .thumb,.bmid>.bcol:last-child .foe-hp .thumb{border-color:#6e5228}
+.bmid>.bcol:last-child .chip,.bmid>.bcol:last-child .status-chip{background:linear-gradient(180deg,#101a10,#070f08)!important;border-color:rgba(122,92,46,.5)!important}
+/* cards: saturated amber-brown art (not cream), deep-brown text/footer */
+.card{background:linear-gradient(165deg,#38220e,#241505 55%,#150c02)!important;border-color:#5d4526!important}
+.card .inner{background:linear-gradient(180deg,#2e1c0a,#1c1004 72%)!important;border-color:rgba(169,124,52,.42)!important}
+.card .chead,.card[class*="attr-"] .chead,.card[class*="type-"] .chead{background:linear-gradient(180deg,#2a1808,#180d02)!important;border-bottom-color:#5d4526!important;color:#dcc9a0}
+.card .art{background:#180d02!important;border-color:#5d4526!important}
+.card .art svg{filter:brightness(.66) saturate(1.42) contrast(1.10) sepia(.38) hue-rotate(-6deg)!important}
+.card .ctype,.card[class*="type-"] .ctype{background:linear-gradient(180deg,#2a1808,#1c1004)!important;border-color:#5d4526!important;color:#d9c69c!important}
+.card .ctext{background:linear-gradient(180deg,#281806,#1a0f02)!important;color:#d3bf96!important;text-shadow:0 1px 2px #000!important}
+.card .ctext b{color:#e0a458}
+.card .kw{color:#b58ad0}
+.card .cfoot{background:linear-gradient(180deg,#201304,#140b01)!important;color:#c8a55e!important}
+.card .cost{filter:brightness(.88) saturate(1.12)}
+
+/* R38 pass2: side p90 overshot to -17/-27 (highlights crushed) while
+   grounds/median now align; restore icon/title/text highlights only.
+   Card art is an <img> (art-img), the svg filter missed it: cream stayed. */
+.bmid>.bcol:first-child,.bmid>.bcol:last-child{color:#d8c9a8}
+.bmid>.bcol:first-child .ptitle,.bmid>.bcol:last-child .ptitle{color:#d9b878;text-shadow:0 1px 3px #000,0 0 6px rgba(244,206,131,.35)}
+.bmid>.bcol:first-child .ic,.bmid>.bcol:last-child .ic{filter:saturate(1.45) brightness(.95) drop-shadow(0 0 3px rgba(244,206,131,.3))!important}
+.bmid>.bcol:first-child .relic-cell svg,.bmid>.bcol:first-child .relic-cell img{filter:saturate(1.55) brightness(.98)}
+.bmid>.bcol:first-child .profile .portrait svg,.bmid>.bcol:first-child .profile .portrait img{filter:saturate(1.4) brightness(.98)}
+.bmid>.bcol:last-child .constellation,.bmid>.bcol:last-child .co-node{filter:brightness(.95) saturate(1.25)}
+.card .art img,.card .art-img{filter:brightness(.62) saturate(1.5) contrast(1.12) sepia(.42) hue-rotate(-8deg)!important}
+
+/* R38 pass3: no truncated panels (kk). Measured: statbox needed 168 got 106,
+   tactbox 126/104. Rebalance right-column flex toward stats/tactics and
+   compress row height/spacing everywhere; content fully visible. */
+.intentbox{flex:1.42}.resobox{flex:.98}.logbox{flex:.86}.statbox{flex:1.34}.tactbox{flex:1.2}
+.bcol{gap:4px}
+.bcol .panel{padding:4px 6px}
+.bcol .ptitle{min-height:20px;padding:1px 2px 2px;line-height:1.15}
+.stat-grid{gap:2px 4px;align-content:start}
+.stat-cell{padding:1px 4px;font-size:10px;line-height:1.1;min-height:0}
+.stat-cell .ic{width:13px;height:13px}
+.stat-cell span{line-height:1.08}
+.tactbox{padding-bottom:4px}
+.tactbox .tact-row{font-size:11px;line-height:1.25;padding:1.5px 2px;align-items:flex-start}
+.intent-row{padding:1.5px 4px;margin-bottom:2px}
+.intent-row .thumb{width:25px;height:25px}
+.reso-preview{line-height:1.2}
+.logbox .ptitle{flex-wrap:nowrap}
+.foe-hp{padding:1px 3px}
+/* left column: same compression so every panel fits its content */
+.bcol .obj-row,.bcol .chron-row,.bcol .mini-row,.bcol .kv{padding:1px 3px;line-height:1.18}
+.bcol .chron-row{font-size:10.5px}
+.buildbox .attrbar,.buildbox .rarity-row{line-height:1.08;padding:0}
+.build-chips{gap:2px}
+.build-chips .chip{padding:0 5px;font-size:9.5px;line-height:1.25}
+.relic-strip{gap:3px}
+.status-row{gap:3px}
+.node-strip{padding:1px 2px}
+/* card art: pass2 overshot dark (p90 -19), raise a touch, keep saturation */
+.card .art img,.card .art-img{filter:brightness(.72) saturate(1.45) contrast(1.10) sepia(.40) hue-rotate(-8deg)!important}
+
+/* R38 pass4: left column rebalance + strip compression, stats fit */
+.profile{flex:1.0}.relicvault{flex:.7}.buildbox{flex:1.34}.statusbox{flex:.5}.objbox{flex:1.26}.chronbox{flex:1.14}
+.statbox{flex:1.4}.intentbox{flex:1.38}
+.stat-cell{padding:0 4px}
+.stat-grid{gap:1.5px 4px}
+.objbox .node-strip{height:auto;min-height:0;padding:1px 2px;gap:2px}
+.chronbox .log-cats{gap:2px}
+.chronbox .log-cats .chip{padding:0 4px;font-size:9.5px;line-height:1.3}
+.chronbox .chron-row{line-height:1.15;padding:0 3px}
+.buildbox .attrbars{gap:1px}
+.profile .pname{font-size:14px;line-height:1.1}
+.profile .growth-row,.profile .kv{line-height:1.15}
+
+/* R38 pass5: left panels fit whole content, no half rows */
+.profile{flex:1.12}.relicvault{flex:.66}.buildbox{flex:1.42}.statusbox{flex:.46}.objbox{flex:1.34}.chronbox{flex:1.2}
+.profile .growth-row{line-height:1.1}
+.profile .hpbar{height:13px}
+.profile .kv{padding:0 3px;line-height:1.15;font-size:11px}
+.buildbox .donut{width:46px;height:46px}
+.buildbox .attrbar{font-size:10.5px;line-height:1.05}
+.buildbox .attrbar .track{height:7px}
+.buildbox .rarity-row{font-size:10px;line-height:1.1}
+.build-chips{margin-top:2px!important;gap:2px!important}
+.build-chips .chip{font-size:9px;padding:0 4px;line-height:1.35}
+.objbox .obj-row{padding:0 3px;line-height:1.12;font-size:11px}
+.objbox .obj-row .ic{width:16px;height:16px}
+.objbox .node-strip{font-size:9.5px!important;padding-top:2px!important;gap:2px!important}
+.chronbox .chron-row{font-size:10px;line-height:1.12;padding:0 3px}
+.chronbox .log-cats{padding-top:2px!important;gap:2px}
+.chronbox .log-cats .chip{font-size:9px;padding:0 3.5px;line-height:1.35}
+.statusbox .status-chip{padding:0 6px;line-height:1.35}
+
+/* R38 pass6: panel chrome compression so every left panel shows all rows */
+.bcol .panel{padding:3px 5px}
+.bcol .ptitle{min-height:18px;padding:0 2px 1px;font-size:11.5px}
+.bcol .ptitle .ic{width:14px;height:14px}
+.profile .bar.hp{height:12px;flex:none}
+.profile .growth-badge{transform:scale(.88);transform-origin:left center}
+.profile .kv{font-size:10.5px}
+.statusbox{flex:.56}.chronbox{flex:1.26}.buildbox{flex:1.48}
+.buildbox .attrbars{gap:0}
+.buildbox .attrbar{font-size:10px}
+.chronbox .chron-row .ic{width:13px;height:13px}
+
+/* R38 pass7: profile resource row + chronicle gold chip fully visible */
+.profile{flex:1.22}.buildbox{flex:1.44}
+.chronbox .log-cats{flex-wrap:nowrap}
+.chronbox .log-cats .chip{white-space:nowrap;padding:0 3px}
+
+/* R38 pass8 */
+.profile .pname{font-size:13px}
+.profile .growth-lab{font-size:10px;line-height:1.05}
+.profile .growth-row{gap:3px}
+.buildbox .donut{width:40px;height:40px}
+.buildbox .attrbar{line-height:1.0;font-size:10px}
+.buildbox .attrbar .ic{width:13px;height:13px}
+
+/* ===== R39 palette mismatch v50 top items =====
+   End turn median +58/+38/+20 (bright gold slab vs ref dark bronze
+   #261c07/#9a560d); beast plate -53 R (near-black vs ref red #540e12);
+   bottom-left +23/+13/+13; right resonance +15/+17/+11. */
+.endturn,.turnbox .endturn,.btn.primary.endturn{
+ background:linear-gradient(180deg,#9a641f,#7a4c12 52%,#54320a)!important;
+ color:#1d1004!important;border-color:#5d4526!important;
+ filter:brightness(.92) saturate(1.05)!important;
+ box-shadow:inset 0 1px 0 rgba(255,235,190,.28),inset 0 -12px 22px rgba(0,0,0,.42),0 6px 16px rgba(0,0,0,.65)!important}
+.endturn small,.turnbox .endturn small{color:#2c1a06!important}
+.stage .fighter.foe-sunshard-beast .nameplate{
+ background:linear-gradient(180deg,rgba(104,18,24,.97),rgba(54,7,13,.97) 58%,rgba(30,4,8,.98))!important;
+ border-color:#7a5a2e!important}
+.bbottom .rg[data-region="piles"],.bbottom .rg[data-region="energy"]{
+ background:linear-gradient(180deg,#140d06,#0a0603)!important}
+.bbottom .pile{background:linear-gradient(168deg,#171006,#0d0803 58%,#070402)!important;border-color:#4a3a20!important}
+.bbottom .pile .pile-card,.bbottom .pile svg,.bbottom .pile img{filter:brightness(.72) saturate(1.05)!important}
+.bbottom .energy-orb{background:radial-gradient(circle at 50% 38%,rgba(154,86,13,.34),#140b03 76%)!important;border-color:#4a3a20!important}
+.bbottom .energy-orb .orb{filter:brightness(.76) saturate(1.08)!important}
+.bbottom .constellation{background:linear-gradient(168deg,#0d140c,#070d07 60%,#030603)!important;border-color:#4a3a20!important}
+.bmid>.bcol:last-child .resobox{
+ background:radial-gradient(120% 55% at 80% 0%,rgba(62,120,82,.08),transparent 60%),linear-gradient(168deg,#0a150d,#060f08 58%,#020704)!important}
+.bmid>.bcol:last-child .resobox .constellation,.bmid>.bcol:last-child .resobox .co-node{
+ filter:brightness(.76) saturate(1.08)!important}
+.bmid>.bcol:last-child .resobox .reso-preview{color:#b7a67f}
+
+/* R39 pass2: sampled v51 still endturn +15, roof B +34 purple,
+   bottom-left/reso brighter (glow phase). Warm-shift scene, dim zones. */
+.endturn,.turnbox .endturn,.btn.primary.endturn{
+ background:linear-gradient(180deg,#7d5016,#5f3a0e 52%,#402606)!important}
+.stage .scene-bg>svg,.stage .scene-bg>img{
+ filter:brightness(.94) saturate(1.12) contrast(1.05) sepia(.42) hue-rotate(-14deg)!important}
+.stage::before{background:radial-gradient(70% 46% at 50% 0%,rgba(120,62,28,.16),transparent 70%)!important;opacity:.55!important}
+.bbottom .rg[data-region="piles"],.bbottom .rg[data-region="energy"]{filter:brightness(.74) saturate(1.02)}
+.bmid>.bcol:last-child .resobox{filter:brightness(.80) saturate(1.02)}
+
+/* R39 pass3: pile card-backs near-black teal like ref, reso darker */
+.bbottom .pile-art .pcard{background:linear-gradient(165deg,#12201c,#060d0b 75%)!important;
+ border-color:#3d4a3a!important;box-shadow:0 6px 12px rgba(0,0,0,.7),inset 0 0 0 1px rgba(200,230,210,.12)!important}
+.bbottom .pile-meta b{color:#c8a55e}.bbottom .pile-meta small{color:#b7a67f}
+.bmid>.bcol:last-child .resobox{filter:brightness(.72) saturate(1.0)}
+.stage .scene-bg>svg,.stage .scene-bg>img{
+ filter:brightness(.97) saturate(1.14) contrast(1.05) sepia(.40) hue-rotate(-13deg)!important}
